@@ -14,7 +14,7 @@ A strong base setup that teams extend with their own customisations. Two separat
    gets an AEM Inbox notification when it is ready.
 
 Design, compatibility facts and the phase plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Runtime proof on AEM as a Cloud Service: [docs/PHASE0-AEMAACS.md](docs/PHASE0-AEMAACS.md).
+Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md).
 
 ## One repository, one branch per version
 
@@ -24,7 +24,8 @@ There are no folders holding copies of the code. Versions are branches.
 | --- | --- | --- |
 | `main` | AEM as a Cloud Service. The source of truth. | `com.adobe.aem:aem-sdk-api` |
 | `aemams` | AEM 6.5.x and AEM 6.5 LTS on Adobe Managed Services (and on-premise). `main` plus the platform lines of `pom.xml`, and nothing else. | `com.adobe.aem:uber-jar:6.5.0:apis` |
-| `phase0/probe` | Orphan branch (no shared history): the throw-away runtime probe used in Phase 0. Not product code. | |
+| `phase0/probe` | Orphan branch (no shared history): the throw-away runtime probe for Cloud Service. Not product code. | `aem-sdk-api` |
+| `phase0/probe-aemams` | The same probe built for AEM 6.5 and 6.5 LTS (branch of `phase0/probe`). Not product code. | `uber-jar:6.5.0:apis` |
 
 The two platforms export different API versions (for example `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28
 on 6.5.21), so each branch compiles against its own API. They must still behave identically, so:

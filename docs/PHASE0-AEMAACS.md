@@ -25,7 +25,7 @@ store latency, pod replacement and replication transport. Items marked **not ver
 | Content walk speed | **Measured** | 50,135 pages and 2.65 million nodes: JCR API 4.7 s (about 560k nodes/s), Resource API 6.5 s (about 410k nodes/s) |
 | Oak query limit | **Measured** | Listing 50,135 pages through the page index: 183 ms. One query for every component node aborts at 99,118 rows with `The query read or traversed more than 100000 nodes`. Even an equality query on one resource type (about 63,000 matches) aborts, because nothing indexes `sling:resourceType` |
 | Replication to Publish | **Pass** | A JSON asset written on Author and activated is served by Publish to an anonymous request (HTTP 200, correct body). Missing parent folders were created on Publish |
-| "Published" signal | **Pass** | After activation the page's `jcr:content` has `cq:lastReplicationAction=Activate` (also `…_publish`), `cq:lastReplicated`, `cq:lastReplicatedBy`. A never-activated page has none and Publish returns 404 for it |
+| "Published" signal | **Pass, with a caveat** | After activation the page's `jcr:content` has `cq:lastReplicationAction=Activate` (also `…_publish`), `cq:lastReplicated`, `cq:lastReplicatedBy`. A never-activated page has none and Publish returns 404 for it. The caveat found on LTS: the status is written when replication is requested, not when delivery succeeds ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)) |
 
 ## Findings that changed the design
 

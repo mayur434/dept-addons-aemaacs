@@ -3,8 +3,9 @@
 Audience: AEM developers who will contribute to this project, and the owner reviewing the direction.
 
 Status: design plus a compiling walking skeleton. Phase 0 (runtime proof) is **done for AEM as a Cloud Service on the
-local SDK**, see [PHASE0-AEMAACS.md](PHASE0-AEMAACS.md); it has **not** run on AEM 6.5, AEM 6.5 LTS or a real Cloud
-Service environment. Statements are marked **Verified** (checked, with the evidence) or **To verify**.
+local SDK** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)) **and for AEM 6.5 LTS on a local quickstart**
+([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). It has **not** run on classic AEM 6.5.x or on a real Cloud Service or AMS
+environment. Statements are marked **Verified** (checked, with the evidence) or **To verify**.
 
 ## 1. Decisions taken
 
@@ -22,7 +23,7 @@ Service environment. Statements are marked **Verified** (checked, with the evide
 | "Where used" in the Publish snapshot | **Published pages only**, decided by the `cq:lastReplicationAction` property (section 5.3). |
 | Customisation model | **Embed and extend**: teams embed the base package and extend it through small versioned APIs and overlays; forking stays possible. |
 | Build order | Shared scan core, then the Setup console, then the Audit console. |
-| Phase 0 order | AEM as a Cloud Service first (done), then AEM 6.5.x (needs a runtime), then AEM 6.5 LTS. |
+| Phase 0 order | AEM as a Cloud Service (done), AEM 6.5 LTS (done); classic AEM 6.5.x still needs a runtime. |
 
 ## 2. Scope
 
@@ -119,11 +120,11 @@ Findings that shape the code:
 | Need | API | Note |
 | --- | --- | --- |
 | Background job, progress, stop | `JobExecutor`, `JobExecutionContext`, `JobManager.createJob(...)`, `stopJobById` | identical |
-| Inbox notification | `TaskManager.createTask`, `TaskManagerFactory.newTask("Notification")` | identical. **Verified on the Cloud SDK**: appears in the Inbox and the header bell. **To verify** on 6.5 |
+| Inbox notification | `TaskManager.createTask`, `TaskManagerFactory.newTask("Notification")` | identical. **Verified on the Cloud SDK and on 6.5 LTS**: appears in the Inbox and the header bell. **To verify** on classic 6.5.x |
 | Workflow fallback | `WorkflowSession.getModel / startWorkflow`, `WorkflowData` | identical |
-| Activate to Publish | `Replicator.replicate(Session, ACTIVATE, path)` | identical. **Verified on the Cloud SDK** with a running Publish (anonymous GET returns the JSON). **To verify** on 6.5 |
-| Write to the DAM | `AssetManager.createOrUpdateAsset(path, Binary, mime, autoSave)` | exists everywhere, **deprecated on Cloud Service**. **Verified on the Cloud SDK**: it works, as does writing `dam:Asset` nodes directly; both give processed assets. One `DamWriter` class hides the choice (default `AssetManager`, node fallback) |
-| Excel | POI `xssf.streaming`, `Sheet.addMergedRegionUnsafe`, `createFreezePane`, `setAutoFilter`, `SXSSFWorkbook.dispose` | identical signatures. **Verified on the Cloud SDK**: platform bundle `com.adobe.granite.poi` 2.1.0 exports them; 100,000 rows with 60,000 merged regions in 0.8 s. **To verify** on 6.5 |
+| Activate to Publish | `Replicator.replicate(Session, ACTIVATE, path)` | identical. **Verified on the Cloud SDK and on 6.5 LTS** with a running Publish (anonymous GET returns the JSON). **To verify** on classic 6.5.x |
+| Write to the DAM | `AssetManager.createOrUpdateAsset(path, Binary, mime, autoSave)` | exists everywhere, **deprecated on Cloud Service**. **Verified on the Cloud SDK and on 6.5 LTS**: it works, as does writing `dam:Asset` nodes directly; both give processed assets. One `DamWriter` class hides the choice (default `AssetManager`, node fallback) |
+| Excel | POI `xssf.streaming`, `Sheet.addMergedRegionUnsafe`, `createFreezePane`, `setAutoFilter`, `SXSSFWorkbook.dispose` | identical signatures. **Verified on the Cloud SDK** (bundle `com.adobe.granite.poi` 2.1.0; 100,000 rows with 60,000 merged regions in 0.8 s) **and on 6.5 LTS** (bundle 2.1.2; 1.0 s). **To verify** on classic 6.5.x |
 | Author-only guard | `SlingSettingsService.getRunModes()` | identical |
 | Service access | `ResourceResolverFactory.getServiceResourceResolver` | identical |
 
@@ -147,10 +148,10 @@ Every audit and setup component uses `configurationPolicy = REQUIRE`, and its co
 `/apps` but are linked only from the Author Tools menu and are not exposed by the Dispatcher.
 
 ### 5.2 Reading content efficiently (the Oak question)
-Principle: **never run one huge query**. **Measured on the Cloud SDK:** Oak aborts a query that reads or traverses more
+Principle: **never run one huge query**. **Measured on the Cloud SDK and, with identical numbers, on 6.5 LTS:** Oak aborts a query that reads or traverses more
 than 100,000 nodes ("The query read or traversed more than 100000 nodes"). One query for every component node aborted
 at 99,118 rows; even an equality query on one resource type (about 63,000 matches) aborted, because nothing indexes
-`sling:resourceType`. Listing 50,135 pages through the page index took 183 ms. **To verify** on 6.5.
+`sling:resourceType`. Listing 50,135 pages through the page index took 183 ms (276 ms on LTS). **To verify** on classic 6.5.x.
 
 - **Pages** are found by walking `cq:Page` children through the repository API, not by a query. Tree walking is not
   subject to the query limit and needs no index.
@@ -169,12 +170,14 @@ at 99,118 rows; even an equality query on one resource type (about 63,000 matche
   written row by row.
 - **Incremental refresh** (re-read only pages whose modification date changed) is a later optimisation. The audit
   defaults to a full scan, because "no assumptions" outranks speed.
-- **Benchmark (measured on the Cloud SDK):** 50,135 pages and 2.65 million nodes were walked in 4.7 s with the JCR
-  API (about 560k nodes/s) and 6.5 s with the Resource API (about 410k nodes/s), so the hot loop uses the JCR API. The
-  SDK uses a local store; Cloud Service Author uses a clustered remote store, so real times will be longer and this is
-  a lower bound. The same benchmark must be run on 6.5 and, ideally, on a real Cloud Service Author.
-- **Restart behaviour (measured):** after the JVM was killed mid-job, the job came back and re-ran from its first step,
-  so a run must be safe to repeat from scratch.
+- **Benchmark (measured):** 50,135 pages and 2.65 million nodes were walked in 4.7 s with the JCR API (about 560k
+  nodes/s) and 6.5 s with the Resource API (about 410k nodes/s) on the Cloud SDK, and in 6.2 s and 8.1 s on 6.5 LTS, so
+  the hot loop uses the JCR API. Both are local stores; Cloud Service Author uses a clustered remote store, so real
+  times will be longer and these are lower bounds. The benchmark still has to run on a real Cloud Service Author and on
+  classic 6.5.x.
+- **Restart behaviour (measured on both runtimes):** after the JVM was killed mid-job, the job came back and re-ran
+  from its first step (its persisted counter looked stale for about 15 s first), so a run must be safe to repeat from
+  scratch.
 
 ### 5.3 Component Catalog Setup console and the Publish snapshot
 Console under Tools. The admin sets:
@@ -188,9 +191,13 @@ A background job then writes the snapshot: `catalog.json` plus shards for usage 
 optionally activates the snapshot and the library page to Publish with the replication API (the service user needs the
 replicate privilege on those paths).
 
-**Published** means `cq:lastReplicationAction` (or `cq:lastReplicationAction_publish`) on the page's `jcr:content` is
-`Activate`. **Verified on the Cloud SDK**: it is set on activation, a never-activated page has no such property, and
-Publish serves the activated pages and returns 404 for the others.
+**Published** means `cq:lastReplicationAction_publish` (or, where only the generic property exists,
+`cq:lastReplicationAction`) on the page's `jcr:content` is `Activate`. **Verified on the Cloud SDK and on 6.5 LTS**: it is
+set on activation, a never-activated page has no such property, and Publish serves the activated pages and returns 404
+for the others. **Caveat found on LTS:** the status is written when replication is *requested*; with a broken agent
+Publish returned 404 for a page the Author already marked `Activate`, and LTS wrote only the generic properties. So the
+snapshot lists pages whose replication was requested, not pages proven to be on Publish; the job reports the publish
+agent's queue and warns when it is not empty.
 
 On Publish the micro-site reads only those static files: no servlet, no query, no repository scan. **Verified on the
 Cloud SDK:** a JSON asset written on Author and activated is served by Publish to an anonymous request, with missing
@@ -270,7 +277,7 @@ templates, usage counts, unused components, duplicate pairs, unresolved referenc
 
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
-| 0 | **Runtime proof and benchmark.** Cloud SDK: **done** (see [PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)). AEM 6.5.x: **pending**, no runtime on hand. AEM 6.5 LTS: later | checklist green on each runtime; classic 6.5.x sign-off needs a real AMS environment |
+| 0 | **Runtime proof and benchmark.** Cloud SDK: **done** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)). AEM 6.5 LTS: **done** ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). Classic AEM 6.5.x: **pending**, no runtime on hand | checklist green on each runtime; classic 6.5.x sign-off needs a real AMS environment |
 | 1 | **Shared scan core**: component discovery and classification, page-centric traversal, templates, Experience and Content Fragments, duplicates | numbers match the extension on the acceptance fixture |
 | 2 | **Catalog Setup console**, snapshot generation, micro-site source, Publish delivery | library works from the snapshot on Author and Publish |
 | 3 | **Audit console**, job, XLSX and CSV plus Markdown output, notification | end to end on both branches |
@@ -285,5 +292,5 @@ templates, usage counts, unused components, duplicate pairs, unresolved referenc
 3. **Licence and contribution model:** Apache-2.0 with DCO sign-off is the usual fit for the AEM ecosystem; needs DEPT
    legal agreement before any repository is made public.
 4. Confirm the package spelling `com.dept.componentcatalog` (the request read `componentctalog`).
-5. **An AEM 6.5.x runtime** (quickstart jar and licence, or an AMS development environment) to run Phase 0 for the AMS
-   flavour. Using the AEM 6.5 LTS licence file found on this machine was not authorised, so LTS waits.
+5. **A classic AEM 6.5.x runtime** (quickstart jar and licence, or an AMS development environment). AEM 6.5 LTS has been
+   run; classic 6.5.x has an older Felix SCR, Sling API and POI, so the AMS branch still needs its own run there.
