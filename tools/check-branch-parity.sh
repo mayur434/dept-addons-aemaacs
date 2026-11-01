@@ -16,10 +16,10 @@ normalize_root_pom() {
     BEGIN { header = 1; skip = 0 }
     header && /<project/ { header = 0 }
     header { next }
-    /<name>/ { next }
-    /<flavour>/ { next }
-    /<!-- AEM API/ { skip = 1 }
+    /^[[:space:]]*<!-- AEM API/ { skip = 1 }
     skip { if ($0 ~ /aem\.api\.classifier/) { skip = 0 } next }
+    /^[[:space:]]*<name>/ { next }
+    /^[[:space:]]*<flavour>/ { next }
     { print }
   '
 }
