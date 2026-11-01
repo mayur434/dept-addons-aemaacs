@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DEPT Component Catalog - AEM as a Cloud Service (AEMaaCS). Branch "main".
+
+  The "aemams" branch is this branch plus a change to <name>, <flavour> and the "AEM API" properties below, and nothing
+  else. Develop shared code on main, merge main into aemams, and run tools/check-branch-parity.sh.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.dept.componentcatalog</groupId>
+  <artifactId>dept-component-catalog.parent</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>DEPT Component Catalog (AEM as a Cloud Service)</name>
+
+  <modules>
+    <module>core</module>
+  </modules>
+
+  <properties>
+    <flavour>aemaacs</flavour>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <!-- Java 8 bytecode and API on both flavours: the shared sources must run wherever AEM 6.5 runs. -->
+    <maven.compiler.release>8</maven.compiler.release>
+
+    <!-- AEM API (the ONLY block that differs between flavours) -->
+    <aem.api.groupId>com.adobe.aem</aem.api.groupId>
+    <aem.api.artifactId>aem-sdk-api</aem.api.artifactId>
+    <aem.api.version>2026.10.28871.20261009T211133Z-260900</aem.api.version>
+    <aem.api.classifier></aem.api.classifier>
+  </properties>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.13.0</version>
+          <configuration>
+            <release>${maven.compiler.release}</release>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.4.2</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.2.5</version>
+        </plugin>
+        <plugin>
+          <groupId>biz.aQute.bnd</groupId>
+          <artifactId>bnd-maven-plugin</artifactId>
+          <version>6.4.0</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

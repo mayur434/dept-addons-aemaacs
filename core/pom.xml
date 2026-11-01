@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Identical in every flavour. The AEM API artifact comes from the parent pom's properties. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.dept.componentcatalog</groupId>
+    <artifactId>dept-component-catalog.parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>dept-component-catalog.core</artifactId>
+  <packaging>jar</packaging>
+  <name>DEPT Component Catalog - Core bundle</name>
+
+  <build>
+    <!-- The flavour is part of the file name so the two bundles can never be mixed up. -->
+    <finalName>dept-component-catalog.core-${flavour}-${project.version}</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>biz.aQute.bnd</groupId>
+        <artifactId>bnd-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>bnd-process</id>
+            <goals>
+              <goal>bnd-process</goal>
+            </goals>
+            <configuration>
+              <bnd><![CDATA[
+Bundle-Category: AEM Component Catalog
+Bundle-Description: Component library and component/template/page audit for AEM Author
+Import-Package: *
+]]></bnd>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+
+  <dependencies>
+    <!--
+      OSGi annotations come FIRST on the classpath and stay at the R6 level (DS 1.3, metatype 1.3). Newer versions make bnd
+      write "Require-Capability: osgi.extender ... version>=1.5" into the manifest, which an AEM 6.5 Felix SCR that
+      predates DS 1.5 cannot satisfy, so the bundle would not even resolve there. Phase 0 reproduced this.
+      ManifestCompatibilityTest fails the build if it ever comes back.
+    -->
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>org.osgi.service.component.annotations</artifactId>
+      <version>1.3.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>org.osgi.service.metatype.annotations</artifactId>
+      <version>1.3.0</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- The platform API: aem-sdk-api on AEMaaCS, uber-jar on AEM 6.5. Provided by the instance at runtime. -->
+    <dependency>
+      <groupId>${aem.api.groupId}</groupId>
+      <artifactId>${aem.api.artifactId}</artifactId>
+      <version>${aem.api.version}</version>
+      <classifier>${aem.api.classifier}</classifier>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.10.5</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>
