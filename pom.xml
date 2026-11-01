@@ -26,7 +26,7 @@
     <!-- Java 8 bytecode and API on both flavours: the shared sources must run wherever AEM 6.5 runs. -->
     <maven.compiler.release>8</maven.compiler.release>
 
-    <!-- AEM API (the ONLY block that differs between flavours) -->
+    <!-- AEM API: the platform lines. The "aemams" branch changes these, <name> and <flavour>, and nothing else. -->
     <aem.api.groupId>com.adobe.aem</aem.api.groupId>
     <aem.api.artifactId>aem-sdk-api</aem.api.artifactId>
     <aem.api.version>2026.10.28871.20261009T211133Z-260900</aem.api.version>
