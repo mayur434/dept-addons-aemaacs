@@ -86,9 +86,13 @@ copies the bundle and (once the module exists) the content package into the publ
 The public repository receives binaries as committed files, which is simple and browsable; if it grows too large the
 same script can attach the files to GitHub Releases instead.
 
-**Verified locally:** the parity check fails for a differing file and for a pom line outside the platform lines, and
-passes otherwise; the publish script produced the layout above in a throw-away repository, including a project branch,
-a repeat publish and a push. **Not verified:** the workflows themselves (no remote exists yet), and the parity job.
+**Verified locally:** the parity check passes on the real pair and on a changelog or platform-line difference, and fails
+for a differing shared file and for a `pom.xml` line outside the platform lines. The publish script, run against a
+throw-away public repository, produced the layout above for both flavours, for `main` and for a named project, pushed it,
+wrote checksums that verify, published the content package only by its exact name, and refused an invalid project name, a
+dirty working tree and a missing required package. A shared change merged from the AEMaaCS repository into the AEM 6.5
+repository without a conflict. **Not verified:** the two workflows themselves (no remote exists yet), the parity job, and
+a release from a real project branch (only `main` and `--project` were run).
 
 The Phase 0 runtime probes are kept as the tag `phase0-probe` in each repository (not product code).
 
