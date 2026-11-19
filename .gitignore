@@ -10,3 +10,7 @@ target/
 .vscode/
 
 .DS_Store
+
+# Working copies of other repositories that the workflows check out
+/.public/
+/.sibling/

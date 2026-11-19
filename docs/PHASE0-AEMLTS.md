@@ -1,8 +1,8 @@
 # Phase 0 results: AEM 6.5 LTS (local quickstart)
 
 Run on a copy of the AEM 6.5 LTS quickstart `cq-quickstart-6.6.0.jar` (product build 20250304, Java 21): one Author and one
-Publish instance bound to localhost. The probe is the **AMS variant** on the branch `phase0/probe-aemams`: the same code as
-the Cloud Service probe, compiled against `uber-jar:6.5.0:apis` (the baseline of the `aemams` branch), Java 8 bytecode,
+Publish instance bound to localhost. The probe is the **AMS variant**, kept as the tag `phase0-probe` of the AEM 6.5 repository: the same code as
+the Cloud Service probe, compiled against `uber-jar:6.5.0:apis` (the baseline of that repository), Java 8 bytecode,
 DS 1.3 annotations, without the AEM Analyser.
 
 **Limits of this evidence.** This is AEM 6.5 **LTS**, not a classic 6.5.x service pack, and a local quickstart, not an AMS

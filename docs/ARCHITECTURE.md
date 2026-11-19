@@ -12,9 +12,10 @@ environment. Statements are marked **Verified** (checked, with the evidence) or 
 | Topic | Decision |
 | --- | --- |
 | Product | A strong base setup with the features below. Teams add project-specific customisations on top and deploy. |
-| VS Code extension | **Deprecated and retired completely** once this reaches parity. It stays untouched until then. |
-| Names | Organisation `dept`; Maven groupId and Java package `com.dept.componentcatalog`; one repository, versions as branches (see section 3); two separate repositories `dept-component-catalog-aemaacs` and `dept-component-catalog-aemams` remain possible later. |
-| Platforms | AEM as a Cloud Service (branch `main`) and AEM Managed Services (branch `aemams`), where `aemams` covers **AEM 6.5.x and AEM 6.5 LTS**. |
+| VS Code extension | **Retired and removed.** Its source survives only as a git archive; [context.md](context.md) records how it implemented each feature and is the reference for what to build. |
+| Names | Organisation `dept`; Maven groupId and Java package `com.dept.componentcatalog`. |
+| Repositories | **Three**: two private development repositories, one per platform (AEMaaCS, flavour `aemaacs`; AEM 6.5 and 6.5 LTS, flavour `aemams`), and one public distribution repository. A project that customises the product works on a **branch named after the project** (org standard). GitHub Actions in the private repositories publish the built package and bundle, with the change log, to the public one (section 3). |
+| Platforms | AEM as a Cloud Service (`aemaacs` repository) and AEM Managed Services (`aemams` repository), where `aemams` covers **AEM 6.5.x and AEM 6.5 LTS**. |
 | Consoles | **Two separate Author consoles**: *Component Audit* and *Component Catalog Setup* (micro-site). |
 | Data source | The live Author repository through the session. No content-package or offline analysis. |
 | Micro-site delivery | The micro-site reads a **pre-generated JSON snapshot**, so Publish does no scanning and carries no load. |
@@ -56,31 +57,44 @@ environment. Statements are marked **Verified** (checked, with the evidence) or 
 - AI or Python: **nothing in the audit uses either**. It is deterministic, rule-based code (parsers, rules, hashing),
   so it ports to Java one to one. The "summary" is the Executive Summary sheet built from those rules.
 
-## 3. Repository layout: one repository, one branch per version
+## 3. Repositories, branches and publishing
 
 ```
-main            AEM as a Cloud Service, compiled against aem-sdk-api            (source of truth)
-aemams          AEM 6.5.x and 6.5 LTS, compiled against uber-jar 6.5.0 (apis)   (main + the platform lines of pom.xml)
-phase0/probe    orphan branch: the Phase 0 runtime probe, not product code
+ private: AEMaaCS repository (flavour aemaacs)  --+
+                                                  |  GitHub Actions: build, test, publish
+ private: AEM 6.5 repository (flavour aemams)   --+------------------------------------+
+                                                                                       v
+                                         public: distribution repository
+                                           <flavour>/<project>/<version>/  bundle, package, SHA256SUMS, RELEASE.json
+                                           <flavour>/<project>/CHANGELOG.md, CONTEXT.md, LATEST
 ```
 
-Each branch is a complete project at the repository root (`pom.xml`, `core/`, `docs/`, `tools/`); no folder holds a copy
-of another version.
+**Two private repositories, same functionality.** Each is a complete project at its root (`pom.xml`, `core/`, `docs/`,
+`tools/`). The AEM 6.5 repository started as a copy of the AEMaaCS repository's history, so shared changes merge across.
+Their `main` branches differ only in `<name>`, `<flavour>` and the `aem.api.*` properties of the root `pom.xml`
+(`CHANGELOG.md` is per repository). `tools/check-parity.sh <other repository>` compares the committed trees and fails on
+any other difference; CI runs it on `main` when the sibling repository is configured. Both compile the same source, so a
+call that exists on one platform only breaks the other build.
 
-- `aemams` differs from `main` only in `<name>`, `<flavour>` and the `aem.api.*` properties of the root `pom.xml`.
-  `tools/check-branch-parity.sh` compares the branch tips and fails on any other difference.
-- Workflow: develop on `main`, then `git switch aemams && git merge main`. The platform lines are the only ones that
-  differ, so merges stay clean.
-- Both branches compile the same source, so a call that exists on only one platform breaks the other build.
-- If two separate GitHub repositories (`dept-component-catalog-aemaacs`, `dept-component-catalog-aemams`) are wanted later,
-  each branch can be pushed as the `main` of its own repository without changing any file.
+**Branches.** `main` is the shared base. A project works on a branch named exactly like the project (lower case, digits,
+`.`, `_`, `-`, no `/`); names with a `/` are working branches and are never published. Rules and the sync workflow are in
+[../CONTRIBUTING.md](../CONTRIBUTING.md).
 
-**Verified:** the check fails when `aemams` differs from `main` in any file other than `pom.xml`, or in a `pom.xml` line
-other than the platform lines, and passes otherwise.
+**Publishing.** The *Release* workflow is run by hand on a branch. It builds and tests, then `tools/publish-artifacts.sh`
+copies the bundle and (once the module exists) the content package into the public repository under
+`<flavour>/<project>/<version>/`, with checksums, `RELEASE.json`, the change log and `docs/PUBLIC-CONTEXT.md`.
+The public repository receives binaries as committed files, which is simple and browsable; if it grows too large the
+same script can attach the files to GitHub Releases instead.
+
+**Verified locally:** the parity check fails for a differing file and for a pom line outside the platform lines, and
+passes otherwise; the publish script produced the layout above in a throw-away repository, including a project branch,
+a repeat publish and a push. **Not verified:** the workflows themselves (no remote exists yet), and the parity job.
+
+The Phase 0 runtime probes are kept as the tag `phase0-probe` in each repository (not product code).
 
 ## 4. Compatibility: what is verified
 
-### 4.1 Why each branch compiles against its own API
+### 4.1 Why each repository compiles against its own API
 
 Package versions differ between platforms (**Verified**, `Export-Package` of `aem-sdk-api 2026.10` against `uber-jar 6.5.21`):
 
@@ -268,10 +282,15 @@ Forking stays the escape hatch. The API set is kept deliberately small; it is de
 
 ## 7. Porting the audit, with the extension as the oracle
 
-The extension's TypeScript audit (about 5,300 lines) is ported to Java. To keep the "100% accurate, no assumptions" bar the
-extension's engine is the **reference**: the same content is analysed by both and the numbers must match (pages,
-templates, usage counts, unused components, duplicate pairs, unresolved references). The real content already analysed
-(7,081 pages, 71 templates, the unresolved templates) is the acceptance fixture.
+The extension's TypeScript audit (about 5,300 lines) is ported to Java. [context.md](context.md) specifies its rules, the
+report layout and the generated runtime, with the source file and function to open for each. To keep the "100% accurate,
+no assumptions" bar, the extension's engine stays the **reference**: the same content is analysed by both and the numbers
+must match (pages, templates, usage counts, unused components, duplicate pairs, unresolved references).
+
+The engine is no longer in the working tree. It is built from the git archive, and `docs/reference/oracle-sample/` holds a
+small project and content package with the expected JSON, so the Java port has a first acceptance fixture. The real
+content the extension analysed earlier (7,081 pages, 71 templates, unresolved templates) is the larger one and is not in
+any repository. How to run the engine: [context.md](context.md), last part.
 
 ## 8. Phases
 
@@ -280,8 +299,8 @@ templates, usage counts, unused components, duplicate pairs, unresolved referenc
 | 0 | **Runtime proof and benchmark.** Cloud SDK: **done** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)). AEM 6.5 LTS: **done** ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). Classic AEM 6.5.x: **pending**, no runtime on hand | checklist green on each runtime; classic 6.5.x sign-off needs a real AMS environment |
 | 1 | **Shared scan core**: component discovery and classification, page-centric traversal, templates, Experience and Content Fragments, duplicates | numbers match the extension on the acceptance fixture |
 | 2 | **Catalog Setup console**, snapshot generation, micro-site source, Publish delivery | library works from the snapshot on Author and Publish |
-| 3 | **Audit console**, job, XLSX and CSV plus Markdown output, notification | end to end on both branches |
-| 4 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence, retire the extension | budgets met; extension deprecated |
+| 3 | **Audit console**, job, XLSX and CSV plus Markdown output, notification | end to end in both repositories |
+| 4 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence | budgets met |
 
 ## 9. Open decisions
 
@@ -289,8 +308,16 @@ templates, usage counts, unused components, duplicate pairs, unresolved referenc
    pages only), but the audience decides the Dispatcher and CDN rules.
 2. **Duplicate analysis for templates, Experience Fragments and Content Fragments** is new work; confirm the
    definitions in section 2 before it is built.
-3. **Licence and contribution model:** Apache-2.0 with DCO sign-off is the usual fit for the AEM ecosystem; needs DEPT
-   legal agreement before any repository is made public.
+3. **Licence, ownership and contribution model.** Apache-2.0 with DCO sign-off is the usual fit for the AEM ecosystem,
+   but it needs DEPT legal agreement before the distribution repository is made public (it has no licence file yet, so
+   by default all rights are reserved). The retired extension's `LICENSE` is MIT with the copyright line "Pidilite
+   Industries Limited"; the Java port re-implements that extension's logic (see [context.md](context.md)), so who owns that
+   logic, and whether it may be reused and published under DEPT's name, has to be settled first.
 4. Confirm the package spelling `com.dept.componentcatalog` (the request read `componentctalog`).
 5. **A classic AEM 6.5.x runtime** (quickstart jar and licence, or an AMS development environment). AEM 6.5 LTS has been
-   run; classic 6.5.x has an older Felix SCR, Sling API and POI, so the AMS branch still needs its own run there.
+   run; classic 6.5.x has an older Felix SCR, Sling API and POI, so the AEM 6.5 repository still needs its own run there.
+6. **Names of the three repositories** and the organisation they live in (folders are named
+   `dept-component-catalog-aemaacs`, `dept-component-catalog-aemams` and `dept-component-catalog` as placeholders).
+7. **Whether the distribution repository carries binaries as committed files** (current choice) or as GitHub Releases.
+8. **Who may run the Release workflow** and whether project branches may publish to the public repository, or only
+   `main`, since a project's build may contain project-specific content.

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build and test the branch that is checked out.
-#   tools/verify.sh             build and test this branch
-#   tools/verify.sh --matrix    also compile against other platform API versions for this branch's platform
-#                               (downloads API jars on first use)
-#   tools/verify.sh --parity    also check that main and aemams differ only in pom.xml (needs both local branches)
+# Build and test the checked-out code.
+#   tools/verify.sh                        build and test
+#   tools/verify.sh --matrix               also compile against other API versions of this repository's platform
+#                                          (downloads API jars on first use)
+#   tools/verify.sh --parity <directory>   also check that the other repository (AEMaaCS or AEM 6.5) differs only in the
+#                                          platform lines of pom.xml (compares the committed "main" of both)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -11,8 +12,8 @@ flavour="$(sed -n 's:.*<flavour>\(.*\)</flavour>.*:\1:p' pom.xml | head -1)"
 echo "== build and test: $flavour ($(git rev-parse --abbrev-ref HEAD))"
 mvn -B -q clean verify
 
-for arg in "$@"; do
-  case "$arg" in
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --matrix)
       if [ "$flavour" = "aemams" ]; then
         # The baseline is 6.5.0; newer service packs and AEM 6.5 LTS (6.6.x) must compile and pass the same tests.
@@ -30,12 +31,15 @@ for arg in "$@"; do
           mvn -B -q clean verify -Daem.api.version="$v"
         done
       fi
+      shift
       ;;
     --parity)
-      tools/check-branch-parity.sh
+      [ "$#" -ge 2 ] || { echo "--parity needs the other repository's directory"; exit 2; }
+      tools/check-parity.sh "$2"
+      shift 2
       ;;
     *)
-      echo "Unknown option $arg"; exit 2 ;;
+      echo "Unknown option $1"; exit 2 ;;
   esac
 done
 echo "verify OK"

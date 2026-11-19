@@ -1,0 +1,63 @@
+name: CI
+
+# Builds and tests every branch. Pull requests into main and a weekly schedule also compile against other API
+# versions of this repository's platform, and main also checks parity with the sibling repository.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build and test
+        run: tools/verify.sh
+
+  matrix:
+    # Compile and test against other platform API versions (downloads API jars).
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build, test and compile against the API matrix
+        run: tools/verify.sh --matrix
+
+  parity:
+    # The AEMaaCS and AEM 6.5 repositories must differ only in the platform lines of pom.xml.
+    # Needs the repository variable SIBLING_REPO (owner/name of the other private repository) and the secret
+    # SIBLING_REPO_TOKEN (read access to it). Skipped until SIBLING_REPO is set.
+    if: github.ref == 'refs/heads/main' && vars.SIBLING_REPO != ''
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SIBLING_REPO }}
+          token: ${{ secrets.SIBLING_REPO_TOKEN }}
+          ref: main
+          path: .sibling
+      - name: Check parity with the sibling repository
+        run: tools/check-parity.sh .sibling

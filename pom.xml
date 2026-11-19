@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  DEPT Component Catalog - AEM as a Cloud Service (AEMaaCS). Branch "main".
+  DEPT Component Catalog - parent POM.
 
-  The "aemams" branch is this branch plus a change to <name>, <flavour> and the "AEM API" properties below, and nothing
-  else. Develop shared code on main, merge main into aemams, and run tools/check-branch-parity.sh.
+  This project exists in two repositories with the same functionality: one for AEM as a Cloud Service (flavour
+  "aemaacs") and one for AEM 6.5 and 6.5 LTS (flavour "aemams"). They differ only in the name, the flavour and the
+  "AEM API" properties below, and nothing else. tools/check-parity.sh enforces it. Project customisations live on a
+  branch named after the project; "main" is the shared base. See README.md and CONTRIBUTING.md.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -26,7 +28,7 @@
     <!-- Java 8 bytecode and API on both flavours: the shared sources must run wherever AEM 6.5 runs. -->
     <maven.compiler.release>8</maven.compiler.release>
 
-    <!-- AEM API: the platform lines. The "aemams" branch changes these, <name> and <flavour>, and nothing else. -->
+    <!-- AEM API: the platform lines. The two repositories differ in these, the name and the flavour, and nothing else. -->
     <aem.api.groupId>com.adobe.aem</aem.api.groupId>
     <aem.api.artifactId>aem-sdk-api</aem.api.artifactId>
     <aem.api.version>2026.10.28871.20261009T211133Z-260900</aem.api.version>

@@ -1,0 +1,425 @@
+{
+  "generatedAt": "<ignored>",
+  "projects": [
+    {
+      "root": "<PROJECT_ROOT>",
+      "artifactId": "demo.parent",
+      "groupId": "demo",
+      "version": "1.0.0",
+      "platform": "aemaacs",
+      "javaVersion": "11"
+    }
+  ],
+  "summary": {
+    "totalComponents": 3,
+    "totalSites": 1,
+    "byClassification": {
+      "ootb": 0,
+      "proxied": 0,
+      "proxied-customized": 0,
+      "custom": 3
+    },
+    "byGroup": {
+      "Demo": 3
+    },
+    "bySite": {
+      "demo": 3
+    },
+    "duplicatePairs": 0,
+    "unusedComponents": 1,
+    "usedComponents": 2,
+    "htlComponents": 3,
+    "jspComponents": 0,
+    "withSlingModel": 0,
+    "withCoreModelOverride": 0,
+    "coreProxiesWithoutModelOverride": 0,
+    "withDialog": 0,
+    "withoutDialog": 3,
+    "averageDialogFields": 0,
+    "contentPackagesAnalyzed": 1,
+    "migrationReadiness": null,
+    "usageAnalysisAvailable": true,
+    "indirectlyUsedComponents": 0,
+    "totalPages": 2,
+    "totalTemplates": 1,
+    "unusedTemplates": 0,
+    "totalExperienceFragments": 0,
+    "unusedExperienceFragments": 0,
+    "totalContentFragments": 0,
+    "unusedContentFragments": 0,
+    "unresolvedResourceTypes": 2,
+    "classicDialogComponents": 0,
+    "overlayComponents": 0,
+    "dialogInheritedComponents": 0
+  },
+  "components": [
+    {
+      "name": "hero",
+      "title": "Hero",
+      "description": "",
+      "group": "Demo",
+      "resourceType": "demo/components/hero",
+      "superType": "",
+      "superTypeChain": [],
+      "path": "/apps/demo/components/hero",
+      "sourcePath": "<PROJECT_ROOT>/ui.apps/src/main/content/jcr_root/apps/demo/components/hero/.content.xml",
+      "site": "demo",
+      "classification": "custom",
+      "classificationDetail": "No OOTB ancestor in super type chain",
+      "ootbBase": "",
+      "hasDialog": false,
+      "hasEditConfig": false,
+      "hasDesignDialog": false,
+      "hasReadme": false,
+      "hasHtl": true,
+      "hasJsp": false,
+      "hasSlingModel": false,
+      "coreModelOverride": false,
+      "hasClientLib": false,
+      "dialogFieldCount": 0,
+      "dialogTabCount": 0,
+      "modelClass": "",
+      "usageCount": 3,
+      "usagePages": [
+        "/content/demo/en/about",
+        "/content/demo/en/home"
+      ],
+      "customizations": [],
+      "baseName": "hero",
+      "usageKnown": true,
+      "usageStatus": "used",
+      "pageCount": 2,
+      "templateUsageCount": 1,
+      "xfUsageCount": 0,
+      "indirectUsageCount": 0,
+      "dialogInherited": false,
+      "hasClassicDialog": false,
+      "policyAllowed": false,
+      "isOverlay": false,
+      "coreVersionHint": ""
+    },
+    {
+      "name": "orphan",
+      "title": "Orphan",
+      "description": "",
+      "group": "Demo",
+      "resourceType": "demo/components/orphan",
+      "superType": "",
+      "superTypeChain": [],
+      "path": "/apps/demo/components/orphan",
+      "sourcePath": "<PROJECT_ROOT>/ui.apps/src/main/content/jcr_root/apps/demo/components/orphan/.content.xml",
+      "site": "demo",
+      "classification": "custom",
+      "classificationDetail": "No OOTB ancestor in super type chain",
+      "ootbBase": "",
+      "hasDialog": false,
+      "hasEditConfig": false,
+      "hasDesignDialog": false,
+      "hasReadme": false,
+      "hasHtl": true,
+      "hasJsp": false,
+      "hasSlingModel": false,
+      "coreModelOverride": false,
+      "hasClientLib": false,
+      "dialogFieldCount": 0,
+      "dialogTabCount": 0,
+      "modelClass": "",
+      "usageCount": 0,
+      "usagePages": [],
+      "customizations": [],
+      "baseName": "orphan",
+      "usageKnown": true,
+      "usageStatus": "unused",
+      "pageCount": 0,
+      "templateUsageCount": 0,
+      "xfUsageCount": 0,
+      "indirectUsageCount": 0,
+      "dialogInherited": false,
+      "hasClassicDialog": false,
+      "policyAllowed": false,
+      "isOverlay": false,
+      "coreVersionHint": ""
+    },
+    {
+      "name": "teaser",
+      "title": "Teaser",
+      "description": "",
+      "group": "Demo",
+      "resourceType": "demo/components/teaser",
+      "superType": "",
+      "superTypeChain": [],
+      "path": "/apps/demo/components/teaser",
+      "sourcePath": "<PROJECT_ROOT>/ui.apps/src/main/content/jcr_root/apps/demo/components/teaser/.content.xml",
+      "site": "demo",
+      "classification": "custom",
+      "classificationDetail": "No OOTB ancestor in super type chain",
+      "ootbBase": "",
+      "hasDialog": false,
+      "hasEditConfig": false,
+      "hasDesignDialog": false,
+      "hasReadme": false,
+      "hasHtl": true,
+      "hasJsp": false,
+      "hasSlingModel": false,
+      "coreModelOverride": false,
+      "hasClientLib": false,
+      "dialogFieldCount": 0,
+      "dialogTabCount": 0,
+      "modelClass": "",
+      "usageCount": 2,
+      "usagePages": [
+        "/content/demo/en/home"
+      ],
+      "customizations": [],
+      "baseName": "teaser",
+      "usageKnown": true,
+      "usageStatus": "used",
+      "pageCount": 1,
+      "templateUsageCount": 0,
+      "xfUsageCount": 0,
+      "indirectUsageCount": 0,
+      "dialogInherited": false,
+      "hasClassicDialog": false,
+      "policyAllowed": false,
+      "isOverlay": false,
+      "coreVersionHint": ""
+    }
+  ],
+  "duplicates": [],
+  "crossSiteReuse": [],
+  "usage": [
+    {
+      "resourceType": "demo/components/page",
+      "count": 3,
+      "pages": [
+        "/content/demo/en/about",
+        "/content/demo/en/home"
+      ],
+      "templates": [
+        "/conf/demo/settings/wcm/templates/page-content"
+      ],
+      "experienceFragments": []
+    },
+    {
+      "resourceType": "demo/components/container",
+      "count": 3,
+      "pages": [
+        "/content/demo/en/about",
+        "/content/demo/en/home"
+      ],
+      "templates": [
+        "/conf/demo/settings/wcm/templates/page-content"
+      ],
+      "experienceFragments": []
+    },
+    {
+      "resourceType": "demo/components/hero",
+      "count": 3,
+      "pages": [
+        "/content/demo/en/about",
+        "/content/demo/en/home"
+      ],
+      "templates": [
+        "/conf/demo/settings/wcm/templates/page-content"
+      ],
+      "experienceFragments": []
+    },
+    {
+      "resourceType": "demo/components/teaser",
+      "count": 2,
+      "pages": [
+        "/content/demo/en/home"
+      ],
+      "templates": [],
+      "experienceFragments": []
+    }
+  ],
+  "usageCoverage": [
+    {
+      "projectArtifactId": "demo.parent",
+      "projectRoot": "<PROJECT_ROOT>",
+      "sites": [
+        "demo"
+      ],
+      "coveredSites": [
+        "demo"
+      ],
+      "uncoveredSites": [],
+      "totalPagesFound": 2,
+      "hasCoverage": true,
+      "isPartial": false
+    }
+  ],
+  "content": {
+    "available": true,
+    "sources": [
+      {
+        "source": "<PACKAGE_DIR>",
+        "kind": "folder",
+        "entries": 7
+      }
+    ],
+    "warnings": [
+      "1 template(s) used by 1 page(s) were not found, so their structure and policies are not analysed. Include the /conf/<site> content (templates, policies) in a package, then re-run. They are listed on the Unresolved References sheet."
+    ],
+    "pages": [
+      {
+        "path": "/content/demo/en/about",
+        "title": "About",
+        "site": "demo",
+        "language": "en",
+        "template": "/conf/demo/settings/wcm/templates/missing-template",
+        "resourceType": "demo/components/page",
+        "componentCount": 3,
+        "components": [
+          "demo/components/container",
+          "demo/components/hero",
+          "demo/components/page"
+        ],
+        "experienceFragments": [],
+        "contentFragments": [],
+        "lastModified": "",
+        "replicationAction": "",
+        "unresolvedComponents": [
+          "demo/components/container",
+          "demo/components/page"
+        ]
+      },
+      {
+        "path": "/content/demo/en/home",
+        "title": "Home",
+        "site": "demo",
+        "language": "en",
+        "template": "/conf/demo/settings/wcm/templates/page-content",
+        "resourceType": "demo/components/page",
+        "componentCount": 5,
+        "components": [
+          "demo/components/container",
+          "demo/components/hero",
+          "demo/components/page",
+          "demo/components/teaser"
+        ],
+        "experienceFragments": [],
+        "contentFragments": [],
+        "lastModified": "",
+        "replicationAction": "",
+        "unresolvedComponents": [
+          "demo/components/container",
+          "demo/components/page"
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "path": "/conf/demo/settings/wcm/templates/page-content",
+        "name": "page-content",
+        "title": "Page Content",
+        "kind": "editable",
+        "status": "enabled",
+        "templateType": "",
+        "allowedPaths": [],
+        "structureComponents": [
+          "demo/components/container",
+          "demo/components/hero",
+          "demo/components/page"
+        ],
+        "initialComponents": [],
+        "policies": [],
+        "experienceFragments": [],
+        "usedByPages": [
+          "/content/demo/en/home"
+        ],
+        "usedByPageCount": 1,
+        "origin": "content-package"
+      }
+    ],
+    "experienceFragments": [],
+    "contentFragments": [],
+    "contentFragmentModels": [],
+    "unresolvedResourceTypes": [
+      {
+        "resourceType": "demo/components/container",
+        "count": 2,
+        "pageCount": 2,
+        "pages": [
+          "/content/demo/en/about",
+          "/content/demo/en/home"
+        ],
+        "kind": "unresolved"
+      },
+      {
+        "resourceType": "demo/components/page",
+        "count": 2,
+        "pageCount": 2,
+        "pages": [
+          "/content/demo/en/about",
+          "/content/demo/en/home"
+        ],
+        "kind": "unresolved"
+      }
+    ],
+    "unresolvedTemplates": [
+      {
+        "path": "/conf/demo/settings/wcm/templates/missing-template",
+        "pageCount": 1,
+        "pages": [
+          "/content/demo/en/about"
+        ]
+      }
+    ],
+    "policyAllowedComponents": [],
+    "policyAllowedGroups": []
+  },
+  "recommendations": [
+    {
+      "category": "content",
+      "finding": "2 resource type(s) are used in content but defined nowhere in the audited projects",
+      "impact": "high",
+      "recommendation": "Authored content points at components that do not exist here: they render empty or error. Restore the component, repoint the content, or confirm they ship from another repository.",
+      "affectedComponents": [
+        "demo/components/container",
+        "demo/components/page"
+      ]
+    },
+    {
+      "category": "cleanup",
+      "finding": "1 custom component(s) are not used on any analysed page, template or fragment",
+      "impact": "medium",
+      "recommendation": "Confirm with content owners, then remove. Components still allowed by a template policy need the policy updated first.",
+      "affectedComponents": [
+        "demo/components/orphan"
+      ]
+    },
+    {
+      "category": "content",
+      "finding": "1 template(s) are referenced by pages but not found in the audited projects or packages",
+      "impact": "medium",
+      "recommendation": "Pages reference templates that were not provided. Include /conf in the content package, or fix the cq:template references.",
+      "affectedComponents": [
+        "/conf/demo/settings/wcm/templates/missing-template"
+      ]
+    },
+    {
+      "category": "governance",
+      "finding": "3 HTL component(s) have no Sling Model",
+      "impact": "medium",
+      "recommendation": "Add Sling Models for testability and separation of concerns",
+      "affectedComponents": [
+        "demo/components/hero",
+        "demo/components/orphan",
+        "demo/components/teaser"
+      ]
+    },
+    {
+      "category": "governance",
+      "finding": "3 custom component(s) have no authoring dialog",
+      "impact": "low",
+      "recommendation": "Add authoring dialogs to custom components for better author experience",
+      "affectedComponents": [
+        "demo/components/hero",
+        "demo/components/orphan",
+        "demo/components/teaser"
+      ]
+    }
+  ]
+}

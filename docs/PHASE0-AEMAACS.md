@@ -1,7 +1,7 @@
 # Phase 0 results: AEM as a Cloud Service (local SDK)
 
 Run on a copy of the AEM as a Cloud Service SDK quickstart **2026.7.27083** (Java 21): one Author and one Publish
-instance, bound to localhost. The probe lives on the orphan branch `phase0/probe` and can be re-run on any instance.
+instance, bound to localhost. The probe is kept as the tag `phase0-probe` of the AEMaaCS repository (`git switch --detach phase0-probe`; an unrelated history, not product code) and can be re-run on any instance.
 
 **Limits of this evidence.** This is the local SDK, not a real Cloud Service environment. The SDK uses a local
 repository store and a classic replication agent that I pointed at the local Publish. Real Cloud Service differs in

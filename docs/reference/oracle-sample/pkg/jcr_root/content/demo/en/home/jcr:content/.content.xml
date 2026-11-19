@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?><jcr:root xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:sling="http://sling.apache.org/jcr/sling/1.0" jcr:primaryType="cq:PageContent" cq:template="/conf/demo/settings/wcm/templates/page-content" sling:resourceType="demo/components/page" jcr:title="Home">
+  <root jcr:primaryType="nt:unstructured" sling:resourceType="demo/components/container">
+    <hero jcr:primaryType="nt:unstructured" sling:resourceType="demo/components/hero"/>
+    <teaser jcr:primaryType="nt:unstructured" sling:resourceType="demo/components/teaser"/>
+    <teaser2 jcr:primaryType="nt:unstructured" sling:resourceType="demo/components/teaser"/>
+  </root>
+</jcr:root>

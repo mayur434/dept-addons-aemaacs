@@ -1,53 +1,57 @@
 # DEPT Component Catalog
 
-> **Status: walking skeleton.** The VS Code extension this replaces is a separate project and stays as it is until this
-> reaches parity.
+> **Status: walking skeleton.** The build, the compatibility guards and the runtime proof exist; the consoles and the
+> micro-site do not yet.
 
-A strong base setup that teams extend with their own customisations. Two separate Author consoles:
+A strong base setup that project teams extend with their own customisations. It runs inside AEM and is written in the
+skills an AEM team already has (Java, HTL, OSGi, Sling). Two separate Author consoles:
 
 1. **Component Catalog Setup**: choose which `/apps`, `/conf` and `/content` paths feed the component library, then
    generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is
-   ordinary AEM source (Java, HTL, clientlibs, OSGi) that a team can read, change and contribute to.
+   ordinary AEM source that a team can read, change and contribute to.
 2. **Component Audit**: choose what to analyse (overall, templates, components with pages, components with templates, or
    individual items) and which asset types get unused and duplicate sections; a background Sling job runs on Author only
    against the live repository; the Excel report (or CSV plus a Markdown summary) is stored in the DAM and the requester
    gets an AEM Inbox notification when it is ready.
 
-Design, compatibility facts and the phase plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md).
+## Three repositories
 
-## One repository, one branch per version
-
-There are no folders holding copies of the code. Versions are branches.
-
-| Branch | What it is | Compiled against |
+| Repository | Visibility | Purpose |
 | --- | --- | --- |
-| `main` | AEM as a Cloud Service. The source of truth. | `com.adobe.aem:aem-sdk-api` |
-| `aemams` | AEM 6.5.x and AEM 6.5 LTS on Adobe Managed Services (and on-premise). `main` plus the platform lines of `pom.xml`, and nothing else. | `com.adobe.aem:uber-jar:6.5.0:apis` |
-| `phase0/probe` | Orphan branch (no shared history): the throw-away runtime probe for Cloud Service. Not product code. | `aem-sdk-api` |
-| `phase0/probe-aemams` | The same probe built for AEM 6.5 and 6.5 LTS (branch of `phase0/probe`). Not product code. | `uber-jar:6.5.0:apis` |
+| AEM as a Cloud Service (flavour `aemaacs`) | private | Source. Compiled against `com.adobe.aem:aem-sdk-api`. |
+| AEM 6.5 and 6.5 LTS (flavour `aemams`) | private | Source. Compiled against `com.adobe.aem:uber-jar:6.5.0:apis`. |
+| Distribution | public | Receives the built bundle and content package plus the change log from the two private repositories, so teams can take them directly. |
 
-The two platforms export different API versions (for example `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28
-on 6.5.21), so each branch compiles against its own API. They must still behave identically, so:
+The two private repositories ship the same functionality. They must still be separate, because the platforms export
+different API versions (for example `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). The `pom.xml`
+of one differs from the other only in the name, the flavour and the `aem.api.*` properties, and
+`tools/check-parity.sh` fails on any other difference. The repository you are in says which one it is in
+`<flavour>` of the root `pom.xml`.
 
-- Develop shared code on `main`, then `git switch aemams && git merge main`.
-- `aemams` may differ from `main` only in `<name>`, `<flavour>` and the `aem.api.*` properties of the root `pom.xml`.
-  `tools/check-branch-parity.sh` fails otherwise.
-- Code that only compiles on one platform (for example `Task.getUUId()`, which 6.5 does not have) breaks the build of the
-  other branch, which is the point.
+**Branches.** `main` is the shared base. **A project that customises the product works on a branch named after the
+project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). Building a branch and running the
+*Release* workflow publishes it to the distribution repository under `<flavour>/<project>/<version>/`.
+
+## Documents
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, compatibility facts, runtime design, phases, open decisions.
+- [docs/context.md](docs/context.md): how the retired VS Code extension implemented every feature (rules, report
+  layout, generated runtime, history). The reference for what to build here.
+- Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md).
+- [docs/PUBLIC-CONTEXT.md](docs/PUBLIC-CONTEXT.md): the text published next to every release.
+- [CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 
-Requires JDK 11 or newer and Maven 3.8 or newer. The bytecode is Java 8 on both branches because AEM 6.5 may run on
-Java 8.
+Requires JDK 11 or newer and Maven 3.8 or newer. The bytecode is Java 8 because AEM 6.5 may run on Java 8.
 
 ```bash
-tools/verify.sh               # build and test the branch you are on
-tools/verify.sh --matrix      # also compile against other API versions of this branch's platform
-tools/verify.sh --parity      # also check that main and aemams differ only in pom.xml
+tools/verify.sh                          # build and test
+tools/verify.sh --matrix                 # also compile against other API versions of this platform
+tools/verify.sh --parity ../<other-repo> # also check parity with the other private repository
 ```
 
 ## Names
 
-Organisation `dept`, Maven groupId and Java package `com.dept.componentcatalog`. Licence and contribution model are still
-open.
+Organisation `dept`, Maven groupId and Java package `com.dept.componentcatalog`. The licence is still open (see
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 9); until it is decided nothing here may be made public.
