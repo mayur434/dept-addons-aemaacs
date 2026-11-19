@@ -7,6 +7,9 @@ instance, bound to localhost. The probe is kept as the tag `phase0-probe` of the
 repository store and a classic replication agent that I pointed at the local Publish. Real Cloud Service differs in
 store latency, pod replacement and replication transport. Items marked **not verified** below were not run at all.
 
+**Names.** The probe ran before the product was renamed DEPT Addons. Names in the tables below, such as the service user
+`dept-component-catalog-probe-service` and the Tools group "DEPT Component Catalog", are the probe's own and are kept as they ran.
+
 ## Results
 
 | Check | Result | Evidence |

@@ -1,4 +1,4 @@
-package com.dept.componentcatalog.core.platform;
+package com.dept.addons.core.platform;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

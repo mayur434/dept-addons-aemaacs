@@ -1,26 +1,23 @@
-# DEPT Component Catalog
+# DEPT Addons
 
-> **Status: walking skeleton.** The build, the compatibility guards and the runtime proof exist; the consoles and the
-> micro-site do not yet.
+> **Status: walking skeleton.** The build, the compatibility guards and the runtime proof exist; the first add-on, the
+> Component Inventory micro-site, is the next thing to be built.
 
-A strong base setup that project teams extend with their own customisations. It runs inside AEM and is written in the
-skills an AEM team already has (Java, HTL, OSGi, Sling). Two separate Author consoles:
+A family of add-ons that run inside AEM, written in the skills an AEM team already has (Java, HTL, OSGi, Sling), and that
+project teams extend with their own customisations. This is the base setup that organisations and projects build on.
 
-1. **Component Catalog Setup**: choose which `/apps`, `/conf` and `/content` paths feed the component library, then
-   generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is
-   ordinary AEM source that a team can read, change and contribute to.
-2. **Component Audit**: choose what to analyse (overall, templates, components with pages, components with templates, or
-   individual items) and which asset types get unused and duplicate sections; a background Sling job runs on Author only
-   against the live repository; the Excel report (or CSV plus a Markdown summary) is stored in the DAM and the requester
-   gets an AEM Inbox notification when it is ready.
+| Add-on | Status | What it is |
+| --- | --- | --- |
+| 1. **Component Inventory** | **Active** | A component library micro-site, set up from an Author console: choose which `/apps`, `/conf` and `/content` paths feed the library, then generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is ordinary AEM source that a team can read, change and contribute to. |
+| 2. **Content Analysis** | Parked, scope TBD | Analysis of Pages, Templates and Experience Fragments on Author. The design recorded so far is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 5.4; nothing is being built for it now. |
 
 ## Three repositories
 
 | Repository | Visibility | Purpose |
 | --- | --- | --- |
-| AEM as a Cloud Service (flavour `aemaacs`) | private | Source. Compiled against `com.adobe.aem:aem-sdk-api`. |
-| AEM 6.5 and 6.5 LTS (flavour `aemams`) | private | Source. Compiled against `com.adobe.aem:uber-jar:6.5.0:apis`. |
-| Distribution | public | Receives the built bundle and content package plus the change log from the two private repositories, so teams can take them directly. |
+| `dept-addons-aemaacs` (flavour `aemaacs`) | private | Source for AEM as a Cloud Service. Compiled against `com.adobe.aem:aem-sdk-api`. |
+| `dept-addons-aemams` (flavour `aemams`) | private | Source for AEM 6.5 and 6.5 LTS. Compiled against `com.adobe.aem:uber-jar:6.5.0:apis`. |
+| Distribution (name to be decided) | public | Receives the built bundle and content package plus the change log from the two private repositories, so teams can take them directly. |
 
 The two private repositories ship the same functionality. They must still be separate, because the platforms export
 different API versions (for example `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). The `pom.xml`
@@ -53,5 +50,6 @@ tools/verify.sh --parity ../<other-repo> # also check parity with the other priv
 
 ## Names
 
-Organisation `dept`, Maven groupId and Java package `com.dept.componentcatalog`. The licence is still open (see
+Organisation `dept`, Maven groupId and Java package `com.dept.addons`; one package per add-on under
+`com.dept.addons.core` (`platform` is shared). The licence is still open (see
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 9); until it is decided nothing here may be made public.

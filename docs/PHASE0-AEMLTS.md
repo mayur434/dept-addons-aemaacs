@@ -9,6 +9,9 @@ DS 1.3 annotations, without the AEM Analyser.
 environment. The bundle was compiled against 6.5.0 and ran on LTS, which is the same direction of compatibility a classic
 service pack needs, but a classic 6.5.x has an older Felix SCR, Sling API and POI, so it still has to be run there.
 
+**Names.** The probe ran before the product was renamed DEPT Addons. Names in the tables below, such as the service user
+`dept-component-catalog-probe-service` and the Tools group "DEPT Component Catalog", are the probe's own and are kept as they ran.
+
 ## Runtime facts
 
 | Component | LTS value |

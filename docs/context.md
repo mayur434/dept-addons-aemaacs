@@ -1,7 +1,7 @@
 # context.md: how the retired VS Code extension implemented the component catalog and the audit
 
-Audience: AEM developers who build the Component Catalog and the Component Audit inside AEM (this repository and its
-sibling for the other platform). You know AEM and Java; you have not read the TypeScript, and after this clean-up the
+Audience: AEM developers who build DEPT Addons inside AEM, first the Component Inventory micro-site and later Content
+Analysis (this repository and its sibling for the other platform). You know AEM and Java; you have not read the TypeScript, and after this clean-up the
 TypeScript is no longer in any working tree.
 
 ## What this document is
@@ -51,9 +51,9 @@ stays in the two private repositories; the public repository gets `PUBLIC-CONTEX
 
 | You are building | Read |
 | --- | --- |
-| Shared scan core: components, classification, pages, templates, fragments, duplicates | Part 3 sections 1 to 7, Part 2 section 2, Part 6 |
-| Component Catalog Setup, the snapshot and the micro-site | Part 2 sections 3 and 4, Part 4, Part 1 sections 2 and 4, Part 6 |
-| Component Audit: job, report, notification | Part 5, Part 3 sections 1, 5 and 6, Part 6 |
+| Component scan core (Component Inventory): components, classification, usage, duplicates | Part 3 sections 1 to 7, Part 2 section 2, Part 6 |
+| Component Inventory: Setup console, snapshot and micro-site | Part 2 sections 3 and 4, Part 4, Part 1 sections 2 and 4, Part 6 |
+| Content Analysis (parked): pages, templates, fragments, job, report, notification | Part 5, Part 3 sections 1, 2, 5 and 6, Part 6 |
 | Checking the port against the extension | Part 7 and [reference/oracle-sample](reference/oracle-sample/README.md) |
 | Repository, CI and release housekeeping | Part 1 section 5 |
 
@@ -206,7 +206,7 @@ All commands have `enablement: workspaceFolderCount > 0` except Refresh Sidebar.
 | Command id | Title (verbatim) | Icon | Behaviour | Port |
 | --- | --- | --- | --- | --- |
 | `aemComponentLibrary.openCatalog` | AEM Component Catalog: Open Catalog Panel | `$(book)` | Opens or reveals the panel on Overview | VS Code only (panel shell) |
-| `aemComponentLibrary.configure` | AEM Component Catalog: Configure & Generate Micro-site | `$(rocket)` | Opens the panel on Configure (preselecting the project) | carries over to an AEM console (as the Setup console) |
+| `aemComponentLibrary.configure` | AEM Component Catalog: Configure & Generate Micro-site | `$(rocket)` | Opens the panel on Configure (preselecting the project) | carries over to an AEM console (as the Component Inventory Setup console) |
 | `aemComponentLibrary.deployLocal` | AEM Component Catalog: Deploy to Local AEM (core/bundle, ui.apps, ui.config) | `$(cloud-upload)` | Maven deploy, see 1.4 D | VS Code only |
 | `aemComponentLibrary.generate` | AEM Component Catalog: Generate (Use Existing Config) | `$(play)` | Prompted generation, see 1.4 C | VS Code only |
 | `aemComponentLibrary.preview` | AEM Component Catalog: Preview Generation Plan | `$(eye)` | Markdown doc `# Generation Plan`, one `## <STATUS> — <path>` section per changed file with reason and diff; "All generated artifacts are up to date." | VS Code only |
@@ -215,7 +215,7 @@ All commands have `enablement: workspaceFolderCount > 0` except Refresh Sidebar.
 | `aemComponentLibrary.doctor` | AEM Component Catalog: (Advanced) Run AEM Cloud Doctor | `$(shield)` | Markdown report, toast `AEM Cloud Doctor passed/failed · <n> errors · <n> warnings.` with button "Export SARIF" (save dialog `aem-cloud-doctor.sarif`) | VS Code only |
 | `aemComponentLibrary.rollback` | AEM Component Catalog: Roll Back Last Generation | `$(history)` | Modal "Restore every file from the most recent generation transaction?", detail "The rollback itself is recorded in the local enterprise audit log.", button "Roll Back"; toast "Rolled back generation transaction <id>." | VS Code only |
 | `aemComponentLibrary.exportSupportBundle` | AEM Component Catalog: (Advanced) Export Redacted Support Bundle | `$(export)` | Save dialog (default `aem-catalog-support.json`, save label "Export Redacted Support Bundle"); toast "Redacted AEM component catalog support bundle exported." | VS Code only |
-| `aemComponentLibrary.audit` | AEM Component Audit: Generate Tech Audit Report (AEMaaCS & AMS) | `$(checklist)` | Opens the panel on Audit | carries over to an AEM console (as the Audit console) |
+| `aemComponentLibrary.audit` | AEM Component Audit: Generate Tech Audit Report (AEMaaCS & AMS) | `$(checklist)` | Opens the panel on Audit | carries over to an AEM console (as the Content Analysis console, parked) |
 
 Removed commands (history): `aemComponentLibrary.openDashboard` (replaced by `openCatalog`, 2.1.0), `createMicrosite`, `init`, `update` (removed 2026-07-26 in 1cea5fd: 13 -> 9 commands; `init`, `preflight`, `remediate`, `unlock` survive only in the CLI, `USER_MANUAL.md` section 4).
 
@@ -3454,19 +3454,19 @@ Recommendations are advice, not decisions; the owner decides.
 
 | Extension capability | Goes to | Read | Note |
 | --- | --- | --- | --- |
-| Component discovery, classification (`ootb`, `proxied`, `proxied-customized`, `custom`), dialog analysis | Shared scan core | Part 3 sections 4 and 7; Part 2 section 2 | Discovery reads live `/apps` roots, not `ui.apps` files. Sling Model detection has no repository source (D8) |
-| Usage per component: pages, templates, Experience Fragments; used, indirectly used, unused | Shared scan core | Part 3 section 5 | D1, D2, D3 |
-| Templates, policies, unused templates | Shared scan core | Part 3 sections 2, 5 and 6 | D2 |
-| Experience Fragments, Content Fragments and their models; unused ones | Shared scan core | Part 3 sections 2 and 6 | Unused analysis exists for components, templates, XFs and CFs |
-| Duplicate detection | Shared scan core | Part 3 section 6; Part 4 section 4.5 | Two different definitions exist (D4). Only components have it today |
-| Unresolved references, cross-site reuse, recommendations, executive summary | Audit report | Part 3 section 3; Part 5 | |
-| The 14-sheet Excel workbook (one list item per row, merged parents, nothing truncated) | Audit report writer (POI) | Part 5 | D9. CSV plus Markdown fallback: Part 5 section 7.3 |
-| Audit options (analysis type, content inputs, duplicate threshold, format) | Audit console | Part 5 section 6 | The new console adds "unused and duplicate sections per asset type", which the extension never had; the package picker disappears (live repository) |
-| Catalog generator: the static catalog JSON in the DAM | Setup console and snapshot job | Part 4 sections 4.2.1 and 4.4 | D6 |
-| Catalog servlet and front end (search, category pills, detail page, "where used", duplicates, quality score) | Micro-site | Part 4 sections 4.3 and 4.6; Part 1 section 2 | D5. On Publish it reads only the snapshot (no overlay, no query) |
+| Component discovery, classification (`ootb`, `proxied`, `proxied-customized`, `custom`), dialog analysis | Component scan core (Component Inventory) | Part 3 sections 4 and 7; Part 2 section 2 | Discovery reads live `/apps` roots, not `ui.apps` files. Sling Model detection has no repository source (D8) |
+| Usage per component: pages, templates, Experience Fragments; used, indirectly used, unused | Component scan core (Component Inventory); the template and Experience Fragment parts wait for Content Analysis | Part 3 section 5 | D1, D2, D3 |
+| Templates, policies, unused templates | Content Analysis (parked) | Part 3 sections 2, 5 and 6 | D2 |
+| Experience Fragments, Content Fragments and their models; unused ones | Content Analysis (parked) | Part 3 sections 2 and 6 | Unused analysis exists for components, templates, XFs and CFs |
+| Duplicate detection | Component scan core (Component Inventory) for components; other asset types: Content Analysis (parked) | Part 3 section 6; Part 4 section 4.5 | Two different definitions exist (D4). Only components have it today |
+| Unresolved references, cross-site reuse, recommendations, executive summary | Open: Component Inventory or Content Analysis (D14) | Part 3 section 3; Part 5 | |
+| The 14-sheet Excel workbook (one list item per row, merged parents, nothing truncated) | Content Analysis report writer, POI (parked) | Part 5 | D9. CSV plus Markdown fallback: Part 5 section 7.3 |
+| Audit options (analysis type, content inputs, duplicate threshold, format) | Content Analysis console (parked) | Part 5 section 6 | The parked console was to add "unused and duplicate sections per asset type", which the extension never had; the package picker disappears (live repository) |
+| Catalog generator: the static catalog JSON in the DAM | Component Inventory: Setup console and snapshot job | Part 4 sections 4.2.1 and 4.4 | D6 |
+| Catalog servlet and front end (search, category pills, detail page, "where used", duplicates, quality score) | Component Inventory micro-site | Part 4 sections 4.3 and 4.6; Part 1 section 2 | D5. On Publish it reads only the snapshot (no overlay, no query) |
 | Usage service (JCR-SQL2 crawl of `/content`) and duplicate service | Replaced | Part 4 section 4.5 | Not ported as such (D13); the numbers they produce are what the snapshot must reproduce |
-| Configuration model and its validations | Setup console form | Part 2 section 3 | D7 |
-| Doctor, preflight and remediation checks | A subset becomes Setup-console validations | Part 2 section 5 | Section 5 says which checks are about project files and drop out |
+| Configuration model and its validations | Component Inventory Setup console form | Part 2 section 3 | D7 |
+| Doctor, preflight and remediation checks | A subset becomes Setup console validations (Component Inventory) | Part 2 section 5 | Section 5 says which checks are about project files and drop out |
 | Governance files and workflows (licence, code of conduct, security, PR template, CI, release) | Repository housekeeping | Part 1 section 5 | Already adapted in this repository: CI, release and publishing are Maven and GitHub Actions |
 
 ### 6.2 What does not carry over
@@ -3579,6 +3579,16 @@ after reading 100,000 nodes (Part 4 sections 4.5 and 4.7).
 *Recommendation:* not to be ported. The new design walks the page tree, never runs one huge query and needs no custom
 index; the limit and the absence of an index on `sling:resourceType` were measured on the Cloud SDK and on 6.5 LTS
 (ARCHITECTURE.md section 5.2).
+
+**D14. Where the component-level analysis lands.**
+*Extension:* one engine produced the component analysis (inventory and classification, duplicate pairs, unused
+components, cross-site reuse, recommendations) together with the page, template and fragment analysis, in one report
+(Parts 3 and 5); the micro-site separately showed per-component usage, duplicates and a quality score (Part 4).
+*Why it matters:* DEPT Addons splits the work into Component Inventory (active) and Content Analysis (Pages, Templates,
+Experience Fragments; parked), so the component-level report has no owner yet.
+*Recommendation:* decide, before Phase 1 ends, whether the component-level analysis becomes a part of Component
+Inventory (for example an inventory view or an export) or stays with Content Analysis, and keep the snapshot model
+neutral until then (ARCHITECTURE.md section 9, item 2).
 
 ---
 

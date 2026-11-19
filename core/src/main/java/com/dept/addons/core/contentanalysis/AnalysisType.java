@@ -1,4 +1,4 @@
-package com.dept.componentcatalog.core.audit;
+package com.dept.addons.core.contentanalysis;
 
 /**
  * What a requester wants analysed. The ids are stable: they are stored in job properties and used in URLs.

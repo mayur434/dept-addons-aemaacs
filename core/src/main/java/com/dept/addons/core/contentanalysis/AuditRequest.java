@@ -1,4 +1,4 @@
-package com.dept.componentcatalog.core.audit;
+package com.dept.addons.core.contentanalysis;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,15 +21,15 @@ public final class AuditRequest {
     static final int MAX_ENTRIES = 50;
     static final int MAX_LENGTH = 2048;
 
-    static final String KEY_TYPE = "catalog.type";
-    static final String KEY_APP_ROOTS = "catalog.appRoots";
-    static final String KEY_CONTENT_ROOTS = "catalog.contentRoots";
-    static final String KEY_CONF_ROOTS = "catalog.confRoots";
-    static final String KEY_COMPONENTS = "catalog.components";
-    static final String KEY_TEMPLATES = "catalog.templates";
-    static final String KEY_FRAGMENTS = "catalog.includeFragments";
-    static final String KEY_THRESHOLD = "catalog.duplicateThreshold";
-    static final String KEY_REQUESTED_BY = "catalog.requestedBy";
+    static final String KEY_TYPE = "contentanalysis.type";
+    static final String KEY_APP_ROOTS = "contentanalysis.appRoots";
+    static final String KEY_CONTENT_ROOTS = "contentanalysis.contentRoots";
+    static final String KEY_CONF_ROOTS = "contentanalysis.confRoots";
+    static final String KEY_COMPONENTS = "contentanalysis.components";
+    static final String KEY_TEMPLATES = "contentanalysis.templates";
+    static final String KEY_FRAGMENTS = "contentanalysis.includeFragments";
+    static final String KEY_THRESHOLD = "contentanalysis.duplicateThreshold";
+    static final String KEY_REQUESTED_BY = "contentanalysis.requestedBy";
 
     private final AnalysisType type;
     private final String requestedBy;

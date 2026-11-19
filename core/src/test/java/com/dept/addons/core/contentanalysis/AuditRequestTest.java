@@ -1,4 +1,4 @@
-package com.dept.componentcatalog.core.audit;
+package com.dept.addons.core.contentanalysis;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,19 +38,19 @@ class AuditRequestTest {
                 .duplicateThreshold(80)
                 .build();
         Map<String, Object> props = request.toJobProperties();
-        assertTrue(props.get("catalog.appRoots") instanceof String[], "arrays must be String[] to be storable on a job");
-        assertArrayEquals(new String[] {"/apps/mysite"}, (String[]) props.get("catalog.appRoots"));
+        assertTrue(props.get("contentanalysis.appRoots") instanceof String[], "arrays must be String[] to be storable on a job");
+        assertArrayEquals(new String[] {"/apps/mysite"}, (String[]) props.get("contentanalysis.appRoots"));
         assertEquals(request, AuditRequest.fromJobProperties(props));
     }
 
     @Test
     void readsSingleValuesAndCollectionsFromJobProperties() {
         Map<String, Object> props = new LinkedHashMap<String, Object>();
-        props.put("catalog.type", "templates");
-        props.put("catalog.requestedBy", "admin");
-        props.put("catalog.confRoots", "/conf/a");
-        props.put("catalog.contentRoots", Arrays.asList("/content/a", "/content/b"));
-        props.put("catalog.duplicateThreshold", "70");
+        props.put("contentanalysis.type", "templates");
+        props.put("contentanalysis.requestedBy", "admin");
+        props.put("contentanalysis.confRoots", "/conf/a");
+        props.put("contentanalysis.contentRoots", Arrays.asList("/content/a", "/content/b"));
+        props.put("contentanalysis.duplicateThreshold", "70");
         AuditRequest request = AuditRequest.fromJobProperties(props);
         assertEquals(AnalysisType.TEMPLATES, request.getType());
         assertEquals(Arrays.asList("/conf/a"), request.getConfRoots());
@@ -101,19 +101,19 @@ class AuditRequestTest {
     @Test
     void doesNotTrustAJobNodeJustBecauseItIsInTheRepository() {
         Map<String, Object> props = valid().build().toJobProperties();
-        props.put("catalog.contentRoots", new String[] {"/content/../var"});
+        props.put("contentanalysis.contentRoots", new String[] {"/content/../var"});
         assertThrows(IllegalArgumentException.class, () -> AuditRequest.fromJobProperties(props));
 
         Map<String, Object> noType = valid().build().toJobProperties();
-        noType.remove("catalog.type");
+        noType.remove("contentanalysis.type");
         assertThrows(IllegalArgumentException.class, () -> AuditRequest.fromJobProperties(noType));
 
         Map<String, Object> unknownType = valid().build().toJobProperties();
-        unknownType.put("catalog.type", "everything");
+        unknownType.put("contentanalysis.type", "everything");
         assertThrows(IllegalArgumentException.class, () -> AuditRequest.fromJobProperties(unknownType));
 
         Map<String, Object> badNumber = valid().build().toJobProperties();
-        badNumber.put("catalog.duplicateThreshold", "lots");
+        badNumber.put("contentanalysis.duplicateThreshold", "lots");
         assertThrows(IllegalArgumentException.class, () -> AuditRequest.fromJobProperties(badNumber));
     }
 

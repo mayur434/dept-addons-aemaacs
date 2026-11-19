@@ -1,4 +1,4 @@
-package com.dept.componentcatalog.core.audit;
+package com.dept.addons.core.contentanalysis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

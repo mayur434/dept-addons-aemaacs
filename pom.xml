@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  DEPT Component Catalog - parent POM.
+  DEPT Addons - parent POM.
 
   This project exists in two repositories with the same functionality: one for AEM as a Cloud Service (flavour
   "aemaacs") and one for AEM 6.5 and 6.5 LTS (flavour "aemams"). They differ only in the name, the flavour and the
@@ -11,11 +11,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.dept.componentcatalog</groupId>
-  <artifactId>dept-component-catalog.parent</artifactId>
+  <groupId>com.dept.addons</groupId>
+  <artifactId>dept-addons.parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>DEPT Component Catalog (AEM as a Cloud Service)</name>
+  <name>DEPT Addons (AEM as a Cloud Service)</name>
 
   <modules>
     <module>core</module>

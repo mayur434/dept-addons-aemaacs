@@ -1,24 +1,22 @@
-# DEPT Component Catalog: release context
+# DEPT Addons: release context
 
-This folder is a build of the DEPT Component Catalog for AEM. It is published by the build pipeline and is meant to be
-taken directly by project teams.
+This folder is a build of DEPT Addons for AEM. It is published by the build pipeline and is meant to be taken directly by
+project teams.
 
 ## What it is
 
-A base that runs inside AEM and that a project team extends with its own customisations:
+A family of add-ons that run inside AEM and that a project team extends with its own customisations:
 
-- **Component Catalog Setup**: an Author console under Tools that generates a snapshot of your component library, and a
-  micro-site that serves the library from that snapshot.
-- **Component Audit**: an Author console under Tools that analyses the live repository in a background job and stores an
-  Excel report (or CSV plus a Markdown summary) in the DAM, with an Inbox notification when it is ready.
+1. **Component Inventory**: an Author console under Tools that generates a snapshot of your component library, and a
+   micro-site that serves the library from that snapshot. Planned.
+2. **Content Analysis** (Pages, Templates, Experience Fragments): parked; the scope is not defined yet.
 
-Both are Author-only; nothing is registered on Publish except the static snapshot the micro-site reads.
+Everything is Author-only; nothing is registered on Publish except the static snapshot the micro-site reads.
 
 ## Status
 
-**Walking skeleton.** The build, the compatibility guards and the runtime checks exist. The consoles and the micro-site
-are not in a release yet, so this build is not something to install on a project. The change log next to this file lists
-what each release contains.
+**Walking skeleton.** The build, the compatibility guards and the runtime checks exist. No add-on is in a release yet, so
+this build is not something to install on a project. The change log next to this file lists what each release contains.
 
 ## Which build for which AEM
 

@@ -5,19 +5,19 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>com.dept.componentcatalog</groupId>
-    <artifactId>dept-component-catalog.parent</artifactId>
+    <groupId>com.dept.addons</groupId>
+    <artifactId>dept-addons.parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
-  <artifactId>dept-component-catalog.core</artifactId>
+  <artifactId>dept-addons.core</artifactId>
   <packaging>jar</packaging>
-  <name>DEPT Component Catalog - Core bundle</name>
+  <name>DEPT Addons - Core bundle</name>
 
   <build>
     <!-- The flavour is part of the file name so the two bundles can never be mixed up. -->
-    <finalName>dept-component-catalog.core-${flavour}-${project.version}</finalName>
+    <finalName>dept-addons.core-${flavour}-${project.version}</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -34,8 +34,8 @@
             </goals>
             <configuration>
               <bnd><![CDATA[
-Bundle-Category: AEM Component Catalog
-Bundle-Description: Component library and component/template/page audit for AEM Author
+Bundle-Category: DEPT Addons
+Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site; Content Analysis is parked
 Import-Package: *
 ]]></bnd>
             </configuration>

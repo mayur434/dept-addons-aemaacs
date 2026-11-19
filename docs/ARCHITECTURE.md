@@ -1,4 +1,4 @@
-# Architecture and strategy
+# DEPT Addons: architecture and strategy
 
 Audience: AEM developers who will contribute to this project, and the owner reviewing the direction.
 
@@ -7,62 +7,73 @@ local SDK** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)) **and for AEM 6.5 LTS on a 
 ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). It has **not** run on classic AEM 6.5.x or on a real Cloud Service or AMS
 environment. Statements are marked **Verified** (checked, with the evidence) or **To verify**.
 
+Scope now: the **Component Inventory** add-on (the component library micro-site). **Content Analysis** (Pages,
+Templates, Experience Fragments) is parked, and the text that describes it is marked as parked.
+
 ## 1. Decisions taken
 
 | Topic | Decision |
 | --- | --- |
-| Product | A strong base setup with the features below. Teams add project-specific customisations on top and deploy. |
+| Product | **DEPT Addons**: a strong base setup of add-ons that run inside AEM. Teams add project-specific customisations on top and deploy. |
+| Add-ons | 1. **Component Inventory**: the component library micro-site with its Setup console, **active**. 2. **Content Analysis**: Pages, Templates, Experience Fragments, **parked**, scope TBD. |
 | VS Code extension | **Retired and removed.** Its source survives only as a git archive; [context.md](context.md) records how it implemented each feature and is the reference for what to build. |
-| Names | Organisation `dept`; Maven groupId and Java package `com.dept.componentcatalog`. |
-| Repositories | **Three**: two private development repositories, one per platform (AEMaaCS, flavour `aemaacs`; AEM 6.5 and 6.5 LTS, flavour `aemams`), and one public distribution repository. A project that customises the product works on a **branch named after the project** (org standard). GitHub Actions in the private repositories publish the built package and bundle, with the change log, to the public one (section 3). |
+| Names | Organisation `dept`; Maven groupId and Java package `com.dept.addons`, one package per add-on under `com.dept.addons.core` (`platform` is shared). |
+| Repositories | **Three**: two private development repositories, one per platform (`dept-addons-aemaacs` for AEM as a Cloud Service, flavour `aemaacs`; `dept-addons-aemams` for AEM 6.5 and 6.5 LTS, flavour `aemams`), and one public distribution repository (name to be decided). A project that customises the product works on a **branch named after the project** (org standard). GitHub Actions in the private repositories publish the built package and bundle, with the change log, to the public one (section 3). |
 | Platforms | AEM as a Cloud Service (`aemaacs` repository) and AEM Managed Services (`aemams` repository), where `aemams` covers **AEM 6.5.x and AEM 6.5 LTS**. |
-| Consoles | **Two separate Author consoles**: *Component Audit* and *Component Catalog Setup* (micro-site). |
+| Consoles | *Component Inventory Setup*, an Author console under Tools (active). A Content Analysis console is parked. |
 | Data source | The live Author repository through the session. No content-package or offline analysis. |
 | Micro-site delivery | The micro-site reads a **pre-generated JSON snapshot**, so Publish does no scanning and carries no load. |
-| Report format | Excel (`.xlsx`) with open-source Apache POI; fallback **CSV plus a Markdown summary**. |
-| Notification | Always implemented: Inbox notification (verified on the Cloud SDK), with a workflow fallback for runtimes where it does not work (section 5.4). |
+| Report format (Content Analysis, parked) | Excel (`.xlsx`) with open-source Apache POI; fallback **CSV plus a Markdown summary**. |
+| Notification (Content Analysis, parked) | Always implemented: Inbox notification (verified on the Cloud SDK), with a workflow fallback for runtimes where it does not work (section 5.4). |
 | "Where used" in the Publish snapshot | **Published pages only**, decided by the `cq:lastReplicationAction` property (section 5.3). |
 | Customisation model | **Embed and extend**: teams embed the base package and extend it through small versioned APIs and overlays; forking stays possible. |
-| Build order | Shared scan core, then the Setup console, then the Audit console. |
+| Build order | Component scan core, then the Component Inventory Setup console, snapshot and micro-site. Content Analysis later. |
 | Phase 0 order | AEM as a Cloud Service (done), AEM 6.5 LTS (done); classic AEM 6.5.x still needs a runtime. |
 
 ## 2. Scope
 
-**Covered**
+**Covered now: Component Inventory (add-on 1)**
 
-1. **Component Catalog Setup console.** Choose which `/apps`, `/conf` and `/content` paths feed the library, taxonomy and
+1. **Setup console** under Tools. Choose which `/apps`, `/conf` and `/content` paths feed the library, taxonomy and
    branding, site domains and feature toggles; generate and refresh the snapshot; activate it to Publish.
 2. **Component library micro-site** as ordinary source (Java, HTL, JS, CSS, OSGi config), served from the snapshot: catalog
    with fuzzy search and filters (including the "N more" menu for 40+ groups), detail views for business, authors and
    tech, "where used", duplicates and quality score, README and dialog fields.
-3. **Component Audit console.** Choose *overall*, *templates*, *components with pages*, *components with templates*, or
-   individual components and templates; a background Sling job reads the live repository; the report lands in a
-   restricted DAM folder and the requester is notified. Full parity with the extension's report: component inventory
-   and classification, duplicates (exact and near, same-site and cross-site, which copy to keep, how to fix), usage per
-   component (pages, templates, Experience Fragments; used, used via proxies, unused), pages, templates (used and
-   unused, policies), Experience Fragments, Content Fragments and models, unresolved references, cross-site reuse,
-   recommendations and the summary. Report rules: one item per row, merged parent cells, nothing truncated.
-   **Unused and duplicate sections are an option the requester is asked about when generating the report**, per asset
-   type: Components, Templates, Experience Fragments, Content Fragments (all ticked by default). Unused means referenced
-   by nothing. Duplicate detection exists today only for components; for templates, Experience Fragments and Content
-   Fragments it is **new analysis** (proposed: structural fingerprint ignoring titles, ids and dates; for Content
-   Fragments the same model with identical element values), so it has no reference result in the extension and its
-   definitions must be confirmed before it is built.
-4. **Extension points** so project teams customise without forking (section 5.6).
+3. **Extension points** so project teams customise without forking (section 5.6).
+
+**Parked: Content Analysis (add-on 2): Pages, Templates, Experience Fragments.** Scope TBD. What had been decided
+before it was parked is kept here so it is not lost; none of it is being built.
+
+- Choose *overall*, *templates*, *components with pages*, *components with templates*, or individual components and
+  templates; a background Sling job reads the live repository; the report lands in a restricted DAM folder and the
+  requester is notified (section 5.4).
+- Report parity with the extension: component inventory and classification, duplicates (exact and near, same-site and
+  cross-site, which copy to keep, how to fix), usage per component (pages, templates, Experience Fragments; used, used
+  via proxies, unused), pages, templates (used and unused, policies), Experience Fragments, Content Fragments and models,
+  unresolved references, cross-site reuse, recommendations and the summary. One item per row, merged parent cells, nothing
+  truncated.
+- **Unused and duplicate sections are an option the requester is asked about when generating the report**, per asset
+  type: Components, Templates, Experience Fragments, Content Fragments (all ticked by default). Unused means referenced
+  by nothing. Duplicate detection exists today only for components; for templates, Experience Fragments and Content
+  Fragments it is **new analysis** (proposed: structural fingerprint ignoring titles, ids and dates; for Content
+  Fragments the same model with identical element values), so it has no reference result in the extension and its
+  definitions must be confirmed before it is built.
+- Which add-on owns the component-level analysis of the extension's report (classification, duplicate pairs, unused
+  components, cross-site reuse, recommendations) is open (section 9).
 
 **Not covered**
 
 - Package-based or offline analysis (the session already sees the content).
 - Any scanning, query or JCR read on Publish: Publish only serves static files.
-- AI or Python: **nothing in the audit uses either**. It is deterministic, rule-based code (parsers, rules, hashing),
-  so it ports to Java one to one. The "summary" is the Executive Summary sheet built from those rules.
+- AI or Python: **nothing in the analysis uses either**. It is deterministic, rule-based code (parsers, rules, hashing),
+  so it ports to Java one to one.
 
 ## 3. Repositories, branches and publishing
 
 ```
- private: AEMaaCS repository (flavour aemaacs)  --+
+ private: dept-addons-aemaacs (flavour aemaacs) --+
                                                   |  GitHub Actions: build, test, publish
- private: AEM 6.5 repository (flavour aemams)   --+------------------------------------+
+ private: dept-addons-aemams  (flavour aemams)  --+------------------------------------+
                                                                                        v
                                          public: distribution repository
                                            <flavour>/<project>/<version>/  bundle, package, SHA256SUMS, RELEASE.json
@@ -161,7 +172,7 @@ above; Sling API only through types present in the 6.5.0 floor.
 ## 5. Runtime design
 
 ### 5.1 Author only, twice
-Every audit and setup component uses `configurationPolicy = REQUIRE`, and its configuration exists only under
+Every console, job and servlet component uses `configurationPolicy = REQUIRE`, and its configuration exists only under
 `config.author`, so nothing is registered on Publish. `RunModes.isAuthor` is the second guard. The consoles live under
 `/apps` but are linked only from the Author Tools menu and are not exposed by the Dispatcher.
 
@@ -197,12 +208,12 @@ at 99,118 rows; even an equality query on one resource type (about 63,000 matche
   from its first step (its persisted counter looked stale for about 15 s first), so a run must be safe to repeat from
   scratch.
 
-### 5.3 Component Catalog Setup console and the Publish snapshot
+### 5.3 Component Inventory: Setup console and the Publish snapshot
 Console under Tools. The admin sets:
 component roots (`/apps/...`, auto-discovered and selectable), optional `/conf` roots (templates, policies, Content
 Fragment models), optional `/content` roots (pages for usage), exclusions, group taxonomy, branding, site domains,
 feature toggles, what "where used" shows (counts only, **published pages only** (decided, the default), or all pages) and an
-optional schedule. Settings live in mutable content under `/conf/dept-component-catalog` (shipped with merge-mode so a
+optional schedule. Settings live in mutable content under `/conf/dept-addons/component-inventory` (shipped with merge-mode so a
 deployment does not overwrite admin edits; **To verify**).
 
 A background job then writes the snapshot: `catalog.json` plus shards for usage and duplicates, into a DAM folder, and
@@ -226,12 +237,14 @@ this keeps the proven shape and removes the Oak index and per-request overlay.
 **To verify:** the Dispatcher serving the snapshot path, and a real Cloud Service environment (the SDK needed its
 replication agent pointed at the local Publish).
 
-### 5.4 Component Audit console, job, report and notification
+### 5.4 Content Analysis (parked): console, job, report and notification
+*Parked: the design recorded while the add-on was in scope. It is not being built and its scope is TBD.*
+
 Console under Tools: choose the analysis type, the roots, optional individual items, **which asset types get unused and
 duplicate sections** (Components, Templates, Experience Fragments, Content Fragments), the duplicate threshold and the
 **format**; a list of runs with status, progress, stop and download.
 
-**Job.** Topic `dept/componentcatalog/audit/run`; one dedicated queue (single job at a time, minimum thread priority,
+**Job.** Topic `dept/addons/contentanalysis/run`; one dedicated queue (single job at a time, minimum thread priority,
 small retry count). The job carries a validated `AuditRequest`; every job node is re-validated because it is repository
 content. It is **restart-safe**: Sling re-runs a job after a failure or restart (and Cloud Service pods are replaced
 during deployments), so a run starts from scratch and overwrites its own output.
@@ -255,7 +268,7 @@ content path. The `Notification` type is used. On runtimes where that fails, the
 All three APIs compile on every platform. The first one that appears in the Inbox on the SDK and on 6.5 LTS is used.
 
 ### 5.5 Security
-Console, report folder and setup settings are restricted to an auditors group (ACL). Jobs run as a **service user**
+Console, report folder and setup settings are restricted to a dedicated group (ACL; group name TBD). Jobs run as a **service user**
 (created by RepoInit under `config.author`) with read on `/apps`, `/libs`, `/conf`, `/content`, write on the report,
 snapshot and job-state folders, and the privileges to create tasks and replicate. The snapshot folder is intentionally
 readable on Publish, so **the snapshot never contains more than the Setup console is set to expose** (default: no page
@@ -281,15 +294,17 @@ Forking stays the escape hatch. The API set is kept deliberately small; it is de
 | `/content/<site>` | pages: component and template usage | for usage |
 | `/content/experience-fragments/<site>` | Experience Fragment usage | optional |
 | `/content/dam/<site>` | Content Fragments | optional |
-| `/content/dam/dept-component-catalog/...` | snapshot and reports (written) | always |
-| `/var/dept-component-catalog/...` | job state (written) | always |
+| `/content/dam/dept-addons/...` | snapshot (and, for Content Analysis, reports) (written) | always |
+| `/var/dept-addons/...` | job state (written) | always |
 
-## 7. Porting the audit, with the extension as the oracle
+## 7. Porting with the extension as the oracle
 
-The extension's TypeScript audit (about 5,300 lines) is ported to Java. [context.md](context.md) specifies its rules, the
-report layout and the generated runtime, with the source file and function to open for each. To keep the "100% accurate,
-no assumptions" bar, the extension's engine stays the **reference**: the same content is analysed by both and the numbers
-must match (pages, templates, usage counts, unused components, duplicate pairs, unresolved references).
+The extension's TypeScript engine (about 5,300 lines) is the reference. [context.md](context.md) specifies its rules, the
+report layout and the generated runtime, with the source file and function to open for each. For the active add-on the
+part that matters is component discovery, classification, usage ("where used") and duplicates (Part 3 of context.md);
+the page, template and fragment analysis waits for Content Analysis. To keep the "100% accurate, no assumptions" bar, the
+same content is analysed by the engine and by the Java port and the numbers must match (component counts, usage counts,
+unused components, duplicate pairs, unresolved references).
 
 The engine is no longer in the working tree. It is built from the git archive, and `docs/reference/oracle-sample/` holds a
 small project and content package with the expected JSON, so the Java port has a first acceptance fixture. The real
@@ -301,27 +316,29 @@ any repository. How to run the engine: [context.md](context.md), last part.
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
 | 0 | **Runtime proof and benchmark.** Cloud SDK: **done** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)). AEM 6.5 LTS: **done** ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). Classic AEM 6.5.x: **pending**, no runtime on hand | checklist green on each runtime; classic 6.5.x sign-off needs a real AMS environment |
-| 1 | **Shared scan core**: component discovery and classification, page-centric traversal, templates, Experience and Content Fragments, duplicates | numbers match the extension on the acceptance fixture |
-| 2 | **Catalog Setup console**, snapshot generation, micro-site source, Publish delivery | library works from the snapshot on Author and Publish |
-| 3 | **Audit console**, job, XLSX and CSV plus Markdown output, notification | end to end in both repositories |
-| 4 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence | budgets met |
+| 1 | **Component scan core** (Component Inventory): component discovery and classification, dialog fields, page-centric usage ("where used", published pages only), duplicates, the snapshot model | numbers match the extension on the oracle sample (component and usage part) |
+| 2 | **Component Inventory Setup console**, snapshot job, micro-site source, Publish delivery | library works from the snapshot on Author and Publish, in both repositories |
+| 3 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence | budgets met |
+| Later | **Content Analysis** (Pages, Templates, Experience Fragments): parked; scope TBD. Recorded design: sections 2 and 5.4 | scope defined first |
 
 ## 9. Open decisions
 
 1. **Who may open the Publish micro-site** (public, SSO or IP-restricted). The snapshot is safe by default (published
    pages only), but the audience decides the Dispatcher and CDN rules.
-2. **Duplicate analysis for templates, Experience Fragments and Content Fragments** is new work; confirm the
-   definitions in section 2 before it is built.
+2. **Content Analysis (parked):** its scope and timing, and, when it is picked up, the definitions of duplicate
+   analysis for templates, Experience Fragments and Content Fragments (new work, section 2).
+   **Which add-on owns the component-level analysis** of the extension's report (classification, duplicate pairs,
+   unused components, cross-site reuse, recommendations): Component Inventory or Content Analysis.
 3. **Licence, ownership and contribution model.** Apache-2.0 with DCO sign-off is the usual fit for the AEM ecosystem,
    but it needs DEPT legal agreement before the distribution repository is made public (it has no licence file yet, so
    by default all rights are reserved). The retired extension's `LICENSE` is MIT with the copyright line "Pidilite
    Industries Limited"; the Java port re-implements that extension's logic (see [context.md](context.md)), so who owns that
    logic, and whether it may be reused and published under DEPT's name, has to be settled first.
-4. Confirm the package spelling `com.dept.componentcatalog` (the request read `componentctalog`).
+4. Confirm `com.dept.addons` as the Maven groupId and Java package.
 5. **A classic AEM 6.5.x runtime** (quickstart jar and licence, or an AMS development environment). AEM 6.5 LTS has been
    run; classic 6.5.x has an older Felix SCR, Sling API and POI, so the AEM 6.5 repository still needs its own run there.
-6. **Names of the three repositories** and the organisation they live in (folders are named
-   `dept-component-catalog-aemaacs`, `dept-component-catalog-aemams` and `dept-component-catalog` as placeholders).
+6. **Names of the three repositories** and the organisation they live in: `dept-addons-aemaacs` and
+   `dept-addons-aemams` are placeholders, and the distribution repository has no name yet.
 7. **Whether the distribution repository carries binaries as committed files** (current choice) or as GitHub Releases.
 8. **Who may run the Release workflow** and whether project branches may publish to the public repository, or only
    `main`, since a project's build may contain project-specific content.

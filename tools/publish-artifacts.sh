@@ -3,8 +3,8 @@
 #
 #   tools/publish-artifacts.sh --public-dir <working copy> [--project <name>] [--push] [--allow-dirty]
 #
-# Build first (mvn clean verify). The artifact names are dept-component-catalog.core-<flavour>-<version>.jar and
-# dept-component-catalog.all-<flavour>-<version>.zip. Layout written into the public repository:
+# Build first (mvn clean verify). The artifact names are dept-addons.core-<flavour>-<version>.jar and
+# dept-addons.all-<flavour>-<version>.zip. Layout written into the public repository:
 #
 #   <flavour>/<project>/<version>/   bundle (core jar), content package (all zip, once the module exists),
 #                                    SHA256SUMS, RELEASE.json
@@ -56,13 +56,13 @@ if [ "$allow_dirty" -eq 0 ] && [ -n "$(git status --porcelain)" ]; then
 fi
 commit="$(git rev-parse HEAD)"
 
-core_jar="core/target/dept-component-catalog.core-${flavour}-${version}.jar"
+core_jar="core/target/dept-addons.core-${flavour}-${version}.jar"
 [ -f "$core_jar" ] || { echo "Missing $core_jar. Run 'mvn clean verify' first."; exit 2; }
 artifacts=("$core_jar")
 # The content package is the "all" module's zip. Once that module exists its package is required, and it is picked by
 # its exact name so that a stale zip left in target/ by an earlier build or another branch is never published.
 if [ -f all/pom.xml ]; then
-  all_zip="all/target/dept-component-catalog.all-${flavour}-${version}.zip"
+  all_zip="all/target/dept-addons.all-${flavour}-${version}.zip"
   [ -f "$all_zip" ] || { echo "Missing $all_zip (the all module exists, so its package is required). Run 'mvn clean verify' first."; exit 2; }
   artifacts+=("$all_zip")
 fi
