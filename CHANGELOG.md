@@ -6,11 +6,25 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- The bundle is compiled against the oldest supported API (Cloud Service 2025.4, AEM 6.5.0) with explicit `Import-Package`
+  ranges for platform packages; the console servlet uses plain `sling.servlet.*` properties because
+  `@SlingServletResourceTypes` is not in the AEM 6.5 or 6.6 API jars.
 - The product is named **DEPT Addons**. Its first add-on is **Component Inventory** (the component library micro-site);
   **Content Analysis** (Pages, Templates, Experience Fragments) is parked. Maven groupId and Java package are now
   `com.dept.addons`; the parked request model moved to `com.dept.addons.core.contentanalysis`.
 
 ### Added
+- AEM project structure restored from the verified Phase 0 probe and renamed: `ui.apps.structure`, `ui.apps`, `ui.config`,
+  `ui.content` (new) and `all`; `docs/BUILD-AND-INSTALL.md`. `mvn clean verify` builds everything, validates the packages and
+  runs Cloud Manager's analyser (Cloud Service repository only).
+- Tools > DEPT Addons > Component Library Setup: the console page, its client library and the API servlet (settings, project
+  discovery, schedule preview, save with optimistic locking and the caller's own permissions); settings are stored under
+  `/conf/dept-addons/component-inventory/settings`. Author only.
+- Page component and editable template skeleton for the library page, with a page policy for the project's own client libraries.
+- RepoInit and configuration: service user `dept-addons-inventory-service`, group `dept-addons-administrators`, job queue
+  `dept-addons`, library root `/content/dept-addons` (all tiers, with `cq:conf`).
+- Component scanner ported from the extension's live-repository code (discovery, structural and hidden filters, dialog and
+  inherited dialog, governance fields, quality score, DAM README and thumbnail lookup by path).
 - Component Inventory, pure logic with tests (no AEM needed): `inventory.cron` (a Quartz cron evaluator that gives the
   Setup console its "next three runs" and enforces a one-hour minimum interval; checked against Quartz itself on 25,000
   generated expressions in UTC and 12,000 in three daylight-saving zones), `inventory.settings` (settings model, path
