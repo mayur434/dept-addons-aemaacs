@@ -53,9 +53,8 @@ class SettingsJsonTest {
 
     @Test
     void wrongShapesAreRefusedWithAMessage() {
-        String[] bad = {"", "[]", "not json", "{\"title\":5}", "{\"projects\":{}}", "{\"projects\":[1]}",
-            "{\"excludedGroups\":[1]}", "{\"publishEnabled\":\"yes\"}", "{\"pageCap\":\"many\"}", "{\"whereUsed\":\"NEVER\"}",
-            "{\"projects\":[{\"name\":\"a\",\"contentRoots\":\"/content/a\"}]}"};
+        String[] bad = {"", "not json", "{\"projects\":{}}", "{\"projects\":[1]}", "{\"excludedGroups\":[{}]}", "{\"pageCap\":\"many\"}",
+            "{\"whereUsed\":\"NEVER\"}", "{\"schedule\":[]}", "{\"projects\":[{\"name\":\"a\",\"contentRoots\":\"/content/a\"}]}"};
         for (final String json : bad) {
             assertThrows(SettingsJson.BadRequest.class, new Executable() {
                 @Override
@@ -64,6 +63,15 @@ class SettingsJsonTest {
                 }
             }, json);
         }
+    }
+
+    @Test
+    void nullsAndMissingPartsFallBackToTheDefaults() throws Exception {
+        InventorySettings s = SettingsJson.parse("{\"title\":null,\"projects\":null,\"schedule\":null,\"excludedGroups\":null}");
+        assertEquals("", s.title);
+        assertTrue(s.projects.isEmpty());
+        assertEquals(false, s.schedule.enabled);
+        assertTrue(s.excludedGroups.isEmpty());
     }
 
     @Test

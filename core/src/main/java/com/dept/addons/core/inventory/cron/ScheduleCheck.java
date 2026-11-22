@@ -1,18 +1,25 @@
 package com.dept.addons.core.inventory.cron;
 
+import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.TimeZone;
+import org.quartz.CronExpression;
 
 /**
  * What the Setup console shows for a refresh schedule: whether the expression is acceptable and when it runs next.
- * The structure is validated by {@link CronExpression}; this class adds the product rule that a refresh may not run
- * more often than the configured minimum interval, because every refresh walks the repository and may replicate.
- * Sling validates the expression again when the job is scheduled, and that result stays authoritative.
+ *
+ * <p>The expression is read by Quartz's own {@link CronExpression}, the class Sling scheduled jobs use, so what the console
+ * previews is what the scheduler will do, including time zone and daylight saving behaviour. (Quartz is not exported by
+ * either AEM platform; the class is unpacked into this bundle at build time, see {@code core/pom.xml}.) This class adds
+ * the product rule that a refresh may not run more often than the minimum interval, because every refresh walks the
+ * repository and may replicate.
  */
 public final class ScheduleCheck {
 
@@ -43,14 +50,28 @@ public final class ScheduleCheck {
 
     public static ScheduleCheck check(String cron, ZoneId zone, Instant now, Duration minInterval, int previewCount) {
         List<String> errors = new ArrayList<String>();
+        if (cron == null || cron.trim().isEmpty()) {
+            errors.add("The expression is empty");
+            return new ScheduleCheck(errors, new ArrayList<ZonedDateTime>());
+        }
         CronExpression expr;
         try {
-            expr = CronExpression.parse(cron);
-        } catch (CronParseException e) {
+            expr = new CronExpression(cron.trim());
+        } catch (ParseException e) {
             errors.add(e.getMessage());
             return new ScheduleCheck(errors, new ArrayList<ZonedDateTime>());
         }
-        List<ZonedDateTime> window = expr.nextFireTimes(ZonedDateTime.ofInstant(now, zone), Math.max(WINDOW, previewCount));
+        expr.setTimeZone(TimeZone.getTimeZone(zone));
+        List<ZonedDateTime> window = new ArrayList<ZonedDateTime>();
+        Date cursor = Date.from(now);
+        for (int i = 0; i < Math.max(WINDOW, previewCount); i++) {
+            Date next = expr.getNextValidTimeAfter(cursor);
+            if (next == null) {
+                break;
+            }
+            window.add(ZonedDateTime.ofInstant(next.toInstant(), zone));
+            cursor = next;
+        }
         if (window.isEmpty()) {
             errors.add("The expression never fires in the future");
             return new ScheduleCheck(errors, new ArrayList<ZonedDateTime>());
@@ -63,7 +84,6 @@ public final class ScheduleCheck {
                 return new ScheduleCheck(errors, new ArrayList<ZonedDateTime>());
             }
         }
-        List<ZonedDateTime> next = new ArrayList<ZonedDateTime>(window.subList(0, Math.min(previewCount, window.size())));
-        return new ScheduleCheck(errors, next);
+        return new ScheduleCheck(errors, new ArrayList<ZonedDateTime>(window.subList(0, Math.min(previewCount, window.size()))));
     }
 }

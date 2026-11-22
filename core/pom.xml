@@ -24,6 +24,27 @@
         <artifactId>maven-compiler-plugin</artifactId>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <id>embed-quartz-cron</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>unpack-dependencies</goal>
+            </goals>
+            <configuration>
+              <includeGroupIds>org.quartz-scheduler</includeGroupIds>
+              <includeArtifactIds>quartz</includeArtifactIds>
+              <includes>org/quartz/CronExpression.class,org/quartz/ValueSet.class</includes>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <excludeTransitive>true</excludeTransitive>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>biz.aQute.bnd</groupId>
         <artifactId>bnd-maven-plugin</artifactId>
         <executions>
@@ -113,12 +134,19 @@ Import-Package: \
       <version>5.10.5</version>
       <scope>test</scope>
     </dependency>
-    <!-- Test scope only: CronExpressionQuartzTest compares our evaluator with Quartz, which Sling uses. Never shipped. -->
+    <!--
+      Quartz is what Sling scheduled jobs use to read cron expressions, but neither AEM platform exports it. Instead of
+      re-implementing the grammar, the two small classes we need (org.quartz.CronExpression, 24 KB, java.util only) are
+      unpacked into this bundle at build time (see maven-dependency-plugin below). Provided scope: nothing else is shipped.
+    -->
     <dependency>
       <groupId>org.quartz-scheduler</groupId>
       <artifactId>quartz</artifactId>
       <version>2.3.2</version>
-      <scope>test</scope>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 </project>

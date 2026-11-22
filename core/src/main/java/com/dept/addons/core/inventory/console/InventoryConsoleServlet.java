@@ -138,7 +138,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         ResourceResolver caller = request.getResourceResolver();
         InventorySettings s = SettingsStore.load(caller);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("settings", SettingsJson.toMap(s));
+        body.put("settings", SettingsJson.toDto(s));
         // A fresh install has nothing selected and says so; the form shows these without blocking the first save.
         body.put("issues", issuesJson(SettingsValidator.validate(s, ZoneId.systemDefault(), Instant.now())));
         Map<String, Object> server = new LinkedHashMap<String, Object>();
