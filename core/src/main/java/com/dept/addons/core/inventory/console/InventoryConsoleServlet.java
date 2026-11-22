@@ -27,7 +27,6 @@ import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.resource.ResourceResolverFactory;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
-import org.apache.sling.servlets.annotations.SlingServletResourceTypes;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
@@ -48,9 +47,17 @@ import org.slf4j.LoggerFactory;
  * Settings are written as the caller, so repository permissions decide who may save. Discovery and the "root exists"
  * checks run as the read-only service user.
  */
-@Component(service = Servlet.class, configurationPolicy = ConfigurationPolicy.REQUIRE)
-@SlingServletResourceTypes(resourceTypes = "dept-addons/consoles/api", methods = {"GET", "POST"},
-        selectors = {"settings", "projects", "schedule", "save"}, extensions = "json")
+@Component(service = Servlet.class, configurationPolicy = ConfigurationPolicy.REQUIRE, property = {
+        // Plain OSGi properties, not @SlingServletResourceTypes: that annotation is not in the AEM 6.5 or 6.6 API jars.
+        "sling.servlet.resourceTypes=dept-addons/consoles/api",
+        "sling.servlet.methods=GET",
+        "sling.servlet.methods=POST",
+        "sling.servlet.selectors=settings",
+        "sling.servlet.selectors=projects",
+        "sling.servlet.selectors=schedule",
+        "sling.servlet.selectors=save",
+        "sling.servlet.extensions=json"
+})
 public class InventoryConsoleServlet extends SlingAllMethodsServlet {
 
     private static final long serialVersionUID = 1L;
