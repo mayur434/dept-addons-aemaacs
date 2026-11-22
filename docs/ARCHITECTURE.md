@@ -41,7 +41,8 @@ Templates, Experience Fragments) is parked, and the text that describes it is ma
    branding, site domains and feature toggles; generate and refresh the snapshot; activate it to Publish.
 2. **Component library micro-site** as ordinary source (Java, HTL, JS, CSS, OSGi config), served from the snapshot: catalog
    with fuzzy search and filters (including the "N more" menu for 40+ groups), detail views for business, authors and
-   tech, "where used", duplicates and quality score, README and dialog fields.
+   tech, "where used" and quality score, README and dialog fields. Duplicate detection and Sling Model detection are
+   **not** part of the micro-site (owner, 2026-11-22; parked).
 3. **Extension points** so project teams customise without forking (section 5.6).
 
 **Parked: Content Analysis (add-on 2): Pages, Templates, Experience Fragments.** Scope TBD. What had been decided
@@ -219,7 +220,7 @@ feature toggles, what "where used" shows (counts only, **published pages only** 
 optional schedule. Settings live in mutable content under `/conf/dept-addons/component-inventory` (shipped with merge-mode so a
 deployment does not overwrite admin edits; **To verify**).
 
-A background job then writes the snapshot: `catalog.json` plus shards for usage and duplicates, into a DAM folder, and
+A background job then writes the snapshot: `catalog.json` plus shards for usage (no duplicates: removed from the micro-site), into a DAM folder, and
 optionally activates the snapshot and the library page to Publish with the replication API (the service user needs the
 replicate privilege on those paths).
 
@@ -320,7 +321,7 @@ any repository. How to run the engine: [context.md](context.md), last part.
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
 | 0 | **Runtime proof and benchmark.** Cloud SDK: **done** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)). AEM 6.5 LTS: **done** ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). Classic AEM 6.5.x: **pending**, no runtime on hand | checklist green on each runtime; classic 6.5.x sign-off needs a real AMS environment |
-| 1 | **Component scan core** (Component Inventory): component discovery and classification, dialog fields, page-centric usage ("where used", published pages only), duplicates, the snapshot model | numbers match the extension on the oracle sample (component and usage part) |
+| 1 | **Component scan core** (Component Inventory): component discovery and classification, dialog fields, page-centric usage ("where used", published pages only), the snapshot model | numbers match the extension on the oracle sample (component and usage part) |
 | 2 | **Component Inventory Setup console**, snapshot job, micro-site source, Publish delivery | library works from the snapshot on Author and Publish, in both repositories |
 | 3 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence | budgets met |
 | Later | **Content Analysis** (Pages, Templates, Experience Fragments): parked; scope TBD. Recorded design: sections 2 and 5.4 | scope defined first |

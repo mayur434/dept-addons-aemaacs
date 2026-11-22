@@ -89,7 +89,7 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 | Console | optimistic save version, dedicated group with the caller's own rights, export / import, dry run, change audit | OSGi seed for defaults | |
 | Generation | explicit empty state, single-flight run, stop, restart-safe, per-project failure isolation, whole-snapshot replace, dialog defaults not exported | incremental scan | |
 | Publish | enable / disable (disable also removes the Publish copy), queue check, per-agent status, hash-named data files plus a small manifest for cache safety | | closed-user-group mode |
-| Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score and facets, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, deprecation banner, relationships and inheritance chain, duplicates ("structurally identical to"), HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | |
+| Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score and facets, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, deprecation banner, relationships and inheritance chain, HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | component duplicate check, Sling Model detection (both removed from the micro-site by the owner; any later return belongs to Content Analysis) |
 | Authoring | page created once by the console, repair if moved or deleted, excluded from language copies, live-copy rollout, navigation and sitemap | more than one library page | |
 | Theme | tokens, isolated CSS, validated client category | brand theme package | |
 | Lifecycle | `schemaVersion`, tolerant front end, explicit template update, uninstall checklist, CI against the newest SDK and 6.5 LTS | | |
@@ -184,8 +184,8 @@ Answered by the owner on 2026-11-22 unless marked open.
 3. README rendering: in the browser (CSR); the server only inlines the raw text. **Decided.**
 4. Feature parity: every feature of the extension's micro-site is v1, end to end. **Decided.**
 5. Author and Publish consistent: one code path. **Decided.**
-6. Duplicates definition (context.md D4) and Sling Model detection (D8): **open**, explained to the owner with a
-   recommendation; the owner wants both built.
+6. Duplicates (context.md D4) and Sling Model detection (D8): **removed from the micro-site and parked** (owner, to keep this
+   stage simple). Nothing is built for either, and the snapshot has no field for them. "Not published" badge on Author: **yes**.
 
 ## 11. Decisions since confirmation, and what is still open
 
@@ -201,5 +201,5 @@ Answered by the owner on 2026-11-22 unless marked open.
 - Artifact hosting for project builds (section 7). Not a runtime question: visitors reach the micro-site through
   CDN, Dispatcher and Publish, while this is how a project's *build* obtains the add-on. Default taken: a static Maven
   repository in the distribution repository; whether Cloud Manager and AMS builds may fetch from it is to be confirmed.
-- Which add-on owns component-level analysis (context.md D14), since Content Analysis is parked.
+- Which add-on owns component-level analysis (context.md D14): moot while Content Analysis is parked.
 - Classic 6.5.x and a real Cloud Service environment: not yet run.
