@@ -115,6 +115,54 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 4. Micro-site features, then theme and template policy.
 5. Classic 6.5.x and real Cloud Service runs, then distribution.
 
+## 10a. Delivery model (owner, 2026-11-22)
+
+The add-on ships through each project's **own pipeline**: Cloud Manager for AEM as a Cloud Service, a Jenkins-style
+pipeline (with Sonar and similar scans) for AEM 6.5 / AMS. It therefore has to live inside a project's multi-module repo
+and build there: modules with the standard layout (`core`, `ui.apps`, `ui.content`, `all`), nothing that needs network
+access beyond Maven, code that passes a Sonar quality gate, and a single `all` package that the project embeds.
+
+## 10b. Performance, load and indexes
+
+**Rule: Publish does no work.** The add-on registers no job, servlet or query on Publish and needs no index there. A
+visitor gets the page and static, hash-named JSON files (cacheable for ever; only the small manifest needs a short
+lifetime). Images are DAM renditions fetched by path; README text is rendered to sanitised HTML **on Author** during the run
+and stored in the snapshot, so neither a markdown parser nor a repository lookup runs in a browser or on Publish.
+
+**Interpretation of "SSR and CSR" (to confirm):** SSR is the page shell and the first screen (title, description, the
+catalog index) written into the HTML by HTL, so the first paint needs no extra request and works without JavaScript;
+CSR is search, filters, detail views and lazy loading of the larger shards. This also fits the Dispatcher constraint in
+section 6 (option b: the index inlined, details loaded lazily).
+
+**Where lookups happen, and how each one is done**
+
+| Lookup | Tier | Method | Index |
+| --- | --- | --- | --- |
+| Components of a project | Author | bounded walk of `/apps/<app>` | none (a few hundred nodes) |
+| README of a component | Author | direct path probe `<component>/README.md` | none |
+| Thumbnails, carousel images | Author | direct path probe, then the children of `/content/dam/<app>/catalog/<component>/` | none |
+| Templates, policies | Author | direct path | none |
+| "Where used" | Author | the index when it is ready, otherwise the throttled walk | `dept.componentUsage-custom-1` (below) |
+| Everything a visitor loads | Publish | static files by path | none |
+
+**The one index.** A Lucene property index on `sling:resourceType`, the shape the extension already used in production,
+delivered in the `ui.apps` code package under `_oak_index/` (FileVault mangles `oak:index`). The collector uses it only when
+an `EXPLAIN` of the real query names that index, so a half-built index on 6.5 can never produce a silently wrong or empty
+result; otherwise it falls back to the walk. **Gate:** the index stays in the product only if it is measured faster than the
+walk on the 10k-page and 100k-page fixtures; if not, it is removed, which also removes its indexing cost from every
+content write. **To verify:** that the definition reaches Publish as well on Cloud Service and what it costs there; the
+Cloud Manager index checks (run locally through the `aemanalyser` plugin); the reindex procedure on 6.5.
+
+**Load rules for the Author run** (all implemented as `RunBudget` and tested): one run at a time; read-only walk,
+iterative and lazy, no query over more than a bounded number of nodes; a pause every 2000 nodes (default 5 ms); a time limit
+and a node limit; cancel at the next node; memory bounded by components x page cap, not by the number of pages; roots
+that overlap are walked once. **Writes:** only files whose hash-named file is new are written and replicated, then the
+manifest; the last three generations are kept and older ones deleted. **Defaults:** run limit 60 minutes (setting),
+minimum refresh interval one hour.
+
+**Tests that guard it:** the walk on a 20,000-deep tree (no stack overflow), checkpoint-per-node accounting, cancel and
+limits, cap behaviour, and (next) fixtures of 10k and 100k pages, with the measured numbers written to this file.
+
 ## 11. Decisions since confirmation, and what is still open
 
 **Decided 2026-11-22 (owner):**

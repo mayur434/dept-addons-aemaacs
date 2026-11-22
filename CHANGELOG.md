@@ -16,6 +16,9 @@ per repository and is published next to every release.
   generated expressions in UTC and 12,000 in three daylight-saving zones), `inventory.settings` (settings model, path
   allow-list, validator) and `inventory.snapshot` (canonical JSON, redaction of internal paths, and the builder that
   writes the manifest, hash-named catalog, detail shards and per-project usage files).
+- `inventory.scan`: the throttled, cancellable, time-boxed page walker; `RunBudget` (stop, time and node limits, pauses
+  between batches); the "where used" aggregator with a page cap; overlapping roots walked once. Runs on a small
+  repository abstraction, so it is tested without AEM.
 - Build skeleton: parent and `core` modules, Java 8 bytecode, compiled against the oldest supported API of the platform.
 - `RunModes`: the Author-only guard shared by every add-on.
 - `ManifestCompatibilityTest`: fails the build if the bundle would need a DS runtime above 1.3, Java above 8 or a

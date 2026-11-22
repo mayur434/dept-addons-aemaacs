@@ -164,16 +164,8 @@ public final class SnapshotBuilder {
         return c.project + ":" + normalise(c.resourceType);
     }
 
-    /** Drops a leading /apps/ or /libs/ so an overlay and its original collapse into one component, as the extension did. */
     static String normalise(String resourceType) {
-        String r = resourceType;
-        if (r.startsWith("/apps/")) {
-            return r.substring("/apps/".length());
-        }
-        if (r.startsWith("/libs/")) {
-            return r.substring("/libs/".length());
-        }
-        return r;
+        return ResourceTypes.normalise(resourceType);
     }
 
     private static Map<String, Object> detail(ComponentEntry c) {
