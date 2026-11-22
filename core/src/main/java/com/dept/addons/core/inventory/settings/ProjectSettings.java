@@ -28,6 +28,16 @@ public final class ProjectSettings {
                 Collections.singletonList("/content/dam/" + app), Collections.singletonList("/conf/" + app));
     }
 
+    /**
+     * The same project with the conventional path wherever none was chosen. The console's path pickers may be left empty:
+     * empty means {@code /content/<name>}, {@code /content/dam/<name>} and {@code /conf/<name>}.
+     */
+    public ProjectSettings withDefaults() {
+        ProjectSettings d = defaultsFor(name);
+        return new ProjectSettings(name, contentRoots.isEmpty() ? d.contentRoots : contentRoots,
+                damRoots.isEmpty() ? d.damRoots : damRoots, confRoots.isEmpty() ? d.confRoots : confRoots);
+    }
+
     public String componentRoot() {
         return "/apps/" + name + "/components";
     }

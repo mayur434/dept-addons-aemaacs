@@ -103,6 +103,17 @@ class ComponentScannerTest {
     }
 
     @Test
+    void hiddenIsLeftOutEvenWhenTheListOfExtraGroupsIsEmptyOrNamesOthers() {
+        for (java.util.List<String> extra : Arrays.asList(java.util.Collections.<String>emptyList(), Arrays.asList("Internal"))) {
+            MemNode root = folder(ROOT).add(folder(ROOT + "/c").add(component(ROOT + "/c/h", ".hidden")).add(component(ROOT + "/c/i", "Internal"))
+                    .add(component(ROOT + "/c/ok", "Public")));
+            ScanResult r = ComponentScanner.scan(new MemRepo().with(root), "acme", ROOT, ASSETS, ScanConfig.defaults(extra), unlimited());
+            assertEquals(extra.isEmpty() ? 2 : 1, r.components.size(), String.valueOf(extra));
+            assertEquals(null, byName(r, "c/h"));
+        }
+    }
+
+    @Test
     void theTitleFallsBackToTheFolderNameAndTheUpdateDateToTheCreationDate() {
         MemNode plain = component(ROOT + "/content/plain", "G").prop("jcr:created", "1700000000000");
         ScanResult r = scan(new MemRepo().with(folder(ROOT).add(folder(ROOT + "/content").add(plain))));

@@ -6,7 +6,6 @@ import com.dept.addons.core.inventory.refresh.RunHistory;
 import com.dept.addons.core.inventory.refresh.RunRecord;
 import com.dept.addons.core.inventory.refresh.ScheduleService;
 import com.dept.addons.core.inventory.settings.InventorySettings;
-import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.settings.SettingsJson;
 import com.dept.addons.core.inventory.settings.SettingsValidator;
 import com.dept.addons.core.inventory.settings.ValidationIssue;
@@ -17,11 +16,9 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.security.AccessControlManager;
@@ -48,7 +45,6 @@ import org.slf4j.LoggerFactory;
  *
  * <ul>
  *   <li>{@code GET .settings.json}: the saved settings, their validation result and what the form needs to know;</li>
- *   <li>{@code GET .projects.json}: the projects found under /apps, with the default roots and whether each root exists;</li>
  *   <li>{@code GET .schedule.json?cron=..}: whether an expression is acceptable and its next three runs;</li>
  *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
  *       refresh and, when the publish switch changed, queues the (un)publish;</li>
@@ -65,7 +61,6 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.methods=GET",
         "sling.servlet.methods=POST",
         "sling.servlet.selectors=settings",
-        "sling.servlet.selectors=projects",
         "sling.servlet.selectors=schedule",
         "sling.servlet.selectors=save",
         "sling.servlet.selectors=run",
@@ -91,8 +86,6 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         try {
             if ("settings".equals(selector)) {
                 settings(request, response);
-            } else if ("projects".equals(selector)) {
-                projects(request, response);
             } else if ("schedule".equals(selector)) {
                 schedule(request, response);
             } else if ("status".equals(selector)) {
@@ -189,58 +182,6 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         body.put("server", server);
         body.put("canWrite", Boolean.valueOf(canWrite(caller)));
         write(response, 200, body);
-    }
-
-    private void projects(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException, LoginException {
-        InventorySettings saved = SettingsStore.load(request.getResourceResolver());
-        Set<String> selected = new HashSet<String>();
-        for (ProjectSettings p : saved.projects) {
-            selected.add(p.name);
-        }
-        Map<String, Object> auth = Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE);
-        List<Object> out = new ArrayList<Object>();
-        try (ResourceResolver service = resolverFactory.getServiceResourceResolver(auth)) {
-            for (ProjectSettings p : ProjectDiscovery.candidates(service)) {
-                Map<String, Object> m = new LinkedHashMap<String, Object>();
-                m.put("name", p.name);
-                m.put("componentRoot", p.componentRoot());
-                m.put("selected", Boolean.valueOf(selected.contains(p.name)));
-                m.put("defaults", defaults(p));
-                m.put("exists", exists(service, p));
-                out.add(m);
-            }
-        }
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("projects", out);
-        write(response, 200, body);
-    }
-
-    private static Map<String, Object> defaults(ProjectSettings p) {
-        Map<String, Object> d = new LinkedHashMap<String, Object>();
-        d.put("contentRoots", new ArrayList<Object>(p.contentRoots));
-        d.put("damRoots", new ArrayList<Object>(p.damRoots));
-        d.put("confRoots", new ArrayList<Object>(p.confRoots));
-        return d;
-    }
-
-    /** For every default root: does it exist and can the service user read it. */
-    private static Map<String, Object> exists(ResourceResolver service, ProjectSettings p) {
-        Map<String, Object> m = new LinkedHashMap<String, Object>();
-        m.put("contentRoots", existence(service, p.contentRoots));
-        m.put("damRoots", existence(service, p.damRoots));
-        m.put("confRoots", existence(service, p.confRoots));
-        return m;
-    }
-
-    private static List<Object> existence(ResourceResolver service, List<String> paths) {
-        List<Object> out = new ArrayList<Object>();
-        for (String path : paths) {
-            Map<String, Object> e = new LinkedHashMap<String, Object>();
-            e.put("path", path);
-            e.put("exists", Boolean.valueOf(service.getResource(path) != null));
-            out.add(e);
-        }
-        return out;
     }
 
     private void run(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {

@@ -66,6 +66,20 @@ class SettingsJsonTest {
     }
 
     @Test
+    void aProjectWithoutChosenPathsGetsTheNamingConvention() throws Exception {
+        InventorySettings s = SettingsJson.parse("{\"title\":\"T\",\"projects\":[{\"name\":\"acme\"},"
+                + "{\"name\":\"beta\",\"contentRoots\":[\"/content/beta/us\",\"/content/beta/eu\"]}]}");
+        ProjectSettings acme = s.projects.get(0);
+        assertEquals(Collections.singletonList("/content/acme"), acme.contentRoots);
+        assertEquals(Collections.singletonList("/content/dam/acme"), acme.damRoots);
+        assertEquals(Collections.singletonList("/conf/acme"), acme.confRoots);
+        ProjectSettings beta = s.projects.get(1);
+        assertEquals(Arrays.asList("/content/beta/us", "/content/beta/eu"), beta.contentRoots, "chosen paths are kept, several allowed");
+        assertEquals(Collections.singletonList("/content/dam/beta"), beta.damRoots, "only the empty kinds fall back");
+        assertEquals(Collections.emptyList(), SettingsValidator.validate(s, ZoneOffset.UTC, Instant.parse("2026-11-22T10:00:00Z")));
+    }
+
+    @Test
     void nullsAndMissingPartsFallBackToTheDefaults() throws Exception {
         InventorySettings s = SettingsJson.parse("{\"title\":null,\"projects\":null,\"schedule\":null,\"excludedGroups\":null}");
         assertEquals("", s.title);
@@ -89,7 +103,7 @@ class SettingsJsonTest {
     void anEmptyTreeIsAnUnconfiguredInstance() {
         InventorySettings d = new SettingsTree(new java.util.HashMap<String, Object>(), new java.util.LinkedHashMap<String, java.util.Map<String, Object>>()).toSettings();
         assertEquals(0, d.version);
-        assertEquals(Collections.singletonList(".hidden"), d.excludedGroups);
+        assertEquals(Collections.emptyList(), d.excludedGroups, ".hidden is not stored: it is always left out");
         assertEquals(false, d.publishEnabled);
     }
 

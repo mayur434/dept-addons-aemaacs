@@ -20,6 +20,7 @@ public final class InventorySettings {
     public final List<ProjectSettings> projects;
     public final ScheduleSettings schedule;
     public final boolean publishEnabled;
+    /** Groups to leave out in addition to {@code .hidden}, which is always left out. */
     public final List<String> excludedGroups;
     public final WhereUsedMode whereUsed;
     /** Most pages listed per component. */
@@ -43,10 +44,18 @@ public final class InventorySettings {
         this.maxRunMinutes = maxRunMinutes;
     }
 
+    public List<String> projectNames() {
+        List<String> names = new java.util.ArrayList<String>();
+        for (ProjectSettings p : projects) {
+            names.add(p.name);
+        }
+        return names;
+    }
+
     /** The settings of an instance that has never been configured: nothing selected, nothing scheduled, nothing published. */
     public static InventorySettings initial() {
         return new InventorySettings(0, "Component Library", "", DEFAULT_PAGE_PARENT, DEFAULT_PAGE_NAME,
-                Collections.<ProjectSettings>emptyList(), ScheduleSettings.OFF, false, Collections.singletonList(".hidden"),
+                Collections.<ProjectSettings>emptyList(), ScheduleSettings.OFF, false, Collections.<String>emptyList(),
                 WhereUsedMode.PUBLISHED, DEFAULT_PAGE_CAP, DEFAULT_MAX_RUN_MINUTES);
     }
 }

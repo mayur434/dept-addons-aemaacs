@@ -74,7 +74,8 @@ public final class SettingsJson {
             if (p == null) {
                 throw new BadRequest("A project entry is empty");
             }
-            projects.add(new ProjectSettings(orElse(p.name, ""), orEmpty(p.contentRoots), orEmpty(p.damRoots), orEmpty(p.confRoots)));
+            projects.add(new ProjectSettings(orElse(p.name, ""), orEmpty(p.contentRoots), orEmpty(p.damRoots), orEmpty(p.confRoots))
+                    .withDefaults());
         }
         Schedule s = d.schedule == null ? new Schedule() : d.schedule;
         return new InventorySettings(d.version, orElse(d.title, ""), orElse(d.description, ""),

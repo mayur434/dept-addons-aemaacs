@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Component Library Setup. A standard Granite form: the fields are Granite components, the saved settings are shown by
+  Granite itself (the page is opened with the settings node as its suffix, see the tile in the Tools menu), and the project
+  list and the path pickers read the repository of this instance. console.js only turns the form into one JSON request.
+-->
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
     jcr:primaryType="nt:unstructured"
     jcr:title="Component Library Setup"
@@ -17,17 +22,236 @@
     <content
         jcr:primaryType="nt:unstructured"
         sling:resourceType="granite/ui/components/coral/foundation/container"
+        granite:class="dept-setup"
         margin="{Boolean}true">
         <items jcr:primaryType="nt:unstructured">
-            <root
+            <readonly
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/text"
+                granite:id="dept-readonly"
+                granite:class="dept-warning"
+                granite:hidden="{Boolean}true"
+                text="You can view these settings but not change them. Ask an administrator in the dept-addons-administrators group."/>
+            <form
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/form"
+                granite:id="dept-setup-form"
+                style="vertical">
+                <items jcr:primaryType="nt:unstructured">
+                    <version
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                        name="./version"/>
+
+                    <libraryHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Library page"/>
+                    <title
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                        fieldLabel="Title"
+                        fieldDescription="The title of the page created in Sites."
+                        name="./title"
+                        required="{Boolean}true"
+                        value="Component Library"/>
+                    <description
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
+                        fieldLabel="Description"
+                        name="./description"/>
+                    <pageParentPath
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                        fieldLabel="Parent folder"
+                        fieldDescription="Where the page is created. The default is the DEPT Addons root of this instance."
+                        name="./pageParentPath"
+                        rootPath="/content"
+                        value="/content/dept-addons"/>
+                    <pageName
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                        fieldLabel="Page name"
+                        fieldDescription="Lower-case letters, digits and hyphens."
+                        name="./pageName"
+                        value="component-library"/>
+
+                    <projectsHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Projects"/>
+                    <projects
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                        composite="{Boolean}true"
+                        fieldLabel="Projects shown in the library"
+                        fieldDescription="Add one entry per custom app of this instance. Components are read from /apps/&lt;project&gt;/components. The pickers read this instance's repository and may hold several paths; leave one empty to use the default for the project name.">
+                        <field
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/container"
+                            name="./projects">
+                            <items jcr:primaryType="nt:unstructured">
+                                <name
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                                    emptyText="Choose a project under /apps"
+                                    fieldLabel="Project (custom app under /apps)"
+                                    name="./name"
+                                    required="{Boolean}true">
+                                    <datasource
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="dept-addons/consoles/datasources/projects"/>
+                                </name>
+                                <contentRoots
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                    fieldDescription="Where pages are counted for 'where used'. Empty: /content/&lt;project&gt;."
+                                    fieldLabel="Pages (/content)"
+                                    multiple="{Boolean}true"
+                                    name="./contentRoots"
+                                    rootPath="/content"/>
+                                <damRoots
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                    fieldDescription="Where component images and READMEs are kept (in a catalog folder). Empty: /content/dam/&lt;project&gt;."
+                                    fieldLabel="Assets (/content/dam)"
+                                    multiple="{Boolean}true"
+                                    name="./damRoots"
+                                    rootPath="/content/dam"/>
+                                <confRoots
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                    fieldDescription="Templates and policies. Empty: /conf/&lt;project&gt;."
+                                    fieldLabel="Configuration (/conf)"
+                                    multiple="{Boolean}true"
+                                    name="./confRoots"
+                                    rootPath="/conf"/>
+                            </items>
+                        </field>
+                    </projects>
+
+                    <limitsHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Where used and limits"/>
+                    <whereUsed
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                        fieldLabel="What 'where used' shows"
+                        name="./whereUsed">
+                        <items jcr:primaryType="nt:unstructured">
+                            <published
+                                jcr:primaryType="nt:unstructured"
+                                selected="{Boolean}true"
+                                text="Published pages only (recommended)"
+                                value="PUBLISHED"/>
+                            <all
+                                jcr:primaryType="nt:unstructured"
+                                text="All pages on Author (lists unpublished page paths)"
+                                value="ALL"/>
+                            <counts
+                                jcr:primaryType="nt:unstructured"
+                                text="Counts only, no page list"
+                                value="COUNTS_ONLY"/>
+                        </items>
+                    </whereUsed>
+                    <pageCap
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/numberfield"
+                        fieldLabel="Pages listed per component"
+                        max="{Long}5000"
+                        min="{Long}1"
+                        name="./pageCap"
+                        value="{Long}500"/>
+                    <maxRunMinutes
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/numberfield"
+                        fieldLabel="Longest a refresh may run (minutes)"
+                        max="{Long}240"
+                        min="{Long}1"
+                        name="./maxRunMinutes"
+                        value="{Long}60"/>
+                    <excludedGroups
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                        fieldDescription="Component groups to leave out. The .hidden group is always left out."
+                        fieldLabel="Additional component groups to leave out">
+                        <field
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            name="./excludedGroups"/>
+                    </excludedGroups>
+
+                    <refreshHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Automatic refresh"/>
+                    <scheduleEnabled
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        name="./scheduleEnabled"
+                        text="Refresh automatically"
+                        value="true"/>
+                    <scheduleCron
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                        fieldDescription="Sling scheduled job, Quartz syntax, for example 0 0 2 * * ? for every night at 02:00. At most once an hour."
+                        fieldLabel="Schedule (cron expression)"
+                        name="./scheduleCron"
+                        value="0 0 2 * * ?"/>
+                    <preview
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        granite:id="dept-preview"/>
+
+                    <publishHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Publishing"/>
+                    <publishEnabled
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        name="./publishEnabled"
+                        text="Publish the library page and its data"
+                        value="true"/>
+                    <publishWarning
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/text"
+                        granite:class="dept-warning"
+                        text="When enabled, the library page and the component data are published to the Publish tier. Anyone who can reach that site can read them. Leave this off until the audience is agreed."/>
+                </items>
+            </form>
+            <actions
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="granite/ui/components/coral/foundation/container"
-                granite:id="dept-setup-root"
-                granite:class="dept-setup">
-                <granite:data
-                    jcr:primaryType="nt:unstructured"
-                    api="/apps/dept-addons/consoles/api"/>
-            </root>
+                granite:class="dept-actions">
+                <items jcr:primaryType="nt:unstructured">
+                    <save
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/button"
+                        granite:id="dept-save"
+                        text="Save"
+                        type="button"
+                        variant="primary"/>
+                    <status
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        granite:id="dept-status"/>
+                </items>
+            </actions>
+            <issues
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container"
+                granite:id="dept-issues"/>
+            <refresh
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container"
+                granite:id="dept-refresh"/>
         </items>
     </content>
 </jcr:root>

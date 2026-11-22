@@ -54,13 +54,14 @@ public final class SettingsStore {
             for (Resource p : list.getChildren()) {
                 Map<String, Object> pp = new LinkedHashMap<String, Object>();
                 ValueMap vm = p.getValueMap();
+                String name = vm.get("name", p.getName());
                 for (String k : new String[] {"contentRoots", "damRoots", "confRoots"}) {
                     String[] v = vm.get(k, String[].class);
                     if (v != null) {
                         pp.put(k, v);
                     }
                 }
-                projects.put(p.getName(), pp);
+                projects.put(name, pp);
             }
         }
         return new SettingsTree(props, projects).toSettings();
@@ -104,6 +105,7 @@ public final class SettingsStore {
             for (Map.Entry<String, Map<String, Object>> p : tree.projects.entrySet()) {
                 Map<String, Object> props = new LinkedHashMap<String, Object>(p.getValue());
                 props.put("jcr:primaryType", "nt:unstructured");
+                props.put("name", p.getKey()); // the console form (a multifield) reads each project's name from here
                 resolver.create(list, p.getKey(), props);
             }
             resolver.commit();

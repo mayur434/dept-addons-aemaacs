@@ -6,6 +6,9 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- The console is now a standard Granite form: a multifield of projects (each picked from the custom apps read from `/apps`) with
+  multi-select path pickers for pages, assets and configuration that read this instance's repository; empty means the naming
+  convention. The hand-built form and the `.projects.json` endpoint are gone. `.hidden` components are always left out.
 - Custom code replaced by libraries: JSON through Gson (was a hand-written writer and parser), cron handling through Quartz's own
   `CronExpression` unpacked into the bundle (was a hand-written evaluator). See `docs/COMPONENT-INVENTORY-PLAN.md` 10d.
 - The bundle is compiled against the oldest supported API (Cloud Service 2025.4, AEM 6.5.0) with explicit `Import-Package`

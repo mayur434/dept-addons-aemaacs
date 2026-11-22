@@ -200,6 +200,22 @@ Answered by the owner on 2026-11-22 unless marked open.
 
 What is still ours is only what no library does: reading the extension's component rules, the usage walk, the snapshot layout.
 
+## 10e. Where this lives, and how roots are chosen (owner, 2026-11-22)
+
+`/content/dept-addons` is **this add-on's own root**. No client project is kept there. The add-on ships as one module of a
+project's multi-module repository, next to the real website implementation: its components, templates and content are on the
+same AEM instance and are what the library describes. The library page therefore lives in the add-on's root, and the roots to
+read are chosen in the console from what the instance holds:
+
+- **Projects:** a Granite multifield. Each entry picks a custom app from a list read from `/apps` (folders that contain
+  components, minus platform folders; a Granite datasource, `ProjectsDataSource`).
+- **Roots per project:** three multi-select path pickers (Granite `pathfield`, `multiple`), reading `/content`, `/content/dam`
+  and `/conf` of the instance. Several paths per kind. Left empty, a kind uses the naming convention for the project
+  (`/content/<app>`, `/content/dam/<app>`, `/conf/<app>`), so the console never needs typed paths.
+- **Granite does the form:** fields, saved values (the page is opened with the settings node as its suffix) and pickers are
+  standard components; `console.js` only turns the form into one JSON request and previews the schedule.
+- `.hidden` components are always left out; the list in the console adds further groups.
+
 ## 11. Decisions since confirmation, and what is still open
 
 **Decided 2026-11-22 (owner):**

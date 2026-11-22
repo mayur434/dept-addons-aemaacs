@@ -58,8 +58,11 @@ public final class ScanConfig {
         return defaults(Arrays.asList(".hidden"));
     }
 
+    /** The defaults plus the given groups; {@code .hidden} is always left out (components hidden from authors are not for a library). */
     public static ScanConfig defaults(List<String> excludedGroups) {
-        return new ScanConfig(new HashSet<String>(excludedGroups),
+        Set<String> groups = new HashSet<String>(excludedGroups);
+        groups.add(".hidden");
+        return new ScanConfig(groups,
                 new HashSet<String>(Arrays.asList("container", "responsivegrid", "parsys", "page", "xfpage", "structure", "root")),
                 Arrays.asList("wcm/components/container", "wcm/foundation/components/parsys",
                         "wcm/foundation/components/responsivegrid", "wcm/components/page", "wcm/foundation/components/page"),

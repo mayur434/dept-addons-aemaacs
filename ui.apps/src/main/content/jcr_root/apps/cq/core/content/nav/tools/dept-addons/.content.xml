@@ -8,6 +8,6 @@
         jcr:title="Component Library Setup"
         jcr:description="Set up the component library micro-site: projects, refresh schedule and publishing"
         id="dept-addons-component-library-setup"
-        href="/apps/dept-addons/consoles/component-library-setup.html"
+        href="/apps/dept-addons/consoles/component-library-setup.html/conf/dept-addons/component-inventory/settings"
         icon="viewGrid"/>
 </jcr:root>
