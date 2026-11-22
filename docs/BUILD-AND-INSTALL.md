@@ -42,6 +42,11 @@ The bundle is compiled against the oldest supported API of each platform (Cloud 
 `core/pom.xml` because bnd derived unreliable ranges for them from the AEM API jars. An SDK or service pack older than the
 baseline may fail to resolve the bundle: the Felix console (`/system/console/bundles`) shows the missing package.
 
+## Tests
+
+Unit tests use the wcm.io AEM Mocks and Mockito, the stack of the AEM project archetype. Test classes compile at Java 11 (the mocks are
+Java 11 class files); the shipped code stays at Java 8. Cloud Manager builds with the Java version in `.cloudmanager/java-version`.
+
 ## Known build hazard
 
 If an IDE with automatic Java builds is open on this folder, it can rewrite `core/target/classes` while Maven runs and make

@@ -2,8 +2,7 @@ package com.dept.addons.core.inventory.console;
 
 import com.dept.addons.core.inventory.cron.ScheduleCheck;
 import com.dept.addons.core.inventory.refresh.RefreshJob;
-import com.dept.addons.core.inventory.refresh.RunHistory;
-import com.dept.addons.core.inventory.refresh.RunRecord;
+import com.dept.addons.core.inventory.refresh.RunRecords;
 import com.dept.addons.core.inventory.refresh.ScheduleService;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.SettingsJson;
@@ -15,7 +14,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +24,8 @@ import javax.jcr.security.Privilege;
 import javax.servlet.Servlet;
 import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.SlingHttpServletResponse;
-import org.apache.sling.api.resource.LoginException;
 import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.ResourceResolver;
-import org.apache.sling.api.resource.ResourceResolverFactory;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
 import org.apache.sling.event.jobs.Job;
 import org.apache.sling.event.jobs.JobManager;
@@ -72,10 +68,6 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
 
     private static final long serialVersionUID = 1L;
     private static final Logger LOG = LoggerFactory.getLogger(InventoryConsoleServlet.class);
-    static final String SUBSERVICE = "inventory";
-
-    @Reference
-    private transient ResourceResolverFactory resolverFactory;
 
     @Reference
     private transient JobManager jobManager;
@@ -83,19 +75,14 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String selector = request.getRequestPathInfo().getSelectorString();
-        try {
-            if ("settings".equals(selector)) {
-                settings(request, response);
-            } else if ("schedule".equals(selector)) {
-                schedule(request, response);
-            } else if ("status".equals(selector)) {
-                status(response);
-            } else {
-                write(response, 404, error("Unknown request"));
-            }
-        } catch (LoginException e) {
-            LOG.error("The service user 'inventory' could not log in", e);
-            write(response, 500, error("The add-on's service user is not set up. Check the repository initialisation of DEPT Addons."));
+        if ("settings".equals(selector)) {
+            settings(request, response);
+        } else if ("schedule".equals(selector)) {
+            schedule(request, response);
+        } else if ("status".equals(selector)) {
+            status(response);
+        } else {
+            write(response, 404, error("Unknown request"));
         }
     }
 
@@ -232,7 +219,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         write(response, 200, body);
     }
 
-    private void status(SlingHttpServletResponse response) throws IOException, LoginException {
+    private void status(SlingHttpServletResponse response) throws IOException {
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         Job active = first(JobManager.QueryType.ACTIVE);
         if (active == null) {
@@ -246,11 +233,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             body.put("active", a);
         }
         body.put("scheduled", Boolean.valueOf(ScheduleService.isScheduled(jobManager)));
-        Map<String, Object> auth = Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE);
-        try (ResourceResolver service = resolverFactory.getServiceResourceResolver(auth)) {
-            List<RunRecord> runs = RunHistory.latest(service, 5);
-            body.put("runs", runs);
-        }
+        body.put("runs", RunRecords.newest(jobManager.findJobs(JobManager.QueryType.HISTORY, RefreshJob.TOPIC, 20), 5));
         write(response, 200, body);
     }
 

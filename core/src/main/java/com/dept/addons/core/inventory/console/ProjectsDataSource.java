@@ -41,6 +41,7 @@ import org.slf4j.LoggerFactory;
 public class ProjectsDataSource extends SlingSafeMethodsServlet {
 
     private static final long serialVersionUID = 1L;
+    static final String SUBSERVICE = "inventory";
     private static final Logger LOG = LoggerFactory.getLogger(ProjectsDataSource.class);
 
     @Reference
@@ -50,7 +51,7 @@ public class ProjectsDataSource extends SlingSafeMethodsServlet {
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         Set<String> names = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         try (ResourceResolver service = resolverFactory.getServiceResourceResolver(
-                Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, InventoryConsoleServlet.SUBSERVICE))) {
+                Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE))) {
             for (ProjectSettings p : ProjectDiscovery.candidates(service)) {
                 names.add(p.name);
             }

@@ -150,32 +150,27 @@ Author shows what exists on Author, with a small "not published" badge on Author
 
 | Lookup | Tier | Method | Index |
 | --- | --- | --- | --- |
-| Components of a project | Author | bounded walk of `/apps/<app>` | none (a few hundred nodes) |
+| Components of a project | Author | `ComponentManager#getComponents()`, narrowed to `/apps/<app>/components` | none (the platform's component list) |
 | README of a component | Author and Publish | direct path `<assetRoot>/<component>/README.md`, at render time | none (path lookup) |
 | Thumbnails, carousel images | Author and Publish | the folder `<assetRoot>/<component>` by path, then its children (as the extension did) | none in the extension |
 | Templates, policies | Author | direct path | none |
-| "Where used" | Author | the index when it is ready, otherwise the throttled walk | `dept.componentUsage-custom-1` (below) |
+| "Where used" | Author | one JCR-SQL2 query per component (`ResourceResolver#findResources`), pages by `PageManager`, published by `ReplicationStatus` | `dept.componentUsage-custom-1` (below), **required** |
 | Library pages, snapshot files, README, images | Publish | by path, cacheable, read-only | none |
 
-**The one index the extension had.** A Lucene property index on `sling:resourceType` (equality, scoped to `/content`, `type=lucene`,
-`async`, `compatVersion=2`, **not analysed**: its first version `-custom-1` was analysed, which does not serve equality
-lookups, so `-custom-2` replaced it and a deployed index is never edited, only superseded). Delivered in the `ui.apps` code package under `_oak_index/` (FileVault mangles `oak:index`). The collector uses it only when
-an `EXPLAIN` of the real query names that index, so a half-built index on 6.5 can never produce a silently wrong or empty
-result; otherwise it falls back to the walk. **Gate:** the index stays in the product only if it is measured faster than the
-walk on the 10k-page and 100k-page fixtures; if not, it is removed, which also removes its indexing cost from every
-content write. **To verify:** that the definition reaches Publish as well on Cloud Service and what it costs there; the
-Cloud Manager index checks (run locally through the `aemanalyser` plugin); the reindex procedure on 6.5.
+**The one index (required).** "Where used" is an exact lookup of `sling:resourceType` under `/content`, so a Lucene property index backs it,
+the shape the extension already used: `type=lucene`, `async`, `compatVersion=2`, scoped to `/content`, **not analysed** (its first
+version `-custom-1` was analysed, which does not serve equality lookups; a deployed index is never edited, only superseded).
+It ships in `ui.apps` as `/oak:index/dept.componentUsage-custom-1` (FileVault folder `_oak_index`; the package type setting
+`immutableRootNodeNames` and `allowIndexDefinitions` are set for it). There is no fallback walk any more: if the index is not
+built (on 6.5 it is built after install), Oak refuses the traversal, the project is reported as failed and the previous snapshot
+stays. **To verify:** the definition on a real instance (build, name rules of Cloud Manager's index checks), that it reaches Publish
+too on Cloud Service and what it costs there, and the reindex on 6.5.
 
-**Load rules for the Author run** (all implemented as `RunBudget` and tested): one run at a time; read-only walk,
-iterative and lazy, no query over more than a bounded number of nodes; a pause every 2000 nodes (default 5 ms); a time limit
-and a node limit; cancel at the next node; memory bounded by components x page cap, not by the number of pages; roots
-that overlap are walked once. **Writes:** only files whose hash-named file is new are written, then the previous manifest is kept
+**Load rules for the Author run** (`RunBudget`): one run at a time; a pause every 2000 nodes read (default 5 ms); a time limit and a node
+limit; cancel at the next node. **Writes:** only files whose hash-named file is new are written, then the previous manifest is kept
 as `manifest.previous.json` and the new manifest is written last; the current and the previous generation are kept and older
 ones are taken off Publish and deleted (so an old browser or CDN copy of the manifest still finds its files). **Defaults:** run limit 60 minutes (setting),
 minimum refresh interval one hour.
-
-**Tests that guard it:** the walk on a 20,000-deep tree (no stack overflow), checkpoint-per-node accounting, cancel and
-limits, cap behaviour, and (next) fixtures of 10k and 100k pages, with the measured numbers written to this file.
 
 ## 10c. Questions raised by comparing this plan with the extension
 
@@ -189,16 +184,31 @@ Answered by the owner on 2026-11-22 unless marked open.
 6. Duplicates (context.md D4) and Sling Model detection (D8): **removed from the micro-site and parked** (owner, to keep this
    stage simple). Nothing is built for either, and the snapshot has no field for them. "Not published" badge on Author: **yes**.
 
-## 10d. Libraries used instead of custom code (owner, 2026-11-22: reuse, do not rebuild)
+## 10d. What the SDK provides, and the few things that are ours (owner, 2026-11-22: use the SDK, write custom code only for what is missing)
 
-| Need | Library | How |
+Checked against the AEM as a Cloud Service API (`aem-sdk-api`) and the AEM 6.5 `uber-jar` (both contain every class named here).
+
+| Need | From the SDK / platform | Ours |
 | --- | --- | --- |
-| JSON in and out | Gson, provided by AEM on both platforms | imported, not embedded; the settings and run records are plain objects bound by Gson |
-| Cron expression and next runs | Quartz `CronExpression` 2.3.2 (Apache-2.0), the class Sling scheduled jobs use | neither platform exports Quartz, so the two small classes (24 KB, `java.util` only) are unpacked into the bundle at build time; the preview is therefore exactly what the scheduler does |
-| Background jobs, scheduling | Sling Jobs (`JobExecutor`, `JobManager` scheduled jobs) | platform |
-| DAM files, pages, replication | `AssetManager`, `PageManager`, `Replicator`, `ReplicationStatus` | platform |
+| Component list, title, group, container, super component, dialog resource | `ComponentManager`, `Component` | the rules of which components the library shows (the extension's) |
+| Pages of a hit, page title, published state | `PageManager#getContainingPage`, `Page`, `ReplicationStatus` | - |
+| Finding the pages that use a component | JCR-SQL2 through `ResourceResolver#findResources`, backed by an Oak index | the statement and the index definition |
+| Writing snapshot files, reading them back | `AssetManager`, `Asset#getOriginal`, commons-io | the file layout (hash-named files, manifest last) |
+| Library page, publishing, unpublishing | `PageManager`, `Replicator`, `ReplicationStatus` | the order of activation |
+| Background job, stop, schedule, run history | Sling Jobs: `JobExecutor`, `JobManager` scheduled jobs, the job history (result message) | - |
+| JSON | Gson | - |
+| Hashing | commons-codec `DigestUtils` | - |
+| Cron expression, next runs | Quartz `CronExpression` (not exported by the platform, so two classes are unpacked into the bundle at build time) | the one-hour minimum |
+| Console form, project list, path pickers | Granite UI components, a Granite datasource over `ComponentManager` | one script that turns the form into a request |
+| Build info | the bundle's own OSGi version (`ComponentContext`); no resource files | - |
+| Tests | AEM Mocks (wcm.io) and Mockito, the AEM project archetype's stack | what the mock lacks (`getComponents()`, replication status, query results) |
 
-What is still ours is only what no library does: reading the extension's component rules, the usage walk, the snapshot layout.
+Considered and not used: Context-Aware Configuration for the settings (the console form is prefilled from one settings node and nested
+persistence through `ConfigurationManager` is not verifiable without an instance; revisit after the first run) and Query Builder (JCR-SQL2
+through the Sling API does the same lookup with one exact statement).
+
+What remains our own code is only what no API does: the extension's component rules and quality score, the Granite dialog field list, the
+image choice, the snapshot layout, the path allow-list and the settings validation, the refresh orchestration, and the run budget.
 
 ## 10e. Where this lives, and how roots are chosen (owner, 2026-11-22)
 

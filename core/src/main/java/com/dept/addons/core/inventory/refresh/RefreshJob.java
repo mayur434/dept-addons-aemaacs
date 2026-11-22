@@ -4,12 +4,11 @@ import com.day.cq.replication.Replicator;
 import com.dept.addons.core.inventory.console.SettingsStore;
 import com.dept.addons.core.inventory.scan.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
-import com.dept.addons.core.inventory.scan.SlingRepo;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.SettingsValidator;
 import com.dept.addons.core.inventory.settings.ValidationIssue;
 import com.dept.addons.core.inventory.snapshot.ProjectStatus;
-import com.dept.addons.core.platform.BuildInfo;
+import com.google.gson.Gson;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -23,6 +22,8 @@ import org.apache.sling.event.jobs.Job;
 import org.apache.sling.event.jobs.consumer.JobExecutionContext;
 import org.apache.sling.event.jobs.consumer.JobExecutionResult;
 import org.apache.sling.event.jobs.consumer.JobExecutor;
+import org.osgi.service.component.ComponentContext;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
@@ -51,6 +52,7 @@ public class RefreshJob implements JobExecutor {
     static final String SUBSERVICE = "inventory";
     static final long MAX_NODES = 20_000_000L;
     private static final Logger LOG = LoggerFactory.getLogger(RefreshJob.class);
+    private static final Gson GSON = new Gson();
     private static final DateTimeFormatter ID_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS").withZone(ZoneOffset.UTC);
 
     @Reference
@@ -58,6 +60,14 @@ public class RefreshJob implements JobExecutor {
 
     @Reference
     private Replicator replicator;
+
+    private volatile String version = "unknown";
+
+    /** The bundle's own version, from OSGi: it identifies which build wrote a snapshot. */
+    @Activate
+    void activate(ComponentContext context) {
+        version = context.getBundleContext().getBundle().getVersion().toString();
+    }
 
     @Override
     public JobExecutionResult process(Job job, final JobExecutionContext ctx) {
@@ -92,11 +102,8 @@ public class RefreshJob implements JobExecutor {
     private JobExecutionResult refresh(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx,
             Instant start) throws Exception {
         RunBudget budget = RunBudget.standard(settings.maxRunMinutes * 60_000L, MAX_NODES).stopWhen(ctx::isStopped);
-        RefreshResult result = RefreshRun.run(new SlingRepo(resolver), settings, ScanConfig.defaults(settings.excludedGroups), budget,
-                start, BuildInfo.version(), BuildInfo.flavour());
+        RefreshResult result = RefreshRun.run(resolver, settings, ScanConfig.defaults(settings.excludedGroups), budget, start, version);
         rec.components = result.components;
-        rec.pagesSeen = result.pagesSeen;
-        rec.pagesCounted = result.pagesCounted;
         rec.nodesVisited = result.nodesVisited;
         rec.warnings.addAll(result.warnings);
         for (ProjectStatus p : result.projects) {
@@ -120,8 +127,7 @@ public class RefreshJob implements JobExecutor {
             }
         });
         rec.snapshotWritten = true;
-        String message = rec.components + " component(s) from " + rec.projects.size() + " project(s); " + rec.pagesCounted
-                + " page(s) counted";
+        String message = rec.components + " component(s) from " + rec.projects.size() + " project(s)";
         try {
             publishOrUnpublish(resolver, settings, rec);
         } catch (Exception e) {
@@ -152,41 +158,29 @@ public class RefreshJob implements JobExecutor {
         }
     }
 
-    private JobExecutionResult finish(ResourceResolver resolver, RunRecord rec, String state, String message, JobExecutionContext ctx,
+    /** The record travels as the job's result message, so the platform's job history keeps it. */
+    private JobExecutionResult finish(ResourceResolver unused, RunRecord rec, String state, String message, JobExecutionContext ctx,
             boolean retry) {
-        rec.state = state;
-        rec.message = message;
-        rec.finishedAt = Instant.now().toString();
-        try {
-            RunHistory.save(resolver, rec);
-        } catch (Exception e) {
-            LOG.warn("The run record could not be saved", e);
-        }
-        return result(state, message, ctx, retry);
+        return result(rec, state, message, ctx, retry);
     }
 
     /** Used when no resolver is open any more (an exception ended the run). */
     private JobExecutionResult saveAndReturn(RunRecord rec, String state, String message, JobExecutionContext ctx, boolean retry) {
+        return result(rec, state, message, ctx, retry);
+    }
+
+    private static JobExecutionResult result(RunRecord rec, String state, String message, JobExecutionContext ctx, boolean retry) {
         rec.state = state;
         rec.message = message;
         rec.finishedAt = Instant.now().toString();
-        try (ResourceResolver resolver = resolverFactory.getServiceResourceResolver(
-                Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE))) {
-            RunHistory.save(resolver, rec);
-        } catch (Exception e) {
-            LOG.warn("The run record could not be saved", e);
-        }
-        return result(state, message, ctx, retry);
-    }
-
-    private static JobExecutionResult result(String state, String message, JobExecutionContext ctx, boolean retry) {
+        String json = GSON.toJson(rec);
         if (RunRecord.SUCCEEDED.equals(state) || RunRecord.KEPT_PREVIOUS.equals(state)) {
-            return ctx.result().message(message).succeeded();
+            return ctx.result().message(json).succeeded();
         }
         if (RunRecord.CANCELLED.equals(state) || !retry) {
-            return ctx.result().message(message).cancelled();
+            return ctx.result().message(json).cancelled();
         }
-        return ctx.result().message(message).failed();
+        return ctx.result().message(json).failed();
     }
 
     private static String str(Job job, String name, String fallback) {

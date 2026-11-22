@@ -1,15 +1,13 @@
 package com.dept.addons.core.inventory.refresh;
 
+import com.day.cq.wcm.api.PageManager;
+import com.day.cq.wcm.api.components.Component;
+import com.day.cq.wcm.api.components.ComponentManager;
 import com.dept.addons.core.inventory.scan.ComponentScanner;
-import com.dept.addons.core.inventory.scan.PageWalker;
-import com.dept.addons.core.inventory.scan.Repo;
-import com.dept.addons.core.inventory.scan.RepoNode;
-import com.dept.addons.core.inventory.scan.Roots;
 import com.dept.addons.core.inventory.scan.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
 import com.dept.addons.core.inventory.scan.ScanResult;
-import com.dept.addons.core.inventory.scan.Usage;
-import com.dept.addons.core.inventory.scan.UsageAggregator;
+import com.dept.addons.core.inventory.scan.UsageCollector;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.settings.SettingsJson;
@@ -19,12 +17,16 @@ import com.dept.addons.core.inventory.snapshot.SnapshotBuilder;
 import com.dept.addons.core.inventory.snapshot.SnapshotInput;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.TreeSet;
+import org.apache.sling.api.resource.ResourceResolver;
 
 /**
- * One refresh from the repository to the snapshot files, with no knowledge of Sling, the DAM or replication, so it is
- * tested on a build machine. In order: scan each selected project's components, walk the pages once for "where used",
- * attach the usage, build the files.
+ * One refresh from the repository to the snapshot files, with no DAM writes and no replication, so it can be tested with the
+ * AEM Mocks. In order: read the components of each selected project (component API), find where each is used (one
+ * index-backed query per component), build the files.
  *
  * <p>Rules (plan sections 4 and 8):
  * <ul>
@@ -40,17 +42,23 @@ public final class RefreshRun {
     private RefreshRun() {
     }
 
-    public static RefreshResult run(Repo repo, InventorySettings settings, ScanConfig scanConfig, RunBudget budget, Instant now,
-            String generatorVersion, String flavour) {
+    public static RefreshResult run(ResourceResolver resolver, InventorySettings settings, ScanConfig scanConfig, RunBudget budget,
+            Instant now, String generatorVersion) {
+        ComponentManager components = resolver.adaptTo(ComponentManager.class);
+        PageManager pages = resolver.adaptTo(PageManager.class);
+        if (components == null || pages == null) {
+            throw new IllegalStateException("The AEM component and page managers are not available to this user");
+        }
+        Collection<Component> all = components.getComponents(); // once per run: it does not depend on the project
         List<ProjectStatus> statuses = new ArrayList<ProjectStatus>();
         List<ComponentEntry> entries = new ArrayList<ComponentEntry>();
         List<String> warnings = new ArrayList<String>();
-        List<String> contentRoots = new ArrayList<String>();
+        TreeSet<String> contentRoots = new TreeSet<String>();
 
         for (ProjectSettings p : settings.projects) {
             String assetRoot = p.assetRoot();
             try {
-                ScanResult r = ComponentScanner.scan(repo, p.name, p.componentRoot(), assetRoot, scanConfig, budget);
+                ScanResult r = ComponentScanner.scan(resolver, all, p, scanConfig, budget);
                 if (!r.rootFound) {
                     statuses.add(new ProjectStatus(p.name, ProjectStatus.State.FAILED, 0,
                             "The component folder " + p.componentRoot() + " was not found or cannot be read", assetRoot));
@@ -71,31 +79,31 @@ public final class RefreshRun {
             }
         }
 
-        UsageAggregator usage = new UsageAggregator(settings.whereUsed, settings.pageCap);
-        // Pages are walked once, however many projects or overlapping roots there are.
-        for (String root : Roots.minimise(contentRoots)) {
-            RepoNode node = repo.get(root);
-            if (node == null) {
+        List<String> roots = new ArrayList<String>();
+        for (String root : contentRoots) {
+            if (resolver.getResource(root) == null) {
                 warnings.add("The page folder " + root + " was not found or cannot be read; usage there is not counted");
-                continue;
+            } else {
+                roots.add(root);
             }
-            PageWalker.walk(node, budget, usage);
         }
         List<ComponentEntry> withUsage = new ArrayList<ComponentEntry>();
         for (ComponentEntry e : entries) {
-            Usage u = usage.of(e.resourceType);
-            withUsage.add(e.toBuilder().usage(u.total(), u.pages()).build());
+            if (roots.isEmpty()) {
+                withUsage.add(e);
+                continue;
+            }
+            UsageCollector.Usage u = UsageCollector.lookup(resolver, pages, roots, e.resourceType, settings.whereUsed, settings.pageCap, budget);
+            withUsage.add(e.toBuilder().usage(u.total, u.pages).build());
         }
 
-        RefreshResult probe = new RefreshResult(null, statuses, warnings, withUsage.size(), usage.pagesSeen(), usage.pagesCounted(),
-                budget.visited());
+        RefreshResult probe = new RefreshResult(null, statuses, warnings, withUsage.size(), budget.visited());
         if (probe.anyFailed()) {
             return probe;
         }
-        SnapshotInput input = new SnapshotInput(now, generatorVersion, flavour, settings.title, settings.description,
-                settings.whereUsed.name().toLowerCase(java.util.Locale.ROOT), settingsHash(settings), statuses, withUsage);
-        return new RefreshResult(SnapshotBuilder.build(input), statuses, warnings, withUsage.size(), usage.pagesSeen(),
-                usage.pagesCounted(), budget.visited());
+        SnapshotInput input = new SnapshotInput(now, generatorVersion, settings.title, settings.description,
+                settings.whereUsed.name().toLowerCase(Locale.ROOT), settingsHash(settings), statuses, withUsage);
+        return new RefreshResult(SnapshotBuilder.build(input), statuses, warnings, withUsage.size(), budget.visited());
     }
 
     /** Identifies the configuration a snapshot was made from (the version counter is left out: saving again changes nothing). */

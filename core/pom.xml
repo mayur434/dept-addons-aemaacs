@@ -18,12 +18,6 @@
   <build>
     <!-- The flavour is part of the file name so the two bundles can never be mixed up. -->
     <finalName>dept-addons.core-${flavour}-${project.version}</finalName>
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-        <filtering>true</filtering>
-      </resource>
-    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -114,6 +108,14 @@ Import-Package: \
       <scope>provided</scope>
     </dependency>
 
+    <!-- The bundle's own version comes from OSGi (ComponentContext#getBundleContext), not from a file of ours. -->
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>osgi.core</artifactId>
+      <version>6.0.0</version>
+      <scope>provided</scope>
+    </dependency>
+
     <!--
       Test scope only, and before the platform API on purpose: the API jar holds only the exported classes of Gson, not its
       internals, so tests need a complete Gson. At runtime the instance provides it (com.google.gson is imported, not embedded).
@@ -134,10 +136,28 @@ Import-Package: \
       <scope>provided</scope>
     </dependency>
 
+    <!-- Adobe's own test stack for AEM projects (the versions of the AEM project archetype): AEM Mocks over Sling Mocks. -->
+    <dependency>
+      <groupId>io.wcm</groupId>
+      <artifactId>io.wcm.testing.aem-mock.junit5</artifactId>
+      <version>5.5.4</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>4.1.0</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+      <version>4.1.0</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>5.10.5</version>
       <scope>test</scope>
     </dependency>
     <!--

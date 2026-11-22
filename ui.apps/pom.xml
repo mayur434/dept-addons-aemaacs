@@ -54,6 +54,16 @@
                     <group>com.dept.addons</group>
                     <name>dept-addons.ui.apps</name>
                     <packageType>application</packageType>
+                    <!-- This package carries the Oak index behind "where used" (_oak_index/dept.componentUsage-custom-1). -->
+                    <allowIndexDefinitions>true</allowIndexDefinitions>
+                    <validatorsSettings>
+                        <jackrabbit-packagetype>
+                            <options>
+                                <!-- Index definitions are code, deployed with the immutable parts of the application. -->
+                                <immutableRootNodeNames>apps,libs,oak:index</immutableRootNodeNames>
+                            </options>
+                        </jackrabbit-packagetype>
+                    </validatorsSettings>
                     <repositoryStructurePackages>
                         <repositoryStructurePackage>
                             <groupId>com.dept.addons</groupId>

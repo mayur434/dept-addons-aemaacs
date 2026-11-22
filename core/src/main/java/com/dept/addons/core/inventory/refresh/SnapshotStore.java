@@ -1,20 +1,23 @@
 package com.dept.addons.core.inventory.refresh;
 
+import com.day.cq.dam.api.Asset;
 import com.day.cq.dam.api.AssetManager;
+import com.day.cq.dam.api.Rendition;
 import com.dept.addons.core.inventory.snapshot.SnapshotFiles;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.jcr.Binary;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
+import org.apache.commons.io.IOUtils;
 import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
@@ -96,19 +99,17 @@ public final class SnapshotStore {
 
     /** The text of an asset's original, or null when there is no such asset. */
     static String read(ResourceResolver resolver, String path) {
-        Resource original = resolver.getResource(path + "/jcr:content/renditions/original/jcr:content");
+        Resource resource = resolver.getResource(path);
+        Asset asset = resource == null ? null : resource.adaptTo(Asset.class);
+        Rendition original = asset == null ? null : asset.getOriginal();
         if (original == null) {
             return null;
         }
-        InputStream in = original.getValueMap().get("jcr:data", InputStream.class);
-        if (in == null) {
+        try (InputStream in = original.getStream()) {
+            return IOUtils.toString(in, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.warn("Could not read {}", path, e);
             return null;
-        }
-        Scanner s = new Scanner(in, "UTF-8").useDelimiter("\\A");
-        try {
-            return s.hasNext() ? s.next() : "";
-        } finally {
-            s.close();
         }
     }
 }

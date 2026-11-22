@@ -50,6 +50,19 @@
     <aemanalyser.version>1.6.6</aemanalyser.version>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+      <!-- One JUnit version for everything, including what the AEM Mocks bring (as the AEM project archetype does). -->
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>5.10.5</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <build>
     <pluginManagement>
       <plugins>
@@ -59,6 +72,8 @@
           <version>3.13.0</version>
           <configuration>
             <release>${maven.compiler.release}</release>
+            <!-- The AEM Mocks (Adobe's test stack) are Java 11 class files; the shipped code stays at Java 8. -->
+            <testRelease>11</testRelease>
           </configuration>
         </plugin>
         <plugin>

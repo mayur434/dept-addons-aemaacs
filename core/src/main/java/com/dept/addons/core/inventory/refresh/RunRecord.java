@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The outcome of one run as the console shows it, stored as one JSON text (Gson) under {@code /var/dept-addons}. A plain
- * object with public fields on purpose: Gson reads and writes it, nothing else is needed.
+ * The outcome of one run as the console shows it. It travels as the result message of the Sling job (so the platform's own
+ * job history keeps it) written and read by Gson. A plain object with public fields on purpose: nothing else is needed.
  */
 public final class RunRecord {
 
@@ -32,8 +32,6 @@ public final class RunRecord {
     public String finishedAt;
     public String message = "";
     public int components;
-    public long pagesSeen;
-    public long pagesCounted;
     public long nodesVisited;
     public boolean snapshotWritten;
     public boolean published;

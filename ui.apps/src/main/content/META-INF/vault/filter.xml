@@ -4,4 +4,5 @@
     <filter root="/apps/dept-addons/consoles"/>
     <filter root="/apps/dept-addons/components"/>
     <filter root="/apps/cq/core/content/nav/tools/dept-addons"/>
+    <filter root="/oak:index/dept.componentUsage-custom-1"/>
 </workspaceFilter>

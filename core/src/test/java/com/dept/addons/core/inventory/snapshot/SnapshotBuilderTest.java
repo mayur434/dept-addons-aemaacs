@@ -38,7 +38,7 @@ class SnapshotBuilderTest {
     }
 
     private static SnapshotInput input(List<ComponentEntry> comps) {
-        return new SnapshotInput(T, "0.1.0", "aemaacs", "Acme Library", "All components", "published", "abc123",
+        return new SnapshotInput(T, "0.1.0", "Acme Library", "All components", "published", "abc123",
                 Collections.singletonList(new ProjectStatus("acme", comps.isEmpty() ? ProjectStatus.State.EMPTY : ProjectStatus.State.OK,
                         comps.size(), "", "/content/dam/acme/catalog")), comps);
     }
@@ -161,7 +161,7 @@ class SnapshotBuilderTest {
                 .superType("/libs/core/wcm/components/teaser/v2/teaser")
                 .dialog(true, true, false, false, Collections.singletonList(new DialogField("./title", "Title at /conf/acme/x", "textfield", true)))
                 .build();
-        SnapshotInput in = new SnapshotInput(T, "0.1.0", "aemaacs", "Lib /apps/x", "d", "published", "h",
+        SnapshotInput in = new SnapshotInput(T, "0.1.0", "Lib /apps/x", "d", "published", "h",
                 Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.FAILED, 0, "Cannot read /apps/acme/x as /home/users/s/svc", "/content/dam/acme/catalog")),
                 Collections.singletonList(c));
         SnapshotFiles f = SnapshotBuilder.build(in);
@@ -205,7 +205,7 @@ class SnapshotBuilderTest {
             assertThrows(IllegalArgumentException.class, new Executable() {
                 @Override
                 public void execute() {
-                    SnapshotBuilder.build(new SnapshotInput(T, "0.1.0", "aemaacs", "L", "d", "published", "h",
+                    SnapshotBuilder.build(new SnapshotInput(T, "0.1.0", "L", "d", "published", "h",
                             Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.OK, 0, "", root)), new ArrayList<ComponentEntry>()));
                 }
             }, String.valueOf(root));

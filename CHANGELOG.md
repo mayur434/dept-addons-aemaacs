@@ -6,6 +6,13 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Use the SDK instead of custom code (owner request, checked against `aem-sdk-api` and the 6.5 `uber-jar`): components come from
+  `ComponentManager`/`Component`, pages from `Page`/`PageManager`/`ReplicationStatus`, "where used" is an index-backed JCR-SQL2
+  query (new Oak index `dept.componentUsage-custom-1`), snapshot files are read through `Asset`, hashes through commons-codec, run
+  history is the Sling job history, project discovery uses `ComponentManager`. Removed: the repository abstraction (`RepoNode`,
+  `Repo`, `SlingRepo`), the page walker and usage aggregator, the run store under `/var/dept-addons`, `BuildInfo` and the
+  `src/main/resources` folder (the version now comes from OSGi). Tests now run on the wcm.io AEM Mocks. Added
+  `.cloudmanager/java-version`.
 - The console is now a standard Granite form: a multifield of projects (each picked from the custom apps read from `/apps`) with
   multi-select path pickers for pages, assets and configuration that read this instance's repository; empty means the naming
   convention. The hand-built form and the `.projects.json` endpoint are gone. `.hidden` components are always left out.

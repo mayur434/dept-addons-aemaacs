@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Lucene index behind "where used": pages are found by an exact lookup of sling:resourceType under /content (UsageCollector).
+  Without it Oak traverses the content tree, and AEM as a Cloud Service aborts a query that reads more than 100,000 nodes.
+
+  Shipped in ui.apps, the code package: Cloud Manager installs and builds index definitions before the blue-green switch.
+  FileVault stores /oak:index in a folder called _oak_index. The property is NOT analysed: an analysed property is tokenised
+  and does not serve equality lookups (the extension's first index, -custom-1, had exactly that fault and was replaced).
+
+  Never edit a deployed definition. To change it, add dept.componentUsage-custom-2 and remove this one in a later release.
+  On AEM 6.5 the index is built after the package is installed; check /oak:index/dept.componentUsage-custom-1 (reindex=false,
+  async state) before the first refresh.
+-->
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:oak="http://jackrabbit.apache.org/oak/ns/1.0"
+    jcr:primaryType="oak:QueryIndexDefinition"
+    type="lucene"
+    async="[async]"
+    compatVersion="{Long}2"
+    evaluatePathRestrictions="{Boolean}true"
+    includedPaths="[/content]"
+    queryPaths="[/content]"
+    reindex="{Boolean}false">
+    <indexRules jcr:primaryType="nt:unstructured">
+        <nt:base jcr:primaryType="nt:unstructured">
+            <properties jcr:primaryType="nt:unstructured">
+                <slingResourceType
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    name="sling:resourceType"
+                    propertyIndex="{Boolean}true"/>
+            </properties>
+        </nt:base>
+    </indexRules>
+</jcr:root>

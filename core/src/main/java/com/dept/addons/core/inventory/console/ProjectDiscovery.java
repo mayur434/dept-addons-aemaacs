@@ -1,24 +1,26 @@
 package com.dept.addons.core.inventory.console;
 
+import com.day.cq.wcm.api.components.Component;
+import com.day.cq.wcm.api.components.ComponentManager;
 import com.dept.addons.core.inventory.settings.PlatformFolders;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
-import org.apache.sling.api.resource.Resource;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apache.sling.api.resource.ResourceResolver;
 
 /**
- * Finds the projects an administrator can choose: the folders under {@code /apps} that contain components under
- * {@code components} and are not platform folders. Read only, run with the add-on's service user. The check for "has a
- * component" stops at the first one found and never reads more than {@link #PROBE_LIMIT} nodes of a folder, so listing
- * 100 projects stays cheap.
+ * Finds the projects an administrator can choose: the custom apps of this instance, that is the folders
+ * {@code /apps/<name>} that hold components under {@code components}, minus the platform folders. The components come from
+ * the AEM component API ({@code ComponentManager#getComponents()}), so nothing walks the repository here. Run with the
+ * add-on's read-only service user.
  */
 public final class ProjectDiscovery {
 
-    static final int PROBE_LIMIT = 2000;
-    static final String COMPONENT = "cq:Component";
+    private static final Pattern APP_COMPONENT = Pattern.compile("^/apps/([^/]+)/components/.+");
 
     private ProjectDiscovery() {
     }
@@ -26,44 +28,20 @@ public final class ProjectDiscovery {
     /** The default settings of each candidate project, in name order. */
     public static List<ProjectSettings> candidates(ResourceResolver resolver) {
         List<ProjectSettings> out = new ArrayList<ProjectSettings>();
-        Resource apps = resolver.getResource("/apps");
-        if (apps == null) {
+        ComponentManager components = resolver.adaptTo(ComponentManager.class);
+        if (components == null) {
             return out;
         }
-        List<String> names = new ArrayList<String>();
-        for (Resource child : apps.getChildren()) {
-            String name = child.getName();
-            if (!PlatformFolders.isPlatform(name) && hasComponents(child.getChild("components"))) {
-                names.add(name);
+        Set<String> names = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        for (Component c : components.getComponents()) {
+            Matcher m = APP_COMPONENT.matcher(c.getPath());
+            if (m.matches() && !PlatformFolders.isPlatform(m.group(1))) {
+                names.add(m.group(1));
             }
         }
-        java.util.Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
         for (String n : names) {
             out.add(ProjectSettings.defaultsFor(n));
         }
         return out;
-    }
-
-    static boolean hasComponents(Resource componentsFolder) {
-        if (componentsFolder == null) {
-            return false;
-        }
-        Deque<Resource> stack = new ArrayDeque<Resource>();
-        stack.push(componentsFolder);
-        int visited = 0;
-        while (!stack.isEmpty() && visited < PROBE_LIMIT) {
-            Resource r = stack.pop();
-            visited++;
-            if (COMPONENT.equals(r.getValueMap().get("jcr:primaryType", String.class))) {
-                return true;
-            }
-            for (Resource c : r.getChildren()) {
-                String t = c.getValueMap().get("jcr:primaryType", String.class);
-                if (COMPONENT.equals(t) || "nt:folder".equals(t) || "sling:Folder".equals(t) || "sling:OrderedFolder".equals(t)) {
-                    stack.push(c);
-                }
-            }
-        }
-        return false;
     }
 }

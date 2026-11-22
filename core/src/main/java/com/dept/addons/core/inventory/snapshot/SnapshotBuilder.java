@@ -1,10 +1,9 @@
 package com.dept.addons.core.inventory.snapshot;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import org.apache.commons.codec.digest.DigestUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -143,7 +142,6 @@ public final class SnapshotBuilder {
         Map<String, Object> gen = new TreeMap<String, Object>();
         gen.put("name", "dept-addons");
         gen.put("version", in.generatorVersion);
-        gen.put("flavour", in.flavour);
         m.put("generator", gen);
         Map<String, Object> lib = new TreeMap<String, Object>();
         lib.put("title", Redactor.clean(in.libraryTitle));
@@ -232,16 +230,7 @@ public final class SnapshotBuilder {
     }
 
     static String hash(byte[] bytes) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(bytes);
-            StringBuilder b = new StringBuilder();
-            for (byte x : d) {
-                b.append(String.format("%02x", x));
-            }
-            return b.substring(0, HASH_LENGTH);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return DigestUtils.sha256Hex(bytes).substring(0, HASH_LENGTH);
     }
 
     /** SHA-256 of a text, as hex: used for the settings hash recorded in the manifest. */

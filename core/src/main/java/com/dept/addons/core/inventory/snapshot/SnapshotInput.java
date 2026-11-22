@@ -9,7 +9,6 @@ public final class SnapshotInput {
 
     public final Instant generatedAt;
     public final String generatorVersion;
-    public final String flavour;
     public final String libraryTitle;
     public final String libraryDescription;
     public final String whereUsed;
@@ -17,12 +16,11 @@ public final class SnapshotInput {
     public final List<ProjectStatus> projects;
     public final List<ComponentEntry> components;
 
-    public SnapshotInput(Instant generatedAt, String generatorVersion, String flavour, String libraryTitle,
+    public SnapshotInput(Instant generatedAt, String generatorVersion, String libraryTitle,
             String libraryDescription, String whereUsed, String settingsHash, List<ProjectStatus> projects,
             List<ComponentEntry> components) {
         this.generatedAt = generatedAt;
         this.generatorVersion = generatorVersion;
-        this.flavour = flavour;
         this.libraryTitle = libraryTitle;
         this.libraryDescription = libraryDescription;
         this.whereUsed = whereUsed;
