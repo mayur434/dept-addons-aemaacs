@@ -1,0 +1,255 @@
+package com.dept.addons.core.inventory.console;
+
+import com.dept.addons.core.inventory.cron.ScheduleCheck;
+import com.dept.addons.core.inventory.settings.InventorySettings;
+import com.dept.addons.core.inventory.settings.ProjectSettings;
+import com.dept.addons.core.inventory.settings.SettingsJson;
+import com.dept.addons.core.inventory.settings.SettingsValidator;
+import com.dept.addons.core.inventory.settings.ValidationIssue;
+import com.dept.addons.core.inventory.snapshot.Json;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.jcr.Session;
+import javax.servlet.Servlet;
+import org.apache.sling.api.SlingHttpServletRequest;
+import org.apache.sling.api.SlingHttpServletResponse;
+import org.apache.sling.api.resource.LoginException;
+import org.apache.sling.api.resource.PersistenceException;
+import org.apache.sling.api.resource.ResourceResolver;
+import org.apache.sling.api.resource.ResourceResolverFactory;
+import org.apache.sling.api.servlets.SlingAllMethodsServlet;
+import org.apache.sling.servlets.annotations.SlingServletResourceTypes;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.ConfigurationPolicy;
+import org.osgi.service.component.annotations.Reference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The Component Library Setup console's API, bound to a resource type (not a path), Author only (it needs the
+ * configuration that exists only under {@code config.author}).
+ *
+ * <ul>
+ *   <li>{@code GET .settings.json}: the saved settings, their validation result and what the form needs to know;</li>
+ *   <li>{@code GET .projects.json}: the projects found under /apps, with the default roots and whether each root exists;</li>
+ *   <li>{@code GET .schedule.json?cron=..}: whether an expression is acceptable and its next three runs;</li>
+ *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, then saves.</li>
+ * </ul>
+ *
+ * Settings are written as the caller, so repository permissions decide who may save. Discovery and the "root exists"
+ * checks run as the read-only service user.
+ */
+@Component(service = Servlet.class, configurationPolicy = ConfigurationPolicy.REQUIRE)
+@SlingServletResourceTypes(resourceTypes = "dept-addons/consoles/api", methods = {"GET", "POST"},
+        selectors = {"settings", "projects", "schedule", "save"}, extensions = "json")
+public class InventoryConsoleServlet extends SlingAllMethodsServlet {
+
+    private static final long serialVersionUID = 1L;
+    private static final Logger LOG = LoggerFactory.getLogger(InventoryConsoleServlet.class);
+    static final String SUBSERVICE = "inventory";
+
+    @Reference
+    private transient ResourceResolverFactory resolverFactory;
+
+    @Override
+    protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        String selector = request.getRequestPathInfo().getSelectorString();
+        try {
+            if ("settings".equals(selector)) {
+                settings(request, response);
+            } else if ("projects".equals(selector)) {
+                projects(request, response);
+            } else if ("schedule".equals(selector)) {
+                schedule(request, response);
+            } else {
+                write(response, 404, error("Unknown request"));
+            }
+        } catch (LoginException e) {
+            LOG.error("The service user 'inventory' could not log in", e);
+            write(response, 500, error("The add-on's service user is not set up. Check the repository initialisation of DEPT Addons."));
+        }
+    }
+
+    @Override
+    protected void doPost(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        if (!"save".equals(request.getRequestPathInfo().getSelectorString())) {
+            write(response, 404, error("Unknown request"));
+            return;
+        }
+        ResourceResolver caller = request.getResourceResolver();
+        if (!canWrite(caller)) {
+            write(response, 403, error("You do not have permission to change the component library settings."));
+            return;
+        }
+        String payload = request.getParameter("payload");
+        if (payload == null || payload.isEmpty()) {
+            write(response, 400, error("The settings are missing"));
+            return;
+        }
+        InventorySettings parsed;
+        try {
+            parsed = SettingsJson.parse(payload);
+        } catch (SettingsJson.BadRequest e) {
+            write(response, 400, error(e.getMessage()));
+            return;
+        }
+        List<ValidationIssue> issues = SettingsValidator.validate(parsed, ZoneId.systemDefault(), Instant.now());
+        if (!issues.isEmpty()) {
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("saved", Boolean.FALSE);
+            body.put("issues", issuesJson(issues));
+            write(response, 422, body);
+            return;
+        }
+        try {
+            long version = SettingsStore.save(caller, parsed, parsed.version);
+            LOG.info("Component library settings saved by {} (version {}, {} project(s), schedule {}, publish {})",
+                    caller.getUserID(), version, parsed.projects.size(), parsed.schedule.enabled ? "on" : "off",
+                    parsed.publishEnabled ? "on" : "off");
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("saved", Boolean.TRUE);
+            body.put("version", Long.valueOf(version));
+            write(response, 200, body);
+        } catch (SettingsStore.Conflict e) {
+            write(response, 409, error(e.getMessage()));
+        } catch (PersistenceException e) {
+            LOG.error("The settings could not be saved", e);
+            write(response, 500, error("The settings could not be saved. See the server log."));
+        }
+    }
+
+    private void settings(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        InventorySettings s = SettingsStore.load(caller);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("settings", SettingsJson.toMap(s));
+        // A fresh install has nothing selected and says so; the form shows these without blocking the first save.
+        body.put("issues", issuesJson(SettingsValidator.validate(s, ZoneId.systemDefault(), Instant.now())));
+        Map<String, Object> server = new LinkedHashMap<String, Object>();
+        server.put("zone", ZoneId.systemDefault().getId());
+        server.put("minRefreshMinutes", Long.valueOf(SettingsValidator.MIN_REFRESH_INTERVAL.toMinutes()));
+        body.put("server", server);
+        body.put("canWrite", Boolean.valueOf(canWrite(caller)));
+        write(response, 200, body);
+    }
+
+    private void projects(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException, LoginException {
+        InventorySettings saved = SettingsStore.load(request.getResourceResolver());
+        Set<String> selected = new HashSet<String>();
+        for (ProjectSettings p : saved.projects) {
+            selected.add(p.name);
+        }
+        Map<String, Object> auth = Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE);
+        List<Object> out = new ArrayList<Object>();
+        try (ResourceResolver service = resolverFactory.getServiceResourceResolver(auth)) {
+            for (ProjectSettings p : ProjectDiscovery.candidates(service)) {
+                Map<String, Object> m = new LinkedHashMap<String, Object>();
+                m.put("name", p.name);
+                m.put("componentRoot", p.componentRoot());
+                m.put("selected", Boolean.valueOf(selected.contains(p.name)));
+                m.put("defaults", defaults(p));
+                m.put("exists", exists(service, p));
+                out.add(m);
+            }
+        }
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("projects", out);
+        write(response, 200, body);
+    }
+
+    private static Map<String, Object> defaults(ProjectSettings p) {
+        Map<String, Object> d = new LinkedHashMap<String, Object>();
+        d.put("contentRoots", new ArrayList<Object>(p.contentRoots));
+        d.put("damRoots", new ArrayList<Object>(p.damRoots));
+        d.put("confRoots", new ArrayList<Object>(p.confRoots));
+        return d;
+    }
+
+    /** For every default root: does it exist and can the service user read it. */
+    private static Map<String, Object> exists(ResourceResolver service, ProjectSettings p) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("contentRoots", existence(service, p.contentRoots));
+        m.put("damRoots", existence(service, p.damRoots));
+        m.put("confRoots", existence(service, p.confRoots));
+        return m;
+    }
+
+    private static List<Object> existence(ResourceResolver service, List<String> paths) {
+        List<Object> out = new ArrayList<Object>();
+        for (String path : paths) {
+            Map<String, Object> e = new LinkedHashMap<String, Object>();
+            e.put("path", path);
+            e.put("exists", Boolean.valueOf(service.getResource(path) != null));
+            out.add(e);
+        }
+        return out;
+    }
+
+    private void schedule(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        String cron = request.getParameter("cron");
+        ZoneId zone = ZoneId.systemDefault();
+        ScheduleCheck check = ScheduleCheck.check(cron, zone, Instant.now(), SettingsValidator.MIN_REFRESH_INTERVAL, 3);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("valid", Boolean.valueOf(check.isValid()));
+        body.put("errors", new ArrayList<Object>(check.errors()));
+        List<Object> next = new ArrayList<Object>();
+        for (ZonedDateTime t : check.nextRuns()) {
+            Map<String, Object> n = new LinkedHashMap<String, Object>();
+            n.put("local", t.toLocalDateTime().toString());
+            n.put("iso", t.toInstant().toString());
+            next.add(n);
+        }
+        body.put("next", next);
+        body.put("zone", zone.getId());
+        write(response, 200, body);
+    }
+
+    /** True when the caller may create and change nodes in the settings area; the repository enforces it again on save. */
+    static boolean canWrite(ResourceResolver caller) {
+        Session session = caller.adaptTo(Session.class);
+        if (session == null) {
+            return false;
+        }
+        try {
+            return session.hasPermission("/conf/dept-addons/component-inventory", Session.ACTION_ADD_NODE + "," + Session.ACTION_SET_PROPERTY);
+        } catch (javax.jcr.RepositoryException e) {
+            LOG.warn("The permission check failed", e);
+            return false;
+        }
+    }
+
+    private static List<Object> issuesJson(List<ValidationIssue> issues) {
+        List<Object> out = new ArrayList<Object>();
+        for (ValidationIssue i : issues) {
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("field", i.field);
+            m.put("code", i.code);
+            m.put("message", i.message);
+            out.add(m);
+        }
+        return out;
+    }
+
+    private static Map<String, Object> error(String message) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("error", message);
+        return m;
+    }
+
+    private static void write(SlingHttpServletResponse response, int status, Map<String, Object> body) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        response.getWriter().write(Json.write(body));
+    }
+}

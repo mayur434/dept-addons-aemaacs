@@ -1,0 +1,25 @@
+/*
+ * DEPT Addons component library: base tokens. Every colour, size and font is a --dept-lib-* custom property so a project
+ * restyles the library by redefining the tokens in its own client library (assigned in the page policy), never by
+ * overriding selectors. The micro-site styles themselves are added with the micro-site.
+ */
+:root {
+  --dept-lib-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dept-lib-color-text: #1a1a1a;
+  --dept-lib-color-muted: #5c5c5c;
+  --dept-lib-color-bg: #ffffff;
+  --dept-lib-color-surface: #f5f5f5;
+  --dept-lib-color-border: #d9d9d9;
+  --dept-lib-color-accent: #0b5fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dept-lib-color-text: #f0f0f0;
+    --dept-lib-color-muted: #b0b0b0;
+    --dept-lib-color-bg: #121212;
+    --dept-lib-color-surface: #1e1e1e;
+    --dept-lib-color-border: #3a3a3a;
+    --dept-lib-color-accent: #6ea1ff;
+  }
+}

@@ -26,7 +26,7 @@ while [ "$#" -gt 0 ]; do
           mvn -B -q clean verify -Daem.api.version="$v" -Daem.api.classifier=apis
         done
       else
-        for v in 2025.8.21994.20250818T175115Z-250800 2026.7.27083.20260713T105930Z-260600; do
+        for v in 2025.8.21994.20250818T175115Z-250800 2025.12.23862.20251217T163328Z-251200 2026.10.28871.20261009T211133Z-260900; do
           echo "== aem-sdk-api $v"
           mvn -B -q clean verify -Daem.api.version="$v"
         done

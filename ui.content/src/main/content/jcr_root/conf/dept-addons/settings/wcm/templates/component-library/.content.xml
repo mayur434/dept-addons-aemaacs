@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
+    jcr:primaryType="cq:Template"
+    allowedPaths="[/content/dept-addons(/.*)?]"
+    ranking="{Long}1">
+    <jcr:content
+        jcr:description="The component library page: one page that shows the components of the selected projects."
+        jcr:primaryType="cq:PageContent"
+        jcr:title="Component Library"
+        cq:templateType="/libs/settings/wcm/template-types/empty-page"
+        status="enabled"/>
+</jcr:root>

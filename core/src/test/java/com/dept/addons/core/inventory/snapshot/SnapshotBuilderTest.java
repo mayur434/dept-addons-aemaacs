@@ -16,31 +16,51 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 class SnapshotBuilderTest {
 
     private static final Instant T = Instant.parse("2026-11-22T10:00:00.789Z");
 
-    private static ComponentEntry comp(String project, String rt, String title) {
-        return new ComponentEntry(project, rt, title, "Shows " + title, "Content", "content", Classification.CUSTOM, null, false,
-                "/content/dam/" + project + "/thumbs/x.png",
-                Arrays.asList(new DialogField("./title", "Title", "textfield", true), new DialogField("./text", "Text", "richtext", false)), 2,
-                Arrays.asList(new PageRef("/content/" + project + "/en", "Home"), new PageRef("/content/" + project + "/en/a", "A")));
+    private static ComponentEntry.Builder base(String project, String name, String title) {
+        return ComponentEntry.builder(project, name, project + "/components/" + name)
+                .title(title).description("Shows " + title).group("Content").category("content", "Content").subCategory("Content")
+                .dialog(true, false, false, false, Arrays.asList(new DialogField("./title", "Title", "textfield", true),
+                        new DialogField("./text", "Text", "richtext", false)))
+                .governance("web-team", "active", "1.0.0", Arrays.asList("hero", "marketing"))
+                .dates(1_700_000_000_000L, 1_760_000_000_000L)
+                .quality(true, 90, "A", Collections.<String>emptyList())
+                .usage(2, Arrays.asList(new PageRef("/content/" + project + "/en", "Home"), new PageRef("/content/" + project + "/en/a", "A")));
+    }
+
+    private static ComponentEntry comp(String project, String name, String title) {
+        return base(project, name, title).build();
     }
 
     private static SnapshotInput input(List<ComponentEntry> comps) {
         return new SnapshotInput(T, "0.1.0", "aemaacs", "Acme Library", "All components", "published", "abc123",
-                Collections.singletonList(new ProjectStatus("acme", comps.isEmpty() ? ProjectStatus.State.EMPTY : ProjectStatus.State.OK, comps.size(), "")),
-                comps);
+                Collections.singletonList(new ProjectStatus("acme", comps.isEmpty() ? ProjectStatus.State.EMPTY : ProjectStatus.State.OK,
+                        comps.size(), "", "/content/dam/acme/catalog")), comps);
     }
 
     private static String text(byte[] b) {
         return new String(b, StandardCharsets.UTF_8);
     }
 
+    private static String onlyName(SnapshotFiles f, String prefix) {
+        String found = null;
+        for (String n : f.dataFiles().keySet()) {
+            if (n.startsWith(prefix)) {
+                assertEquals(null, found, "more than one " + prefix);
+                found = n;
+            }
+        }
+        return found;
+    }
+
     @Test
     void sameInputGivesIdenticalBytesAndNamesWhateverTheOrder() {
-        List<ComponentEntry> a = Arrays.asList(comp("acme", "acme/components/a", "A"), comp("acme", "acme/components/b", "B"));
+        List<ComponentEntry> a = Arrays.asList(comp("acme", "content/a", "A"), comp("acme", "content/b", "B"));
         List<ComponentEntry> b = Arrays.asList(a.get(1), a.get(0));
         SnapshotFiles x = SnapshotBuilder.build(input(a));
         SnapshotFiles y = SnapshotBuilder.build(input(b));
@@ -53,17 +73,18 @@ class SnapshotBuilderTest {
 
     @Test
     void aChangeInTheDataChangesTheFileName() {
-        SnapshotFiles x = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "acme/components/a", "A"))));
-        SnapshotFiles y = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "acme/components/a", "A2"))));
+        SnapshotFiles x = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "content/a", "A"))));
+        SnapshotFiles y = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "content/a", "A2"))));
         assertNotEquals(x.dataFiles().keySet(), y.dataFiles().keySet());
     }
 
     @Test
-    void manifestNamesEveryFileAndOnlyThoseFiles() {
-        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "acme/components/a", "A"))));
+    void manifestNamesEveryFileAndOnlyThoseFilesAndTheAssetRoot() {
+        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/a", "A"))));
         String m = text(f.manifest());
         assertTrue(m.contains("\"schemaVersion\":\"1.0\""), m);
         assertTrue(m.contains("\"generatedAt\":\"2026-11-22T10:00:00Z\""), m);
+        assertTrue(m.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), m);
         assertEquals(3, f.dataFiles().size(), f.dataFiles().keySet().toString()); // catalog, one detail shard, one usage
         for (String name : f.dataFiles().keySet()) {
             assertTrue(m.contains("\"" + name + "\""), name + " is not in the manifest: " + m);
@@ -72,22 +93,32 @@ class SnapshotBuilderTest {
     }
 
     @Test
-    void overlaysCollapseIntoOneComponent() {
-        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(
-                comp("acme", "/apps/acme/components/a", "A"), comp("acme", "/libs/acme/components/b", "B"))));
+    void theCatalogRowCarriesWhatTheListingNeeds() {
+        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/hero", "Hero"))));
         String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
-        assertTrue(catalog.contains("\"key\":\"acme:acme/components/a\""), catalog);
-        assertTrue(catalog.contains("\"resourceType\":\"acme/components/b\""), catalog);
+        for (String expected : new String[] {"\"key\":\"acme:content/hero\"", "\"name\":\"content/hero\"", "\"title\":\"Hero\"",
+            "\"category\":\"Content\"", "\"categoryKey\":\"content\"", "\"subCategory\":\"Content\"", "\"owner\":\"web-team\"",
+            "\"status\":\"active\"", "\"qualityGrade\":\"A\"", "\"usageCount\":2", "\"hasDialog\":true", "\"documented\":true"}) {
+            assertTrue(catalog.contains(expected), expected + " missing from " + catalog);
+        }
+    }
+
+    @Test
+    void anOverlayAndItsOriginalSpellTheSameResourceType() {
+        ComponentEntry e = ComponentEntry.builder("acme", "content/a", "/apps/acme/components/content/a").superType("/libs/core/wcm/components/teaser/v2/teaser").build();
+        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(e)));
+        String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
+        assertTrue(catalog.contains("\"resourceType\":\"acme/components/content/a\""), catalog);
+        assertTrue(catalog.contains("\"superType\":\"core/wcm/components/teaser/v2/teaser\""), catalog);
         assertFalse(catalog.contains("/apps/") || catalog.contains("/libs/"), catalog);
     }
 
     @Test
-    void sameResourceTypeInTwoProjectsStaysTwoComponents() {
-        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(
-                comp("acme", "core/wcm/components/teaser/v2/teaser", "Teaser"), comp("beta", "core/wcm/components/teaser/v2/teaser", "Teaser"))));
+    void sameNameInTwoProjectsStaysTwoComponents() {
+        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/teaser", "Teaser"), comp("beta", "content/teaser", "Teaser"))));
         String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
-        assertTrue(catalog.contains("acme:core/wcm"), catalog);
-        assertTrue(catalog.contains("beta:core/wcm"), catalog);
+        assertTrue(catalog.contains("acme:content/teaser"), catalog);
+        assertTrue(catalog.contains("beta:content/teaser"), catalog);
     }
 
     @Test
@@ -102,14 +133,12 @@ class SnapshotBuilderTest {
     @Test
     void largeDetailIsSplitIntoShardsAndEveryComponentPointsAtOne() {
         List<ComponentEntry> many = new ArrayList<ComponentEntry>();
-        StringBuilder desc = new StringBuilder();
-        for (int i = 0; i < 400; i++) {
-            desc.append("lorem ipsum ");
+        List<DialogField> fields = new ArrayList<DialogField>();
+        for (int i = 0; i < 40; i++) {
+            fields.add(new DialogField("./field" + i, "A rather long label for field number " + i, "granite/ui/components/coral/foundation/form/textfield", i % 2 == 0));
         }
         for (int i = 0; i < 300; i++) {
-            ComponentEntry c = comp("acme", "acme/components/c" + i, "C" + i);
-            many.add(new ComponentEntry(c.project, c.resourceType, c.title, desc.toString(), c.group, c.category, c.classification, null,
-                    false, null, c.dialog, 0, new ArrayList<PageRef>()));
+            many.add(base("acme", "content/c" + i, "C" + i).dialog(true, false, false, false, fields).build());
         }
         SnapshotFiles f = SnapshotBuilder.build(input(many));
         int shards = 0;
@@ -127,13 +156,13 @@ class SnapshotBuilderTest {
 
     @Test
     void nothingInternalCanReachPublish() {
-        ComponentEntry c = new ComponentEntry("acme", "/apps/acme/components/a", "Hero from /apps/acme/components/a",
-                "Edit /apps/acme/components/a/_cq_dialog or ask /home/users/x/alice", "Content", "content", Classification.PROXIED_CUSTOMIZED,
-                "/libs/core/wcm/components/teaser/v2/teaser", false, null,
-                Collections.singletonList(new DialogField("./title", "Title at /conf/acme/x", "textfield", true)), 1,
-                Collections.singletonList(new PageRef("/content/acme/en", "Home")));
+        ComponentEntry c = base("acme", "content/a", "Hero from /apps/acme/components/a")
+                .description("Edit /apps/acme/components/a/_cq_dialog or ask /home/users/x/alice")
+                .superType("/libs/core/wcm/components/teaser/v2/teaser")
+                .dialog(true, true, false, false, Collections.singletonList(new DialogField("./title", "Title at /conf/acme/x", "textfield", true)))
+                .build();
         SnapshotInput in = new SnapshotInput(T, "0.1.0", "aemaacs", "Lib /apps/x", "d", "published", "h",
-                Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.FAILED, 0, "Cannot read /apps/acme/x as /home/users/s/svc")),
+                Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.FAILED, 0, "Cannot read /apps/acme/x as /home/users/s/svc", "/content/dam/acme/catalog")),
                 Collections.singletonList(c));
         SnapshotFiles f = SnapshotBuilder.build(in);
         List<String> all = new ArrayList<String>();
@@ -146,41 +175,40 @@ class SnapshotBuilderTest {
                 assertFalse(s.contains(forbidden), forbidden + " leaked into " + s);
             }
         }
-        // the structural information that is allowed is still there
         assertTrue(all.get(0).contains("[path]"));
     }
 
     @Test
-    void pageAndThumbnailPathsAreRestricted() {
+    void dialogDefaultValuesAndImagePathsHaveNoPlaceToLive() {
+        for (java.lang.reflect.Field f : ComponentEntry.class.getFields()) {
+            String n = f.getName().toLowerCase();
+            assertFalse(n.contains("thumbnail") || n.contains("readme") || n.contains("image") || n.contains("default") || n.equals("path"), f.getName());
+        }
+        for (java.lang.reflect.Field f : DialogField.class.getFields()) {
+            assertFalse(f.getName().toLowerCase().contains("default"), f.getName());
+        }
+    }
+
+    @Test
+    void pageReferencesAndTheAssetRootAreRestricted() {
         for (final PageRef p : new PageRef[] {new PageRef("/apps/x", "t"), new PageRef("/content/dam/x/a.png", "t"),
             new PageRef("/content/../apps", "t"), new PageRef(null, "t")}) {
-            final ComponentEntry c = new ComponentEntry("acme", "acme/a", "A", "", "g", "c", Classification.CUSTOM, null, false, null,
-                    new ArrayList<DialogField>(), 1, Collections.singletonList(p));
-            assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
+            final ComponentEntry c = base("acme", "content/a", "A").usage(1, Collections.singletonList(p)).build();
+            assertThrows(IllegalArgumentException.class, new Executable() {
                 @Override
                 public void execute() {
                     SnapshotBuilder.build(input(Collections.singletonList(c)));
                 }
             }, String.valueOf(p.path));
         }
-        final ComponentEntry badThumb = new ComponentEntry("acme", "acme/a", "A", "", "g", "c", Classification.CUSTOM, null, false,
-                "/apps/acme/icon.png", new ArrayList<DialogField>(), 0, new ArrayList<PageRef>());
-        assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
-            @Override
-            public void execute() {
-                SnapshotBuilder.build(input(Collections.singletonList(badThumb)));
-            }
-        });
-    }
-
-    private static String onlyName(SnapshotFiles f, String prefix) {
-        String found = null;
-        for (String n : f.dataFiles().keySet()) {
-            if (n.startsWith(prefix)) {
-                assertEquals(null, found, "more than one " + prefix);
-                found = n;
-            }
+        for (final String root : new String[] {"/apps/acme", "/content/acme", "/content/dam/../x", null}) {
+            assertThrows(IllegalArgumentException.class, new Executable() {
+                @Override
+                public void execute() {
+                    SnapshotBuilder.build(new SnapshotInput(T, "0.1.0", "aemaacs", "L", "d", "published", "h",
+                            Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.OK, 0, "", root)), new ArrayList<ComponentEntry>()));
+                }
+            }, String.valueOf(root));
         }
-        return found;
     }
 }

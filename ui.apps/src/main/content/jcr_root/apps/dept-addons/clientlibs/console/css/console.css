@@ -1,0 +1,18 @@
+.dept-setup { max-width: 60rem; }
+.dept-section { margin: 0 0 2rem; }
+.dept-section h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.dept-field { margin: 0 0 1rem; }
+.dept-input { width: 100%; max-width: 40rem; box-sizing: border-box; }
+.dept-input--short { max-width: 10rem; }
+.dept-help { color: #5c5c5c; font-size: .875rem; margin: .25rem 0 0; }
+.dept-error { color: #d7373f; font-size: .875rem; min-height: 0; }
+.dept-warning { color: #8a5a00; background: #fff4e0; border-left: 4px solid #e68619; padding: .5rem .75rem; margin: .5rem 0; }
+.dept-ok { color: #12805c; }
+.dept-missing { color: #d7373f; }
+.dept-table { width: 100%; border-collapse: collapse; }
+.dept-table th, .dept-table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #d9d9d9; }
+.dept-preview { list-style: none; margin: .5rem 0 0; padding: 0; }
+.dept-actions { display: flex; align-items: center; gap: 1rem; }
+.dept-status--error { color: #d7373f; }
+.dept-issues { margin: 1rem 0 0; color: #d7373f; }
+@media (max-width: 40rem) { .dept-table th, .dept-table td { display: block; } }

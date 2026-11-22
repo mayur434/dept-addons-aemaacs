@@ -12,8 +12,11 @@ public final class ProjectStatus {
     public final int components;
     /** Free text for the administrator; internal paths are redacted before it is written. */
     public final String message;
+    /** The DAM folder holding this project's component images and READMEs (a /content/dam path), used when pages render. */
+    public final String assetRoot;
 
-    public ProjectStatus(String project, State state, int components, String message) {
+    public ProjectStatus(String project, State state, int components, String message, String assetRoot) {
+        this.assetRoot = assetRoot;
         this.project = project;
         this.state = state;
         this.components = components;

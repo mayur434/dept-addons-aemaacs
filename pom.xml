@@ -19,6 +19,11 @@
 
   <modules>
     <module>core</module>
+    <module>ui.apps.structure</module>
+    <module>ui.apps</module>
+    <module>ui.config</module>
+    <module>ui.content</module>
+    <module>all</module>
   </modules>
 
   <properties>
@@ -31,8 +36,18 @@
     <!-- AEM API: the platform lines. The two repositories differ in these, the name and the flavour, and nothing else. -->
     <aem.api.groupId>com.adobe.aem</aem.api.groupId>
     <aem.api.artifactId>aem-sdk-api</aem.api.artifactId>
-    <aem.api.version>2026.10.28871.20261009T211133Z-260900</aem.api.version>
+    <aem.api.version>2025.5.20936.20250519T095350Z-250400</aem.api.version>
+    <aem.api.analyse.skip>false</aem.api.analyse.skip>
     <aem.api.classifier></aem.api.classifier>
+
+    <!-- Local installation (profiles autoInstallSinglePackage and autoInstallSinglePackagePublish in the all module). -->
+    <aem.host>localhost</aem.host>
+    <aem.port>4502</aem.port>
+    <aem.publish.host>localhost</aem.publish.host>
+    <aem.publish.port>4503</aem.publish.port>
+    <vault.user>admin</vault.user>
+    <vault.password>admin</vault.password>
+    <aemanalyser.version>1.6.6</aemanalyser.version>
   </properties>
 
   <build>
@@ -60,6 +75,59 @@
           <groupId>biz.aQute.bnd</groupId>
           <artifactId>bnd-maven-plugin</artifactId>
           <version>6.4.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>3.0.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.sling</groupId>
+          <artifactId>htl-maven-plugin</artifactId>
+          <version>2.0.2-1.4.0</version>
+          <configuration>
+            <failOnWarnings>true</failOnWarnings>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.jackrabbit</groupId>
+          <artifactId>filevault-package-maven-plugin</artifactId>
+          <extensions>true</extensions>
+          <version>1.3.6</version>
+          <configuration>
+            <filterSource>src/main/content/META-INF/vault/filter.xml</filterSource>
+            <validatorsSettings>
+              <jackrabbit-nodetypes>
+                <options>
+                  <cnds>tccl:aem.cnd</cnds>
+                </options>
+              </jackrabbit-nodetypes>
+            </validatorsSettings>
+          </configuration>
+          <dependencies>
+            <dependency>
+              <groupId>biz.netcentric.aem</groupId>
+              <artifactId>aem-nodetypes</artifactId>
+              <version>6.5.7.0</version>
+            </dependency>
+          </dependencies>
+        </plugin>
+        <plugin>
+          <groupId>com.adobe.aem</groupId>
+          <artifactId>aemanalyser-maven-plugin</artifactId>
+          <version>${aemanalyser.version}</version>
+          <extensions>true</extensions>
+        </plugin>
+        <plugin>
+          <groupId>com.day.jcr.vault</groupId>
+          <artifactId>content-package-maven-plugin</artifactId>
+          <version>1.0.6</version>
+          <configuration>
+            <targetURL>http://${aem.host}:${aem.port}/crx/packmgr/service.jsp</targetURL>
+            <failOnError>true</failOnError>
+            <userId>${vault.user}</userId>
+            <password>${vault.password}</password>
+          </configuration>
         </plugin>
       </plugins>
     </pluginManagement>

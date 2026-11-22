@@ -75,20 +75,30 @@ public final class SnapshotBuilder {
             detailNames.add(name);
         }
 
-        // catalog
+        // catalog: one compact row per component, enough for the listing, filters, search, sort and facets
         List<Object> rows = new ArrayList<Object>();
         for (ComponentEntry c : comps) {
             Map<String, Object> r = new TreeMap<String, Object>();
             r.put("key", key(c));
             r.put("project", c.project);
+            r.put("name", c.name);
             r.put("resourceType", normalise(c.resourceType));
             r.put("title", Redactor.clean(c.title));
+            r.put("description", Redactor.clean(c.description));
             r.put("group", Redactor.clean(c.group));
             r.put("category", Redactor.clean(c.category));
-            r.put("classification", c.classification.json);
-            r.put("deprecated", c.deprecated);
+            r.put("categoryKey", c.categoryKey);
+            r.put("subCategory", Redactor.clean(c.subCategory));
+            r.put("superType", c.superType.isEmpty() ? "" : normalise(c.superType));
+            r.put("owner", Redactor.clean(c.owner));
+            r.put("status", Redactor.clean(c.status));
+            r.put("hasDialog", c.hasDialog);
+            r.put("documented", c.documented);
+            r.put("qualityScore", c.qualityScore);
+            r.put("qualityGrade", c.qualityGrade);
             r.put("usageCount", c.usageCount);
-            r.put("thumbnail", thumbnail(c.thumbnail));
+            r.put("createdAt", c.createdAt);
+            r.put("updatedAt", c.updatedAt);
             r.put("shard", shardOf.get(key(c)));
             rows.add(r);
         }
@@ -149,6 +159,7 @@ public final class SnapshotBuilder {
             ps.put("state", p.state.name().toLowerCase(java.util.Locale.ROOT));
             ps.put("components", p.components);
             ps.put("message", Redactor.clean(p.message));
+            ps.put("assetRoot", assetRoot(p.assetRoot));
             projects.add(ps);
         }
         m.put("projects", projects);
@@ -160,8 +171,9 @@ public final class SnapshotBuilder {
         return new SnapshotFiles(data, Json.bytes(m));
     }
 
+    /** The key of a component: the project and the folder name, the same name that addresses its DAM folder. */
     static String key(ComponentEntry c) {
-        return c.project + ":" + normalise(c.resourceType);
+        return c.project + ":" + c.name;
     }
 
     static String normalise(String resourceType) {
@@ -170,8 +182,21 @@ public final class SnapshotBuilder {
 
     private static Map<String, Object> detail(ComponentEntry c) {
         Map<String, Object> d = new TreeMap<String, Object>();
-        d.put("description", Redactor.clean(c.description));
-        d.put("superType", c.superType == null ? null : normalise(c.superType));
+        d.put("container", c.container);
+        d.put("dialogInherited", c.dialogInherited);
+        d.put("hasEditConfig", c.hasEditConfig);
+        d.put("hasDesignDialog", c.hasDesignDialog);
+        d.put("version", Redactor.clean(c.version));
+        List<Object> tags = new ArrayList<Object>();
+        for (String t : c.tags) {
+            tags.add(Redactor.clean(t));
+        }
+        d.put("tags", tags);
+        List<Object> missing = new ArrayList<Object>();
+        for (String m : c.qualityMissing) {
+            missing.add(m);
+        }
+        d.put("qualityMissing", missing);
         List<Object> fields = new ArrayList<Object>();
         for (DialogField f : c.dialog) {
             Map<String, Object> o = new TreeMap<String, Object>();
@@ -195,12 +220,9 @@ public final class SnapshotBuilder {
         return o;
     }
 
-    private static String thumbnail(String t) {
-        if (t == null) {
-            return null;
-        }
-        if (!t.startsWith("/content/dam/") || t.contains("..")) {
-            throw new IllegalArgumentException("A thumbnail must be an asset under /content/dam: " + t);
+    private static String assetRoot(String t) {
+        if (t == null || !t.startsWith("/content/dam/") || t.contains("..")) {
+            throw new IllegalArgumentException("The asset root must be a folder under /content/dam: " + t);
         }
         return t;
     }

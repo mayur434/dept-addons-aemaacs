@@ -12,6 +12,7 @@ final class MemNode implements RepoNode {
     private final String name;
     private final String type;
     private final Map<String, String> props = new HashMap<String, String>();
+    private final Map<String, List<String>> lists = new HashMap<String, List<String>>();
     private final List<MemNode> kids = new ArrayList<MemNode>();
     int childrenCalls;
 
@@ -37,6 +38,32 @@ final class MemNode implements RepoNode {
     MemNode prop(String k, String v) {
         props.put(k, v);
         return this;
+    }
+
+    MemNode list(String k, String... values) {
+        lists.put(k, java.util.Arrays.asList(values));
+        return this;
+    }
+
+    @Override
+    public boolean bool(String property) {
+        return "true".equals(props.get(property));
+    }
+
+    @Override
+    public long millis(String property) {
+        String v = props.get(property);
+        return v == null ? 0L : Long.parseLong(v);
+    }
+
+    @Override
+    public List<String> strings(String property) {
+        List<String> l = lists.get(property);
+        if (l != null) {
+            return l;
+        }
+        String single = props.get(property);
+        return single == null ? new ArrayList<String>() : java.util.Collections.singletonList(single);
     }
 
     MemNode add(MemNode child) {

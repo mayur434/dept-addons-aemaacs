@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="sling:Folder"
+    jcr:title="Policies">
+    <dept-addons jcr:primaryType="nt:unstructured">
+        <components jcr:primaryType="nt:unstructured">
+            <page jcr:primaryType="nt:unstructured">
+                <!--
+                  The page policy. "clientlibs" lists the categories of the project's own client libraries that give the
+                  library the project's look (brand guideline); add them here in the template editor's page policy. The
+                  add-on's own styles load first and are isolated, so a project library cannot break the console or the
+                  library layout.
+                -->
+                <policy_default
+                    jcr:description="Page policy of the component library template"
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Component Library page"
+                    sling:resourceType="wcm/core/components/policy/policy"
+                    clientlibs="[]"/>
+            </page>
+        </components>
+    </dept-addons>
+</jcr:root>

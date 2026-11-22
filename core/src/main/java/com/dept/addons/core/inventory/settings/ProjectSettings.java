@@ -4,8 +4,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * One project (an {@code /apps/<name>} folder) and the repository folders that belong to it. The component root is
- * always {@code /apps/<name>}; the content, asset and configuration roots default from the name and may be changed.
+ * One project (an {@code /apps/<name>} folder) and the repository folders that belong to it. Components are read from
+ * {@code /apps/<name>/components} (the extension's default {@code components.root}); the content, asset and configuration
+ * roots default from the name and may be changed.
  */
 public final class ProjectSettings {
 
@@ -28,6 +29,11 @@ public final class ProjectSettings {
     }
 
     public String componentRoot() {
-        return "/apps/" + name;
+        return "/apps/" + name + "/components";
+    }
+
+    /** Where this project's component images and READMEs live: {@code <first asset root>/catalog}, as in the extension. */
+    public String assetRoot() {
+        return damRoots.get(0) + "/catalog";
     }
 }
