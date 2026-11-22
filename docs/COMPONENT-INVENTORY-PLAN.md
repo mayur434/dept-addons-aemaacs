@@ -115,9 +115,19 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 4. Micro-site features, then theme and template policy.
 5. Classic 6.5.x and real Cloud Service runs, then distribution.
 
-## 11. Still open
+## 11. Decisions since confirmation, and what is still open
 
-- Where Cloud Manager and AMS fetch the artifacts (section 7).
-- Licence and ownership of logic ported from the Pidilite-copyrighted extension.
+**Decided 2026-11-22 (owner):**
+- **Licence:** none required. The add-on is for the DEPT organisation. The earlier extension was the benchmark and first
+  example; this is a new, hardened implementation, so no third-party copyright notice is carried in the new code.
+- **Environments:** the owner runs the local Author and Publish instances. The add-on must be production-grade and work
+  end to end locally with `mvn` (build, test, install to the local instance).
+- **Cloud Manager content validation** is checked as far as is possible locally (package build and install); a real
+  pipeline run is the owner's.
+
+**Still open:**
+- Artifact hosting for project builds (section 7). Not a runtime question: visitors reach the micro-site through
+  CDN, Dispatcher and Publish, while this is how a project's *build* obtains the add-on. Default taken: a static Maven
+  repository in the distribution repository; whether Cloud Manager and AMS builds may fetch from it is to be confirmed.
 - Which add-on owns component-level analysis (context.md D14), since Content Analysis is parked.
 - Classic 6.5.x and a real Cloud Service environment: not yet run.
