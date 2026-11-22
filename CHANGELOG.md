@@ -11,6 +11,11 @@ per repository and is published next to every release.
   `com.dept.addons`; the parked request model moved to `com.dept.addons.core.contentanalysis`.
 
 ### Added
+- Component Inventory, pure logic with tests (no AEM needed): `inventory.cron` (a Quartz cron evaluator that gives the
+  Setup console its "next three runs" and enforces a one-hour minimum interval; checked against Quartz itself on 25,000
+  generated expressions in UTC and 12,000 in three daylight-saving zones), `inventory.settings` (settings model, path
+  allow-list, validator) and `inventory.snapshot` (canonical JSON, redaction of internal paths, and the builder that
+  writes the manifest, hash-named catalog, detail shards and per-project usage files).
 - Build skeleton: parent and `core` modules, Java 8 bytecode, compiled against the oldest supported API of the platform.
 - `RunModes`: the Author-only guard shared by every add-on.
 - `ManifestCompatibilityTest`: fails the build if the bundle would need a DS runtime above 1.3, Java above 8 or a

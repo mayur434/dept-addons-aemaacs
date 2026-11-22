@@ -93,5 +93,12 @@ Import-Package: *
       <version>5.10.5</version>
       <scope>test</scope>
     </dependency>
+    <!-- Test scope only: CronExpressionQuartzTest compares our evaluator with Quartz, which Sling uses. Never shipped. -->
+    <dependency>
+      <groupId>org.quartz-scheduler</groupId>
+      <artifactId>quartz</artifactId>
+      <version>2.3.2</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>
