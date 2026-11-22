@@ -46,8 +46,9 @@ default paths `/content/<app>`, `/content/dam/<app>`, `/conf/<app>`, and an auto
 
 1. A job on **Author only** scans the selected projects and writes a versioned snapshot into the DAM.
 2. When the micro-site is enabled, the page and the snapshot are replicated to Publish.
-3. **Publish runs no add-on logic:** no job consumer, no servlet, no scan, no service user. An anonymous visitor loads the
-   page and the browser reads the static JSON. The site-level access control (basic auth on the micro-site domain) belongs
+3. **Publish does no heavy work.** No job consumer, no scan, no query, no index, no service user. It only renders the
+   library pages (HTL and a read-only Sling Model, as the anonymous visitor, by path) and the whole response is cacheable
+   (**TTL 25 hours**, decided by the owner). The site-level access control (basic auth on the micro-site domain) belongs
    to the project's infrastructure and is **parked**: not built, not blocked.
 4. The job runs on Author only, so cluster behaviour is the Author cluster's scheduling (**To verify** with two Author nodes).
 
@@ -88,7 +89,7 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 | Console | optimistic save version, dedicated group with the caller's own rights, export / import, dry run, change audit | OSGi seed for defaults | |
 | Generation | explicit empty state, single-flight run, stop, restart-safe, per-project failure isolation, whole-snapshot replace, dialog defaults not exported | incremental scan | |
 | Publish | enable / disable (disable also removes the Publish copy), queue check, per-agent status, hash-named data files plus a small manifest for cache safety | | closed-user-group mode |
-| Micro-site | search, category filters, detail, deep links, "where used", generated-at banner, empty / error / stale states, accessible, responsive, light and dark, noindex, no external CDN, no inline script | translated UI text, duplicates view | |
+| Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score and facets, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, deprecation banner, relationships and inheritance chain, duplicates ("structurally identical to"), HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | |
 | Authoring | page created once by the console, repair if moved or deleted, excluded from language copies, live-copy rollout, navigation and sitemap | more than one library page | |
 | Theme | tokens, isolated CSS, validated client category | brand theme package | |
 | Lifecycle | `schemaVersion`, tolerant front end, explicit template update, uninstall checklist, CI against the newest SDK and 6.5 LTS | | |
@@ -124,32 +125,36 @@ access beyond Maven, code that passes a Sonar quality gate, and a single `all` p
 
 ## 10b. Performance, load and indexes
 
-**Rule: Publish does no work.** The add-on registers no job, servlet or query on Publish and needs no index there. A
-visitor gets the page and static, hash-named JSON files (cacheable for ever; only the small manifest needs a short
-lifetime). Images are DAM renditions fetched by path.
+**Rule: Publish does no heavy work.** No job, scan, query or index runs on Publish. It renders the library pages
+server-side (SSR) from content that is already there, by path, as the anonymous visitor; the complete page is cacheable with
+a **25 hour TTL** (owner's decision: README and image changes are rare, so a long delay is accepted). Author and Publish run
+the **same code** (owner: consistent across tiers).
 
-**README: what the extension did, and what is pending.** In the extension the README was `README.md` inside the component
-folder under `/apps` (deployed with the code), read by the Author servlet through a service user (`?readme=<name>`, 256 KB
-cap) and turned into HTML **in the browser** by an escape-first Markdown renderer. Only the images were in the DAM
-(`<assetRoot>/<component>/`, default `/content/dam/<app>/catalog/`), which is why an image change needed no deployment and a
-README change did. The owner wants READMEs authored in the DAM as well; that is a **change from the extension**, so its
-location, freshness and rendering are open questions (section 11) and nothing is built for it yet.
+**README and images (owner's decision, a change from the extension).** In the extension the README was `README.md` inside the
+component folder under `/apps` (deployed with the code), read by the Author servlet through a service user (`?readme=<name>`,
+256 KB cap) and turned into HTML **in the browser** by an escape-first Markdown renderer; only the images were in the DAM.
+Now both live in the DAM, in `<assetRoot>/<component>/`, with `README.md` next to the images (assetRoot defaults to
+`<project DAM root>/catalog`, as `/content/dam/<app>/catalog/` was in the extension). Authors publish them with the normal DAM
+publish; there is no deployment, no refresh run and nothing in the snapshot. When a detail page is rendered, the server
 
-**Interpretation of "SSR and CSR" (to confirm):** SSR is the page shell and the first screen (title, description, the
-catalog index) written into the HTML by HTL, so the first paint needs no extra request and works without JavaScript;
-CSR is search, filters, detail views and lazy loading of the larger shards. This also fits the Dispatcher constraint in
-section 6 (option b: the index inlined, details loaded lazily).
+1. reads `README.md` by path (up to 256 KB, UTF-8) and writes its raw text into the page as inert, escaped text;
+2. lists the images in the folder by path (only published assets exist on Publish);
+3. hides the README section, the carousel or a thumbnail when its asset is not there. Each is independent.
+
+The browser turns the README text into HTML (CSR) with the extension's escape-first renderer, so no Markdown library runs on
+the server and no extra request is needed. The extension's hostile-input tests for that renderer are ported and kept.
+Author shows what exists on Author, with a small "not published" badge on Author only.
 
 **Where lookups happen, and how each one is done**
 
 | Lookup | Tier | Method | Index |
 | --- | --- | --- | --- |
 | Components of a project | Author | bounded walk of `/apps/<app>` | none (a few hundred nodes) |
-| README of a component | Author | **pending** (section 11): the extension probed a path under `/apps` | to decide |
-| Thumbnails, carousel images | Author | as in the extension: the folder `<assetRoot>/<component>` by path, then its children | none in the extension |
+| README of a component | Author and Publish | direct path `<assetRoot>/<component>/README.md`, at render time | none (path lookup) |
+| Thumbnails, carousel images | Author and Publish | the folder `<assetRoot>/<component>` by path, then its children (as the extension did) | none in the extension |
 | Templates, policies | Author | direct path | none |
 | "Where used" | Author | the index when it is ready, otherwise the throttled walk | `dept.componentUsage-custom-1` (below) |
-| Everything a visitor loads | Publish | static files by path | none |
+| Library pages, snapshot files, README, images | Publish | by path, cacheable, read-only | none |
 
 **The one index the extension had.** A Lucene property index on `sling:resourceType` (equality, scoped to `/content`, `type=lucene`,
 `async`, `compatVersion=2`, **not analysed**: its first version `-custom-1` was analysed, which does not serve equality
@@ -170,15 +175,17 @@ minimum refresh interval one hour.
 **Tests that guard it:** the walk on a 20,000-deep tree (no stack overflow), checkpoint-per-node accounting, cancel and
 limits, cap behaviour, and (next) fixtures of 10k and 100k pages, with the measured numbers written to this file.
 
-## 10c. Open questions raised by comparing this plan with the extension
+## 10c. Questions raised by comparing this plan with the extension
 
-Asked of the owner on 2026-11-22; none of these is built until answered.
-1. README location and name in the DAM (proposal: `<assetRoot>/<component>/README.md`, next to the images).
-2. How an author's DAM edit reaches Publish, and whether a README goes live only once its DAM asset is published.
-3. README rendering: the extension's browser-side escape-first renderer, or a server-side one.
-4. Feature parity: the extension's micro-site features (context.md Part 4 section 4.6) are the baseline; any drop must be
-   explicit. This plan had wrongly placed the duplicates view and the quality score under "hook".
-5. Whether Author also reads the snapshot (one code path) or stays live as the extension's servlet was.
+Answered by the owner on 2026-11-22 unless marked open.
+1. README location: `<assetRoot>/<component>/README.md`, next to the images. **Decided.**
+2. Freshness: authors publish README and images in the DAM; sections are hidden when not available on Publish; pages are
+   server-rendered and cacheable (TTL 25 hours). README goes live independently of any approval. **Decided.**
+3. README rendering: in the browser (CSR); the server only inlines the raw text. **Decided.**
+4. Feature parity: every feature of the extension's micro-site is v1, end to end. **Decided.**
+5. Author and Publish consistent: one code path. **Decided.**
+6. Duplicates definition (context.md D4) and Sling Model detection (D8): **open**, explained to the owner with a
+   recommendation; the owner wants both built.
 
 ## 11. Decisions since confirmation, and what is still open
 
