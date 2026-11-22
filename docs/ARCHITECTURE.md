@@ -7,6 +7,9 @@ local SDK** ([PHASE0-AEMAACS.md](PHASE0-AEMAACS.md)) **and for AEM 6.5 LTS on a 
 ([PHASE0-AEMLTS.md](PHASE0-AEMLTS.md)). It has **not** run on classic AEM 6.5.x or on a real Cloud Service or AMS
 environment. Statements are marked **Verified** (checked, with the evidence) or **To verify**.
 
+The owner-confirmed plan for Component Inventory is [COMPONENT-INVENTORY-PLAN.md](COMPONENT-INVENTORY-PLAN.md); where it
+disagrees with this file, the plan wins.
+
 Scope now: the **Component Inventory** add-on (the component library micro-site). **Content Analysis** (Pages,
 Templates, Experience Fragments) is parked, and the text that describes it is marked as parked.
 
@@ -20,7 +23,7 @@ Templates, Experience Fragments) is parked, and the text that describes it is ma
 | Names | Organisation `dept`; Maven groupId and Java package `com.dept.addons`, one package per add-on under `com.dept.addons.core` (`platform` is shared). |
 | Repositories | **Three**: two private development repositories, one per platform (`dept-addons-aemaacs` for AEM as a Cloud Service, flavour `aemaacs`; `dept-addons-aemams` for AEM 6.5 and 6.5 LTS, flavour `aemams`), and one public distribution repository (name to be decided). A project that customises the product works on a **branch named after the project** (org standard). GitHub Actions in the private repositories publish the built package and bundle, with the change log, to the public one (section 3). |
 | Platforms | AEM as a Cloud Service (`aemaacs` repository) and AEM Managed Services (`aemams` repository), where `aemams` covers **AEM 6.5.x and AEM 6.5 LTS**. |
-| Consoles | *Component Inventory Setup*, an Author console under Tools (active). A Content Analysis console is parked. |
+| Consoles | *Component Library Setup*, a tile in the **DEPT Addons** section of Tools (Author only, active). A Content Analysis console is parked. |
 | Data source | The live Author repository through the session. No content-package or offline analysis. |
 | Micro-site delivery | The micro-site reads a **pre-generated JSON snapshot**, so Publish does no scanning and carries no load. |
 | Report format (Content Analysis, parked) | Excel (`.xlsx`) with open-source Apache POI; fallback **CSV plus a Markdown summary**. |
@@ -210,8 +213,8 @@ at 99,118 rows; even an equality query on one resource type (about 63,000 matche
 
 ### 5.3 Component Inventory: Setup console and the Publish snapshot
 Console under Tools. The admin sets:
-component roots (`/apps/...`, auto-discovered and selectable), optional `/conf` roots (templates, policies, Content
-Fragment models), optional `/content` roots (pages for usage), exclusions, group taxonomy, branding, site domains,
+component roots (`/apps/...`, auto-discovered and selectable), `/conf` roots (templates, policies, Content
+Fragment models) and `/content` roots (pages for usage), **required** per selected project (plan section 9), exclusions, group taxonomy, branding, site domains,
 feature toggles, what "where used" shows (counts only, **published pages only** (decided, the default), or all pages) and an
 optional schedule. Settings live in mutable content under `/conf/dept-addons/component-inventory` (shipped with merge-mode so a
 deployment does not overwrite admin edits; **To verify**).
@@ -230,8 +233,9 @@ agent's queue and warns when it is not empty.
 
 On Publish the micro-site reads only those static files: no servlet, no query, no repository scan. **Verified on the
 Cloud SDK:** a JSON asset written on Author and activated is served by Publish to an anonymous request, with missing
-parent folders created automatically. The Dispatcher
-allows and caches the snapshot path (a snippet ships with the project); re-activation flushes the cache. The same page
+parent folders created automatically. **Decided
+(plan section 6): no new Dispatcher rule is assumed**; the delivery option that passes the default filters is chosen in the
+walking skeleton. Re-activation flushes the cache. The same page
 works on Author. The extension already worked this way (a generator service wrote the catalog JSON into the DAM), so
 this keeps the proven shape and removes the Oak index and per-request overlay.
 **To verify:** the Dispatcher serving the snapshot path, and a real Cloud Service environment (the SDK needed its
