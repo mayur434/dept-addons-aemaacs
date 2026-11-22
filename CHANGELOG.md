@@ -6,6 +6,8 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Custom code replaced by libraries: JSON through Gson (was a hand-written writer and parser), cron handling through Quartz's own
+  `CronExpression` unpacked into the bundle (was a hand-written evaluator). See `docs/COMPONENT-INVENTORY-PLAN.md` 10d.
 - The bundle is compiled against the oldest supported API (Cloud Service 2025.4, AEM 6.5.0) with explicit `Import-Package`
   ranges for platform packages; the console servlet uses plain `sling.servlet.*` properties because
   `@SlingServletResourceTypes` is not in the AEM 6.5 or 6.6 API jars.
@@ -14,6 +16,12 @@ per repository and is published next to every release.
   `com.dept.addons`; the parked request model moved to `com.dept.addons.core.contentanalysis`.
 
 ### Added
+- The refresh job (`RefreshJob`, Author only, queue `dept-addons`, stoppable): scans the selected projects, walks the pages once
+  for "where used", writes the snapshot to `/content/dam/dept-addons/component-library` (data files first, manifest last, the
+  previous generation kept), creates the library page once, and publishes or unpublishes through the replication API. A stopped,
+  timed-out or failed run keeps the previous snapshot. Run records (last 20) are kept under `/var/dept-addons`.
+- Console: Run now, Stop, live status and the last runs with per-project results; saving reschedules the refresh (Sling scheduled
+  job) and starts publishing or unpublishing when that switch changes; the caller needs the replicate privilege to change it.
 - AEM project structure restored from the verified Phase 0 probe and renamed: `ui.apps.structure`, `ui.apps`, `ui.config`,
   `ui.content` (new) and `all`; `docs/BUILD-AND-INSTALL.md`. `mvn clean verify` builds everything, validates the packages and
   runs Cloud Manager's analyser (Cloud Service repository only).

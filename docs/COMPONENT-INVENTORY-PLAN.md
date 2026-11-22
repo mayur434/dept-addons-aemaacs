@@ -52,7 +52,8 @@ default paths `/content/<app>`, `/content/dam/<app>`, `/conf/<app>`, and an auto
    to the project's infrastructure and is **parked**: not built, not blocked.
 4. The job runs on Author only, so cluster behaviour is the Author cluster's scheduling (**To verify** with two Author nodes).
 
-Rules: a failed or empty run never replaces the last good snapshot; one failing project does not stop the others; the
+Rules: a stopped, timed-out or failed run never replaces the last good snapshot; if any project fails, the snapshot is kept as it was
+(the other projects are still scanned and reported, so one broken project is visible but never removes components from Publish); the
 library page's own components are excluded from "where used"; nothing in the Publish JSON reveals unpublished paths, user
 ids, `/apps` paths or cron expressions.
 
@@ -168,8 +169,9 @@ Cloud Manager index checks (run locally through the `aemanalyser` plugin); the r
 **Load rules for the Author run** (all implemented as `RunBudget` and tested): one run at a time; read-only walk,
 iterative and lazy, no query over more than a bounded number of nodes; a pause every 2000 nodes (default 5 ms); a time limit
 and a node limit; cancel at the next node; memory bounded by components x page cap, not by the number of pages; roots
-that overlap are walked once. **Writes:** only files whose hash-named file is new are written and replicated, then the
-manifest; the last three generations are kept and older ones deleted. **Defaults:** run limit 60 minutes (setting),
+that overlap are walked once. **Writes:** only files whose hash-named file is new are written, then the previous manifest is kept
+as `manifest.previous.json` and the new manifest is written last; the current and the previous generation are kept and older
+ones are taken off Publish and deleted (so an old browser or CDN copy of the manifest still finds its files). **Defaults:** run limit 60 minutes (setting),
 minimum refresh interval one hour.
 
 **Tests that guard it:** the walk on a 20,000-deep tree (no stack overflow), checkpoint-per-node accounting, cancel and
@@ -186,6 +188,17 @@ Answered by the owner on 2026-11-22 unless marked open.
 5. Author and Publish consistent: one code path. **Decided.**
 6. Duplicates (context.md D4) and Sling Model detection (D8): **removed from the micro-site and parked** (owner, to keep this
    stage simple). Nothing is built for either, and the snapshot has no field for them. "Not published" badge on Author: **yes**.
+
+## 10d. Libraries used instead of custom code (owner, 2026-11-22: reuse, do not rebuild)
+
+| Need | Library | How |
+| --- | --- | --- |
+| JSON in and out | Gson, provided by AEM on both platforms | imported, not embedded; the settings and run records are plain objects bound by Gson |
+| Cron expression and next runs | Quartz `CronExpression` 2.3.2 (Apache-2.0), the class Sling scheduled jobs use | neither platform exports Quartz, so the two small classes (24 KB, `java.util` only) are unpacked into the bundle at build time; the preview is therefore exactly what the scheduler does |
+| Background jobs, scheduling | Sling Jobs (`JobExecutor`, `JobManager` scheduled jobs) | platform |
+| DAM files, pages, replication | `AssetManager`, `PageManager`, `Replicator`, `ReplicationStatus` | platform |
+
+What is still ours is only what no library does: reading the extension's component rules, the usage walk, the snapshot layout.
 
 ## 11. Decisions since confirmation, and what is still open
 

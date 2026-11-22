@@ -1,6 +1,7 @@
 package com.dept.addons.core.inventory.scan;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /**
@@ -47,6 +48,7 @@ public final class RunBudget {
     private final LongSupplier nanoClock;
     private final Sleeper sleeper;
     private final AtomicBoolean cancelled = new AtomicBoolean();
+    private volatile BooleanSupplier stopSignal;
     private long visited;
     private long yields;
 
@@ -72,6 +74,15 @@ public final class RunBudget {
                 Thread.sleep(millis);
             }
         });
+    }
+
+    /**
+     * Also stops the run when the supplier says so (for a Sling job: {@code ctx::isStopped}). It is asked every
+     * {@value #CLOCK_CHECK_EVERY} nodes, not on every node.
+     */
+    public RunBudget stopWhen(BooleanSupplier signal) {
+        this.stopSignal = signal;
+        return this;
     }
 
     /** Safe to call from another thread. */
@@ -100,8 +111,14 @@ public final class RunBudget {
         if (visited > maxNodes) {
             throw new Aborted(Reason.NODE_LIMIT, "The run reached its limit of " + maxNodes + " nodes");
         }
-        if (visited % CLOCK_CHECK_EVERY == 0 && nanoClock.getAsLong() - deadlineNanos > 0) {
-            throw new Aborted(Reason.TIME_LIMIT, "The run reached its time limit");
+        if (visited % CLOCK_CHECK_EVERY == 0) {
+            BooleanSupplier signal = stopSignal;
+            if (signal != null && signal.getAsBoolean()) {
+                throw new Aborted(Reason.CANCELLED, "The run was stopped");
+            }
+            if (nanoClock.getAsLong() - deadlineNanos > 0) {
+                throw new Aborted(Reason.TIME_LIMIT, "The run reached its time limit");
+            }
         }
         if (yieldEvery > 0 && visited % yieldEvery == 0) {
             yields++;

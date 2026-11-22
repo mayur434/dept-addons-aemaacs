@@ -4,11 +4,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** An in-memory repository for tests: every node of the given trees, found by path. */
-final class MemRepo implements Repo {
+public final class MemRepo implements Repo {
 
     private final Map<String, RepoNode> byPath = new HashMap<String, RepoNode>();
 
-    MemRepo with(MemNode root) {
+    public MemRepo with(MemNode root) {
         index(root);
         return this;
     }

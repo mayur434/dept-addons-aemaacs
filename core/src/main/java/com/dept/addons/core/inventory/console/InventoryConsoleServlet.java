@@ -1,6 +1,10 @@
 package com.dept.addons.core.inventory.console;
 
 import com.dept.addons.core.inventory.cron.ScheduleCheck;
+import com.dept.addons.core.inventory.refresh.RefreshJob;
+import com.dept.addons.core.inventory.refresh.RunHistory;
+import com.dept.addons.core.inventory.refresh.RunRecord;
+import com.dept.addons.core.inventory.refresh.ScheduleService;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.settings.SettingsJson;
@@ -18,7 +22,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.jcr.RepositoryException;
 import javax.jcr.Session;
+import javax.jcr.security.AccessControlManager;
+import javax.jcr.security.Privilege;
 import javax.servlet.Servlet;
 import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.SlingHttpServletResponse;
@@ -27,6 +34,8 @@ import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.resource.ResourceResolverFactory;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
+import org.apache.sling.event.jobs.Job;
+import org.apache.sling.event.jobs.JobManager;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
@@ -41,7 +50,10 @@ import org.slf4j.LoggerFactory;
  *   <li>{@code GET .settings.json}: the saved settings, their validation result and what the form needs to know;</li>
  *   <li>{@code GET .projects.json}: the projects found under /apps, with the default roots and whether each root exists;</li>
  *   <li>{@code GET .schedule.json?cron=..}: whether an expression is acceptable and its next three runs;</li>
- *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, then saves.</li>
+ *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
+ *       refresh and, when the publish switch changed, queues the (un)publish;</li>
+ *   <li>{@code POST .run.json}: queues a refresh now (one at a time); {@code POST .stop.json?jobId=..} stops one;</li>
+ *   <li>{@code GET .status.json}: the running job, the last runs and whether a schedule is active.</li>
  * </ul>
  *
  * Settings are written as the caller, so repository permissions decide who may save. Discovery and the "root exists"
@@ -56,6 +68,9 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=projects",
         "sling.servlet.selectors=schedule",
         "sling.servlet.selectors=save",
+        "sling.servlet.selectors=run",
+        "sling.servlet.selectors=stop",
+        "sling.servlet.selectors=status",
         "sling.servlet.extensions=json"
 })
 public class InventoryConsoleServlet extends SlingAllMethodsServlet {
@@ -67,6 +82,9 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     @Reference
     private transient ResourceResolverFactory resolverFactory;
 
+    @Reference
+    private transient JobManager jobManager;
+
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String selector = request.getRequestPathInfo().getSelectorString();
@@ -77,6 +95,8 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
                 projects(request, response);
             } else if ("schedule".equals(selector)) {
                 schedule(request, response);
+            } else if ("status".equals(selector)) {
+                status(response);
             } else {
                 write(response, 404, error("Unknown request"));
             }
@@ -88,7 +108,16 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
 
     @Override
     protected void doPost(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
-        if (!"save".equals(request.getRequestPathInfo().getSelectorString())) {
+        String selector = request.getRequestPathInfo().getSelectorString();
+        if ("run".equals(selector)) {
+            run(request, response);
+            return;
+        }
+        if ("stop".equals(selector)) {
+            stop(request, response);
+            return;
+        }
+        if (!"save".equals(selector)) {
             write(response, 404, error("Unknown request"));
             return;
         }
@@ -117,14 +146,27 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             write(response, 422, body);
             return;
         }
+        InventorySettings before = SettingsStore.load(caller);
+        boolean publishChanged = before.publishEnabled != parsed.publishEnabled;
+        if (publishChanged && !canReplicate(caller, parsed.pageParentPath)) {
+            write(response, 403, error("You do not have permission to publish or unpublish the library."));
+            return;
+        }
         try {
             long version = SettingsStore.save(caller, parsed, parsed.version);
             LOG.info("Component library settings saved by {} (version {}, {} project(s), schedule {}, publish {})",
                     caller.getUserID(), version, parsed.projects.size(), parsed.schedule.enabled ? "on" : "off",
                     parsed.publishEnabled ? "on" : "off");
+            List<String> scheduleErrors = ScheduleService.apply(jobManager, parsed);
+            if (publishChanged) {
+                queue(caller, RefreshJob.APPLY_PUBLISH);
+            }
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("saved", Boolean.TRUE);
             body.put("version", Long.valueOf(version));
+            body.put("scheduled", Boolean.valueOf(parsed.schedule.enabled && scheduleErrors.isEmpty()));
+            body.put("scheduleErrors", new ArrayList<Object>(scheduleErrors));
+            body.put("publishQueued", Boolean.valueOf(publishChanged));
             write(response, 200, body);
         } catch (SettingsStore.Conflict e) {
             write(response, 409, error(e.getMessage()));
@@ -201,6 +243,95 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         return out;
     }
 
+    private void run(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        if (!canWrite(caller)) {
+            write(response, 403, error("You do not have permission to run the refresh."));
+            return;
+        }
+        InventorySettings saved = SettingsStore.load(caller);
+        List<ValidationIssue> issues = SettingsValidator.validate(saved, ZoneId.systemDefault(), Instant.now());
+        if (!issues.isEmpty()) {
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("started", Boolean.FALSE);
+            body.put("error", "Save valid settings first.");
+            body.put("issues", issuesJson(issues));
+            write(response, 422, body);
+            return;
+        }
+        if (saved.publishEnabled && !canReplicate(caller, saved.pageParentPath)) {
+            write(response, 403, error("Publishing is on, and you do not have permission to publish."));
+            return;
+        }
+        if (isBusy()) {
+            write(response, 409, error("A refresh is already running or waiting."));
+            return;
+        }
+        Job job = queue(caller, null);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("started", Boolean.TRUE);
+        body.put("jobId", job.getId());
+        write(response, 200, body);
+    }
+
+    private void stop(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        if (!canWrite(request.getResourceResolver())) {
+            write(response, 403, error("You do not have permission to stop the refresh."));
+            return;
+        }
+        String id = request.getParameter("jobId");
+        Job job = id == null ? null : jobManager.getJobById(id);
+        if (job == null || !RefreshJob.TOPIC.equals(job.getTopic())) {
+            write(response, 404, error("That refresh is not running."));
+            return;
+        }
+        jobManager.stopJobById(id);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("stopRequested", Boolean.TRUE);
+        write(response, 200, body);
+    }
+
+    private void status(SlingHttpServletResponse response) throws IOException, LoginException {
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        Job active = first(JobManager.QueryType.ACTIVE);
+        if (active == null) {
+            active = first(JobManager.QueryType.QUEUED);
+        }
+        if (active != null) {
+            Map<String, Object> a = new LinkedHashMap<String, Object>();
+            a.put("jobId", active.getId());
+            a.put("state", String.valueOf(active.getJobState()));
+            a.put("trigger", String.valueOf(active.getProperty("trigger")));
+            body.put("active", a);
+        }
+        body.put("scheduled", Boolean.valueOf(ScheduleService.isScheduled(jobManager)));
+        Map<String, Object> auth = Collections.<String, Object>singletonMap(ResourceResolverFactory.SUBSERVICE, SUBSERVICE);
+        try (ResourceResolver service = resolverFactory.getServiceResourceResolver(auth)) {
+            List<RunRecord> runs = RunHistory.latest(service, 5);
+            body.put("runs", runs);
+        }
+        write(response, 200, body);
+    }
+
+    private Job first(JobManager.QueryType type) {
+        java.util.Collection<Job> jobs = jobManager.findJobs(type, RefreshJob.TOPIC, 1);
+        return jobs.isEmpty() ? null : jobs.iterator().next();
+    }
+
+    private boolean isBusy() {
+        return first(JobManager.QueryType.ACTIVE) != null || first(JobManager.QueryType.QUEUED) != null;
+    }
+
+    private Job queue(ResourceResolver caller, String action) {
+        Map<String, Object> props = new java.util.HashMap<String, Object>();
+        props.put("trigger", "manual");
+        props.put("requestedBy", caller.getUserID());
+        if (action != null) {
+            props.put(RefreshJob.ACTION, action);
+        }
+        return jobManager.addJob(RefreshJob.TOPIC, props);
+    }
+
     private void schedule(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String cron = request.getParameter("cron");
         ZoneId zone = ZoneId.systemDefault();
@@ -230,6 +361,25 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             return session.hasPermission("/conf/dept-addons/component-inventory", Session.ACTION_ADD_NODE + "," + Session.ACTION_SET_PROPERTY);
         } catch (javax.jcr.RepositoryException e) {
             LOG.warn("The permission check failed", e);
+            return false;
+        }
+    }
+
+    /**
+     * True when the caller holds the replicate privilege on the library's parent folder. The refresh publishes as a service
+     * user, so the person who switches publishing on or off, or starts a run that publishes, must have that right themselves.
+     */
+    static boolean canReplicate(ResourceResolver caller, String path) {
+        Session session = caller.adaptTo(Session.class);
+        if (session == null) {
+            return false;
+        }
+        try {
+            AccessControlManager acm = session.getAccessControlManager();
+            Privilege replicate = acm.privilegeFromName("crx:replicate");
+            return acm.hasPrivileges(path, new Privilege[] {replicate});
+        } catch (RepositoryException e) {
+            LOG.warn("The replicate permission check failed for {}", path, e);
             return false;
         }
     }

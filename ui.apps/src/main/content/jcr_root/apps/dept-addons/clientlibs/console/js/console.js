@@ -6,7 +6,7 @@
 (function (window, document) {
     "use strict";
 
-    var root, api, state = { settings: null, projects: [], server: { zone: "UTC", minRefreshMinutes: 60 }, canWrite: false };
+    var root, api, state = { settings: null, projects: [], server: { zone: "UTC", minRefreshMinutes: 60 }, canWrite: false, active: null };
     var fields = {};
 
     function el(tag, attrs, children) {
@@ -115,6 +115,14 @@
         root.appendChild(section("Publishing", null, [
             checkbox("publishEnabled", "Publish the library page and its data"),
             el("p", { "class": "dept-warning", text: "When enabled, the library page and the component data are published to the Publish tier. Anyone who can reach that site can read them. Leave this off until the audience is agreed." })
+        ]));
+        fields.run = el("button", { id: "dept-run", type: "button", "class": "coral3-Button", text: "Run now" });
+        fields.stop = el("button", { id: "dept-stop", type: "button", "class": "coral3-Button", text: "Stop", hidden: "hidden" });
+        fields.runStatus = el("div", { id: "dept-run-status", role: "status", "class": "dept-status" });
+        fields.runs = el("ul", { id: "dept-runs", "class": "dept-runs" });
+        root.appendChild(section("Refresh", "A refresh scans the selected projects, writes the data and, when publishing is on, publishes it. It uses the saved settings, so save first. Only one refresh runs at a time.", [
+            el("div", { "class": "dept-actions" }, [fields.run, fields.stop, fields.runStatus]),
+            fields.runs
         ]));
         root.appendChild(el("div", { "class": "dept-actions" }, [fields.save, fields.status]));
         root.appendChild(fields.issues);
@@ -271,7 +279,15 @@
             if (r.status === 200 && b.saved) {
                 state.settings.version = b.version;
                 showIssues([]);
-                setStatus("Saved (version " + b.version + ").", false);
+                var notes = ["Saved (version " + b.version + ")."];
+                if (fields.scheduleEnabled.checked) {
+                    notes.push(b.scheduled ? "The refresh is scheduled." : "The schedule was not set: " + (b.scheduleErrors || []).join("; "));
+                } else {
+                    notes.push("No automatic refresh.");
+                }
+                if (b.publishQueued) { notes.push(fields.publishEnabled.checked ? "Publishing started." : "Unpublishing started."); }
+                setStatus(notes.join(" "), !!(fields.scheduleEnabled.checked && !b.scheduled));
+                refreshStatus();
             } else if (r.status === 422) {
                 showIssues(b.issues);
                 setStatus("Not saved: please fix the highlighted fields.", true);
@@ -279,6 +295,69 @@
                 setStatus(b.error || "Not saved.", true);
             }
         }).catch(function () { setStatus("Not saved: the server could not be reached.", true); });
+    }
+
+    // ---------------------------------------------------------------------- refresh
+
+    var statusTimer = null;
+
+    function stateText(r) {
+        var map = { SUCCEEDED: "Done", KEPT_PREVIOUS: "Nothing changed", FAILED: "Failed", CANCELLED: "Stopped", ACTIVE: "Running" };
+        return map[r.state] || r.state;
+    }
+
+    function renderRuns(runs) {
+        fields.runs.textContent = "";
+        (runs || []).forEach(function (r) {
+            var head = el("div", {}, [
+                el("strong", { text: stateText(r) }),
+                el("span", { text: " \u2013 " + new Date(r.startedAt).toLocaleString() + (r.trigger ? " (" + r.trigger + (r.requestedBy ? ", " + r.requestedBy : "") + ")" : "") })
+            ]);
+            var li = el("li", { "class": "dept-run dept-run--" + String(r.state).toLowerCase() }, [head, el("div", { "class": "dept-help", text: r.message || "" })]);
+            if (r.state === "SUCCEEDED") {
+                li.appendChild(el("div", { "class": "dept-help", text: r.components + " components, " + r.pagesCounted + " pages counted" + (r.published ? ", published" : "") }));
+            }
+            (r.projects || []).forEach(function (p) {
+                if (p.state !== "OK") {
+                    li.appendChild(el("div", { "class": p.state === "FAILED" ? "dept-missing" : "dept-help", text: p.name + ": " + p.state.toLowerCase() + (p.message ? " \u2013 " + p.message : "") }));
+                }
+            });
+            (r.warnings || []).forEach(function (w) { li.appendChild(el("div", { "class": "dept-help", text: w })); });
+            fields.runs.appendChild(li);
+        });
+    }
+
+    function refreshStatus() {
+        window.clearTimeout(statusTimer);
+        get(api + ".status.json").then(function (r) {
+            var b = r.body;
+            state.active = b.active || null;
+            fields.stop.hidden = !state.active;
+            fields.run.disabled = !!state.active || !state.canWrite;
+            if (state.active) {
+                fields.runStatus.textContent = state.active.state === "ACTIVE" ? "Refreshing\u2026" : "Waiting for its turn\u2026";
+                statusTimer = window.setTimeout(refreshStatus, 3000);
+            } else {
+                fields.runStatus.textContent = b.scheduled ? "An automatic refresh is scheduled." : "";
+            }
+            renderRuns(b.runs);
+        }).catch(function () { fields.runStatus.textContent = "The status could not be loaded."; });
+    }
+
+    function runNow() {
+        fields.runStatus.textContent = "Starting\u2026";
+        post(api + ".run.json", {}).then(function (r) {
+            if (r.status === 200) {
+                refreshStatus();
+            } else {
+                fields.runStatus.textContent = (r.body && (r.body.error || "Not started.")) || "Not started.";
+            }
+        }).catch(function () { fields.runStatus.textContent = "Not started: the server could not be reached."; });
+    }
+
+    function stopRun() {
+        if (!state.active) { return; }
+        post(api + ".stop.json", { jobId: state.active.jobId }).then(function () { refreshStatus(); });
     }
 
     // ------------------------------------------------------------------------ start
@@ -302,12 +381,15 @@
                 document.getElementById("dept-readonly").hidden = false;
                 fields.save.disabled = true;
             }
+            refreshStatus();
             if (s.settings.version === 0) {
                 setStatus("Nothing has been saved yet. Select at least one project and save.", false);
             }
         }).catch(function () { setStatus("The console could not load its data.", true); });
         fields.scheduleCron.addEventListener("input", previewSchedule);
         fields.save.addEventListener("click", save);
+        fields.run.addEventListener("click", runNow);
+        fields.stop.addEventListener("click", stopRun);
     }
 
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }

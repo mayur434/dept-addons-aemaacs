@@ -18,6 +18,12 @@
   <build>
     <!-- The flavour is part of the file name so the two bundles can never be mixed up. -->
     <finalName>dept-addons.core-${flavour}-${project.version}</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

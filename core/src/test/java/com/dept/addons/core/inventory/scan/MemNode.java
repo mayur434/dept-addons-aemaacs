@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /** An in-memory repository node for tests. */
-final class MemNode implements RepoNode {
+public final class MemNode implements RepoNode {
 
     private final String path;
     private final String name;
@@ -16,13 +16,13 @@ final class MemNode implements RepoNode {
     private final List<MemNode> kids = new ArrayList<MemNode>();
     int childrenCalls;
 
-    MemNode(String path, String type) {
+    public MemNode(String path, String type) {
         this.path = path;
         this.name = path.substring(path.lastIndexOf('/') + 1);
         this.type = type;
     }
 
-    static MemNode page(String path, String title, String replicationAction) {
+    public static MemNode page(String path, String title, String replicationAction) {
         MemNode p = new MemNode(path, "cq:Page");
         MemNode c = new MemNode(path + "/jcr:content", "cq:PageContent");
         if (title != null) {
@@ -35,12 +35,12 @@ final class MemNode implements RepoNode {
         return p;
     }
 
-    MemNode prop(String k, String v) {
+    public MemNode prop(String k, String v) {
         props.put(k, v);
         return this;
     }
 
-    MemNode list(String k, String... values) {
+    public MemNode list(String k, String... values) {
         lists.put(k, java.util.Arrays.asList(values));
         return this;
     }
@@ -66,13 +66,13 @@ final class MemNode implements RepoNode {
         return single == null ? new ArrayList<String>() : java.util.Collections.singletonList(single);
     }
 
-    MemNode add(MemNode child) {
+    public MemNode add(MemNode child) {
         kids.add(child);
         return this;
     }
 
     /** Adds a component node below this page's jcr:content (or below the given path of nodes). */
-    MemNode component(String name, String resourceType) {
+    public MemNode component(String name, String resourceType) {
         MemNode c = (MemNode) child("jcr:content");
         c.add(new MemNode(c.path + "/" + name, "nt:unstructured").prop("sling:resourceType", resourceType));
         return this;
