@@ -126,8 +126,14 @@ access beyond Maven, code that passes a Sonar quality gate, and a single `all` p
 
 **Rule: Publish does no work.** The add-on registers no job, servlet or query on Publish and needs no index there. A
 visitor gets the page and static, hash-named JSON files (cacheable for ever; only the small manifest needs a short
-lifetime). Images are DAM renditions fetched by path; README text is rendered to sanitised HTML **on Author** during the run
-and stored in the snapshot, so neither a markdown parser nor a repository lookup runs in a browser or on Publish.
+lifetime). Images are DAM renditions fetched by path.
+
+**README: what the extension did, and what is pending.** In the extension the README was `README.md` inside the component
+folder under `/apps` (deployed with the code), read by the Author servlet through a service user (`?readme=<name>`, 256 KB
+cap) and turned into HTML **in the browser** by an escape-first Markdown renderer. Only the images were in the DAM
+(`<assetRoot>/<component>/`, default `/content/dam/<app>/catalog/`), which is why an image change needed no deployment and a
+README change did. The owner wants READMEs authored in the DAM as well; that is a **change from the extension**, so its
+location, freshness and rendering are open questions (section 11) and nothing is built for it yet.
 
 **Interpretation of "SSR and CSR" (to confirm):** SSR is the page shell and the first screen (title, description, the
 catalog index) written into the HTML by HTL, so the first paint needs no extra request and works without JavaScript;
@@ -139,14 +145,15 @@ section 6 (option b: the index inlined, details loaded lazily).
 | Lookup | Tier | Method | Index |
 | --- | --- | --- | --- |
 | Components of a project | Author | bounded walk of `/apps/<app>` | none (a few hundred nodes) |
-| README of a component | Author | direct path probe `<component>/README.md` | none |
-| Thumbnails, carousel images | Author | direct path probe, then the children of `/content/dam/<app>/catalog/<component>/` | none |
+| README of a component | Author | **pending** (section 11): the extension probed a path under `/apps` | to decide |
+| Thumbnails, carousel images | Author | as in the extension: the folder `<assetRoot>/<component>` by path, then its children | none in the extension |
 | Templates, policies | Author | direct path | none |
 | "Where used" | Author | the index when it is ready, otherwise the throttled walk | `dept.componentUsage-custom-1` (below) |
 | Everything a visitor loads | Publish | static files by path | none |
 
-**The one index.** A Lucene property index on `sling:resourceType`, the shape the extension already used in production,
-delivered in the `ui.apps` code package under `_oak_index/` (FileVault mangles `oak:index`). The collector uses it only when
+**The one index the extension had.** A Lucene property index on `sling:resourceType` (equality, scoped to `/content`, `type=lucene`,
+`async`, `compatVersion=2`, **not analysed**: its first version `-custom-1` was analysed, which does not serve equality
+lookups, so `-custom-2` replaced it and a deployed index is never edited, only superseded). Delivered in the `ui.apps` code package under `_oak_index/` (FileVault mangles `oak:index`). The collector uses it only when
 an `EXPLAIN` of the real query names that index, so a half-built index on 6.5 can never produce a silently wrong or empty
 result; otherwise it falls back to the walk. **Gate:** the index stays in the product only if it is measured faster than the
 walk on the 10k-page and 100k-page fixtures; if not, it is removed, which also removes its indexing cost from every
@@ -162,6 +169,16 @@ minimum refresh interval one hour.
 
 **Tests that guard it:** the walk on a 20,000-deep tree (no stack overflow), checkpoint-per-node accounting, cancel and
 limits, cap behaviour, and (next) fixtures of 10k and 100k pages, with the measured numbers written to this file.
+
+## 10c. Open questions raised by comparing this plan with the extension
+
+Asked of the owner on 2026-11-22; none of these is built until answered.
+1. README location and name in the DAM (proposal: `<assetRoot>/<component>/README.md`, next to the images).
+2. How an author's DAM edit reaches Publish, and whether a README goes live only once its DAM asset is published.
+3. README rendering: the extension's browser-side escape-first renderer, or a server-side one.
+4. Feature parity: the extension's micro-site features (context.md Part 4 section 4.6) are the baseline; any drop must be
+   explicit. This plan had wrongly placed the duplicates view and the quality score under "hook".
+5. Whether Author also reads the snapshot (one code path) or stays live as the extension's servlet was.
 
 ## 11. Decisions since confirmation, and what is still open
 
