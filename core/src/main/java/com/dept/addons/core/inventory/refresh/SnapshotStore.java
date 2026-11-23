@@ -43,12 +43,12 @@ public final class SnapshotStore {
     }
 
     /**
-     * Writes the snapshot. {@code beforeDelete} is called with the path of each old file just before it is deleted, so the
-     * caller can take it off Publish first.
+     * Writes the snapshot. {@code beforeDelete} is called once with the paths of all old files just before they are deleted, so
+     * the caller can take them off Publish first (one bulk call).
      *
      * @return the paths of the files written (new data files, then the manifest)
      */
-    public static List<String> write(ResourceResolver resolver, SnapshotFiles files, Consumer<String> beforeDelete)
+    public static List<String> write(ResourceResolver resolver, SnapshotFiles files, Consumer<List<String>> beforeDelete)
             throws RepositoryException, PersistenceException {
         Resource folder = ResourceUtil.getOrCreateResource(resolver, ROOT, "sling:OrderedFolder", "sling:OrderedFolder", true);
         List<String> written = new ArrayList<String>();
@@ -73,11 +73,19 @@ public final class SnapshotStore {
             }
         }
         Set<String> current = ManifestFiles.namesIn(new String(files.manifest(), StandardCharsets.UTF_8));
+        List<Resource> old = new ArrayList<Resource>();
+        List<String> oldPaths = new ArrayList<String>();
         for (String name : Retention.toDelete(existing, current, ManifestFiles.namesIn(previousManifest))) {
-            Resource old = resolver.getResource(ROOT + "/" + name);
-            if (old != null) {
-                beforeDelete.accept(old.getPath());
-                resolver.delete(old);
+            Resource r = resolver.getResource(ROOT + "/" + name);
+            if (r != null) {
+                old.add(r);
+                oldPaths.add(r.getPath());
+            }
+        }
+        if (!oldPaths.isEmpty()) {
+            beforeDelete.accept(oldPaths);
+            for (Resource r : old) {
+                resolver.delete(r);
             }
         }
         resolver.commit();
@@ -94,7 +102,11 @@ public final class SnapshotStore {
         Session session = resolver.adaptTo(Session.class);
         AssetManager assets = resolver.adaptTo(AssetManager.class);
         Binary binary = session.getValueFactory().createBinary(new ByteArrayInputStream(bytes));
-        assets.createOrUpdateAsset(path, binary, JSON, true);
+        try {
+            assets.createOrUpdateAsset(path, binary, JSON, true);
+        } finally {
+            binary.dispose();
+        }
     }
 
     /** The text of an asset's original, or null when there is no such asset. */

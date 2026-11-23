@@ -2,8 +2,10 @@
 <!--
   Merge mode: a redeploy adds what is new and never overwrites or removes what a project changed in its own template or
   policies. Template structure is only upgraded through the console's explicit "Update template" action.
-  The settings node /conf/dept-addons/component-inventory is deliberately NOT in this filter: it is written by the console.
+  The settings node /conf/dept-addons/component-inventory is excluded on purpose: it is written by the console.
 -->
 <workspaceFilter version="1.0">
-    <filter root="/conf/dept-addons/settings" mode="merge"/>
+    <filter root="/conf/dept-addons" mode="merge">
+        <exclude pattern="/conf/dept-addons/component-inventory(/.*)?"/>
+    </filter>
 </workspaceFilter>

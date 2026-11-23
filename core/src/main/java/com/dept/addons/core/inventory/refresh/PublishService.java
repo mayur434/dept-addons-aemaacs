@@ -12,12 +12,17 @@ import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
 
 /**
- * Publishes and unpublishes the library through the standard replication API. Publishing activates, in this order, the
- * data files of the current snapshot that are not yet on Publish, the library page when it is not yet there (later page
- * edits are the authors' to publish), and last the manifest. Unpublishing deactivates whatever is activated. It acts on
- * what the repository says is activated ({@link ReplicationStatus}), so repeating it changes nothing.
+ * Publishes and unpublishes the library through the replication API ({@link Replicator}). Publishing activates, in this order,
+ * the data files of the current snapshot that are not yet on Publish (one bulk call, at most {@value #BATCH} paths each, the
+ * size Adobe recommends for a transactional guarantee), the library page when it is not yet there (later page edits are the
+ * authors' to publish), and last the manifest. Unpublishing deactivates whatever is activated, manifest first. What is
+ * activated is read with {@link Replicator#getReplicationStatus}, so repeating a call changes nothing.
+ *
+ * <p>The replication calls return when the request is queued, not when Publish has the content.
  */
 public final class PublishService {
+
+    static final int BATCH = 100;
 
     private final Replicator replicator;
 
@@ -25,14 +30,16 @@ public final class PublishService {
         this.replicator = replicator;
     }
 
-    /** Takes the library to Publish; returns the paths activated. */
+    /** Takes the library to Publish; returns the paths queued. */
     public List<String> publish(ResourceResolver resolver, String pagePath, Set<String> currentDataFiles) throws ReplicationException {
         Session session = resolver.adaptTo(Session.class);
         List<String> done = new ArrayList<String>();
+        List<String> data = new ArrayList<String>();
         for (String name : currentDataFiles) {
-            activateIfNeeded(resolver, session, SnapshotStore.ROOT + "/" + name, done);
+            data.add(SnapshotStore.ROOT + "/" + name);
         }
-        activateIfNeeded(resolver, session, pagePath, done);
+        done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, notActivated(resolver, session, data)));
+        done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, notActivated(resolver, session, one(pagePath))));
         // the manifest changes with every run, so it is always sent, and always last
         String manifest = SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST;
         replicator.replicate(session, ReplicationActionType.ACTIVATE, manifest);
@@ -40,52 +47,70 @@ public final class PublishService {
         return done;
     }
 
-    /** Takes everything of the library off Publish; returns the paths deactivated. */
+    /** Takes everything of the library off Publish; returns the paths queued. */
     public List<String> unpublish(ResourceResolver resolver, String pagePath) throws ReplicationException {
         Session session = resolver.adaptTo(Session.class);
         List<String> done = new ArrayList<String>();
         // the manifest first: once it is gone nothing on Publish points at the data files any more
-        deactivateIfActivated(resolver, session, SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST, done);
-        deactivateIfActivated(resolver, session, pagePath, done);
+        String manifest = SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST;
+        done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, one(manifest))));
+        done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, one(pagePath))));
         Resource folder = resolver.getResource(SnapshotStore.ROOT);
         if (folder != null) {
-            List<String> names = new ArrayList<String>();
+            List<String> rest = new ArrayList<String>();
             for (Resource c : folder.getChildren()) {
-                names.add(c.getPath());
+                if (!c.getPath().equals(manifest)) { // already handled above
+                    rest.add(c.getPath());
+                }
             }
-            for (String path : names) {
-                deactivateIfActivated(resolver, session, path, done);
-            }
+            done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, rest)));
         }
         return done;
     }
 
-    /** Takes a file off Publish when it is there; used before an old data file is deleted. */
-    public void retire(ResourceResolver resolver, String path) throws ReplicationException {
-        deactivateIfActivated(resolver, session(resolver), path, new ArrayList<String>());
+    /** Takes the given files off Publish where they are, before they are deleted. */
+    public void retire(ResourceResolver resolver, List<String> paths) throws ReplicationException {
+        Session session = resolver.adaptTo(Session.class);
+        replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, paths));
     }
 
-    public static boolean isActivated(ResourceResolver resolver, String path) {
-        Resource r = resolver.getResource(path);
-        ReplicationStatus status = r == null ? null : r.adaptTo(ReplicationStatus.class);
+    private List<String> replicate(ResourceResolver resolver, Session session, ReplicationActionType type, List<String> paths)
+            throws ReplicationException {
+        for (int from = 0; from < paths.size(); from += BATCH) {
+            List<String> chunk = paths.subList(from, Math.min(paths.size(), from + BATCH));
+            replicator.replicate(session, type, chunk.toArray(new String[0]), null);
+        }
+        return paths;
+    }
+
+    private List<String> notActivated(ResourceResolver resolver, Session session, List<String> paths) {
+        List<String> out = new ArrayList<String>();
+        for (String p : paths) {
+            if (resolver.getResource(p) != null && !isActivated(session, p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private List<String> activated(ResourceResolver resolver, Session session, List<String> paths) {
+        List<String> out = new ArrayList<String>();
+        for (String p : paths) {
+            if (resolver.getResource(p) != null && isActivated(session, p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private boolean isActivated(Session session, String path) {
+        ReplicationStatus status = replicator.getReplicationStatus(session, path);
         return status != null && status.isActivated();
     }
 
-    private void activateIfNeeded(ResourceResolver resolver, Session session, String path, List<String> done) throws ReplicationException {
-        if (resolver.getResource(path) != null && !isActivated(resolver, path)) {
-            replicator.replicate(session, ReplicationActionType.ACTIVATE, path);
-            done.add(path);
-        }
-    }
-
-    private void deactivateIfActivated(ResourceResolver resolver, Session session, String path, List<String> done) throws ReplicationException {
-        if (resolver.getResource(path) != null && isActivated(resolver, path)) {
-            replicator.replicate(session, ReplicationActionType.DEACTIVATE, path);
-            done.add(path);
-        }
-    }
-
-    private static Session session(ResourceResolver resolver) {
-        return resolver.adaptTo(Session.class);
+    private static List<String> one(String path) {
+        List<String> l = new ArrayList<String>();
+        l.add(path);
+        return l;
     }
 }

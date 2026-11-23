@@ -42,6 +42,11 @@ The bundle is compiled against the oldest supported API of each platform (Cloud 
 `core/pom.xml` because bnd derived unreliable ranges for them from the AEM API jars. An SDK or service pack older than the
 baseline may fail to resolve the bundle: the Felix console (`/system/console/bundles`) shows the missing package.
 
+## Prerequisites
+
+The library page extends the Core Components page and uses their container, title, text and image. AEM as a Cloud Service has them.
+On AEM 6.5 the Core Components must already be installed (a project with a website embeds them in its own `all` package).
+
 ## Tests
 
 Unit tests use the wcm.io AEM Mocks and Mockito, the stack of the AEM project archetype. Test classes compile at Java 11 (the mocks are

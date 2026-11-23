@@ -71,7 +71,7 @@ class RefreshRunTest {
     }
 
     private RefreshResult run(InventorySettings s) {
-        return RefreshRun.run(TestAem.resolverWithComponentList(context), s, ScanConfig.defaults(), TestAem.unlimited(), NOW, "0.1.0");
+        return RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), TestAem.unlimited(), NOW, "0.1.0");
     }
 
     private static String file(RefreshResult r, String prefix) {
@@ -177,7 +177,7 @@ class RefreshRunTest {
         assertThrows(RunBudget.Aborted.class, new Executable() {
             @Override
             public void execute() {
-                RefreshRun.run(TestAem.resolverWithComponentList(context), s, ScanConfig.defaults(), b, NOW, "0.1.0");
+                RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
             }
         });
     }
@@ -198,7 +198,7 @@ class RefreshRunTest {
         RunBudget.Aborted a = assertThrows(RunBudget.Aborted.class, new Executable() {
             @Override
             public void execute() {
-                RefreshRun.run(TestAem.resolverWithComponentList(context), s, ScanConfig.defaults(), b, NOW, "0.1.0");
+                RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
             }
         });
         assertEquals(RunBudget.Reason.CANCELLED, a.reason());

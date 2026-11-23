@@ -1,23 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
-    jcr:primaryType="sling:Folder"
-    jcr:title="Policies">
+    jcr:primaryType="cq:Page">
     <dept-addons jcr:primaryType="nt:unstructured">
         <components jcr:primaryType="nt:unstructured">
             <page jcr:primaryType="nt:unstructured">
                 <!--
-                  The page policy. "clientlibs" lists the categories of the project's own client libraries that give the
-                  library the project's look (brand guideline); add them here in the template editor's page policy. The
-                  add-on's own styles load first and are isolated, so a project library cannot break the console or the
-                  library layout.
+                  Page policy. "Client Libraries" in the template editor's Page Policy lists the categories of the project's own
+                  client libraries that give the library the project's look (brand guideline). The add-on's own styles load first
+                  and are isolated, so a project library cannot break the library's layout.
                 -->
-                <policy_default
+                <policy
                     jcr:description="Page policy of the component library template"
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Component Library page"
-                    sling:resourceType="wcm/core/components/policy/policy"
-                    clientlibs="[]"/>
+                    sling:resourceType="wcm/core/components/policy/policy">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy>
             </page>
+            <container jcr:primaryType="nt:unstructured">
+                <policy_content
+                    jcr:description="What authors may add above the library: the components of the DEPT Addons group."
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Library page content"
+                    sling:resourceType="wcm/core/components/policy/policy"
+                    components="[group:DEPT Addons]">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy_content>
+            </container>
+            <title jcr:primaryType="nt:unstructured">
+                <policy_default
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Library title"
+                    sling:resourceType="wcm/core/components/policy/policy">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy_default>
+            </title>
+            <text jcr:primaryType="nt:unstructured">
+                <policy_default
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Library text"
+                    sling:resourceType="wcm/core/components/policy/policy">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy_default>
+            </text>
+            <image jcr:primaryType="nt:unstructured">
+                <policy_default
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Library image"
+                    sling:resourceType="wcm/core/components/policy/policy"
+                    allowUpload="false"
+                    altValueFromDAM="true">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy_default>
+            </image>
         </components>
     </dept-addons>
 </jcr:root>

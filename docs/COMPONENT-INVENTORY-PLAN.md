@@ -61,8 +61,13 @@ ids, `/apps` paths or cron expressions.
 
 The template, its policy and the page ship as mutable content (`/conf`, `/content/dept-addons`) in merge mode, so a project's
 edits survive a redeploy. Upgrading template structure is an explicit action ("Update template"), never silent. The page
-component is self-contained (no Core Components version dependency). **To verify:** policy-level clientlib assignment, and the
-Cloud Manager content validation of these paths in a real pipeline (only possible in a Cloud Manager environment).
+component extends the Core Components page (`core/wcm/components/page/v3/page`), as the AEM project archetype does, with proxy
+components for container, title, text and image in the group "DEPT Addons". The template's page policy therefore has Adobe's own
+dialog to assign a project's client libraries (the brand guideline), and authors may add the DEPT Addons group above the library.
+On Cloud Service the Core Components are part of the platform; on AEM 6.5 they are a prerequisite (a project that has a website
+already ships them), so `all` does not embed them. **To verify:** the policy dialog and the allowed components in the template editor,
+that Publish reads `/conf/dept-addons` policies (no ACL is shipped; the default is assumed), and the Cloud Manager content validation
+of these paths in a real pipeline (only possible in a Cloud Manager environment).
 
 ## 6. Delivery without Dispatcher changes
 
@@ -194,7 +199,8 @@ Checked against the AEM as a Cloud Service API (`aem-sdk-api`) and the AEM 6.5 `
 | Pages of a hit, page title, published state | `PageManager#getContainingPage`, `Page`, `ReplicationStatus` | - |
 | Finding the pages that use a component | JCR-SQL2 through `ResourceResolver#findResources`, backed by an Oak index | the statement and the index definition |
 | Writing snapshot files, reading them back | `AssetManager`, `Asset#getOriginal`, commons-io | the file layout (hash-named files, manifest last) |
-| Library page, publishing, unpublishing | `PageManager`, `Replicator`, `ReplicationStatus` | the order of activation |
+| Library page | `PageManager`, the Core Components page (`page/v3`) and its policy dialog | the template and the few overrides |
+| Publishing, unpublishing, permission | `Replicator` (bulk `replicate`, at most 100 paths a call; `getReplicationStatus`; `checkPermission`), `ReplicationStatusProvider#getBatchReplicationStatus` | the order of activation (data, page, manifest last) |
 | Background job, stop, schedule, run history | Sling Jobs: `JobExecutor`, `JobManager` scheduled jobs, the job history (result message) | - |
 | JSON | Gson | - |
 | Hashing | commons-codec `DigestUtils` | - |
@@ -202,6 +208,8 @@ Checked against the AEM as a Cloud Service API (`aem-sdk-api`) and the AEM 6.5 `
 | Console form, project list, path pickers | Granite UI components, a Granite datasource over `ComponentManager` | one script that turns the form into a request |
 | Build info | the bundle's own OSGi version (`ComponentContext`); no resource files | - |
 | Tests | AEM Mocks (wcm.io) and Mockito, the AEM project archetype's stack | what the mock lacks (`getComponents()`, replication status, query results) |
+
+Replication stays on the CQ `Replicator`: Adobe's own skills disagree on whether it is supported on Cloud Service, but the SDK API contains it undeprecated, Cloud Manager's analyser passes, Phase 0 replicated with it and AEM 6.5 uses it, so both repositories share the code (owner decision, 2026-11-23). A request is "queued", not "delivered"; Sling Distribution events could confirm delivery and are a later step.
 
 Considered and not used: Context-Aware Configuration for the settings (the console form is prefilled from one settings node and nested
 persistence through `ConfigurationManager` is not verifiable without an instance; revisit after the first run) and Query Builder (JCR-SQL2

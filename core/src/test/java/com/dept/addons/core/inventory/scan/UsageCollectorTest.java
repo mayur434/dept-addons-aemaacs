@@ -3,7 +3,13 @@ package com.dept.addons.core.inventory.scan;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.day.cq.replication.ReplicationStatus;
+import com.day.cq.replication.ReplicationStatusProvider;
 import com.dept.addons.core.inventory.settings.WhereUsedMode;
+import org.apache.sling.api.resource.Resource;
 import com.dept.addons.core.support.TestAem;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -53,7 +59,7 @@ class UsageCollectorTest {
         hits.put(RT, Arrays.asList("/content/acme/home/jcr:content/root/a", "/content/acme/home/jcr:content/root/b",
                 "/content/acme/draft/jcr:content/root/a", "/content/acme/news/jcr:content/root/a"));
         TestAem.registerQueryHits(context, hits);
-        return UsageCollector.lookup(context.resourceResolver(), context.pageManager(), Collections.singletonList("/content/acme"), RT, mode,
+        return UsageCollector.lookup(context.resourceResolver(), context.pageManager(), null, Collections.singletonList("/content/acme"), RT, mode,
                 cap, TestAem.unlimited());
     }
 
@@ -63,6 +69,50 @@ class UsageCollectorTest {
         assertEquals(2, u.total, "home (twice on the page, counted once) and news; the draft is not activated");
         assertEquals(Arrays.asList("/content/acme/home", "/content/acme/news"), Arrays.asList(u.pages.get(0).path, u.pages.get(1).path));
         assertEquals("Home", u.pages.get(0).title);
+    }
+
+    @Test
+    void theStatusOfAllPagesIsReadInOneBatchCallWhenAProviderIsGiven() {
+        Map<String, List<String>> hits = new HashMap<String, List<String>>();
+        hits.put(RT, Arrays.asList("/content/acme/home/jcr:content/root/a", "/content/acme/draft/jcr:content/root/a",
+                "/content/acme/news/jcr:content/root/a"));
+        TestAem.registerQueryHits(context, hits);
+        final int[] calls = {0};
+        final int[] sizes = {0};
+        ReplicationStatusProvider provider = mock(ReplicationStatusProvider.class, invocation -> {
+            if (!invocation.getMethod().getName().equals("getBatchReplicationStatus")) {
+                return null;
+            }
+            calls[0]++;
+            Map<String, ReplicationStatus> out = new HashMap<String, ReplicationStatus>();
+            for (Object arg : invocation.getArguments()) {
+                Resource r = (Resource) arg;
+                sizes[0]++;
+                ReplicationStatus st = mock(ReplicationStatus.class);
+                String action = r.getChild("jcr:content") == null ? null : r.getChild("jcr:content").getValueMap().get("cq:lastReplicationAction", String.class);
+                when(st.isActivated()).thenReturn("Activate".equals(action));
+                out.put(r.getPath(), st);
+            }
+            return out;
+        });
+        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(), provider,
+                Collections.singletonList("/content/acme"), RT, WhereUsedMode.PUBLISHED, 10, TestAem.unlimited());
+        assertEquals(1, calls[0], "one call for all pages of the component");
+        assertEquals(3, sizes[0]);
+        assertEquals(2, u.total);
+        assertEquals(Arrays.asList("/content/acme/home", "/content/acme/news"), Arrays.asList(u.pages.get(0).path, u.pages.get(1).path));
+    }
+
+    @Test
+    void theBatchIsNotAskedForInAllMode() {
+        Map<String, List<String>> hits = new HashMap<String, List<String>>();
+        hits.put(RT, Arrays.asList("/content/acme/home/jcr:content/root/a"));
+        TestAem.registerQueryHits(context, hits);
+        ReplicationStatusProvider provider = mock(ReplicationStatusProvider.class);
+        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(), provider,
+                Collections.singletonList("/content/acme"), RT, WhereUsedMode.ALL, 10, TestAem.unlimited());
+        assertEquals(1, u.total);
+        org.mockito.Mockito.verifyNoInteractions(provider);
     }
 
     @Test
@@ -91,7 +141,7 @@ class UsageCollectorTest {
         Map<String, List<String>> hits = new HashMap<String, List<String>>();
         hits.put(RT, Arrays.asList("/content/acme/loose/x"));
         TestAem.registerQueryHits(context, hits);
-        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(),
+        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(), null,
                 Collections.singletonList("/content/acme"), RT, WhereUsedMode.ALL, 10, TestAem.unlimited());
         assertEquals(0, u.total);
     }
@@ -99,7 +149,7 @@ class UsageCollectorTest {
     @Test
     void noHitsMeansUnused() {
         TestAem.registerQueryHits(context, new HashMap<String, List<String>>());
-        assertEquals(0, UsageCollector.lookup(context.resourceResolver(), context.pageManager(), Collections.singletonList("/content/acme"),
+        assertEquals(0, UsageCollector.lookup(context.resourceResolver(), context.pageManager(), null, Collections.singletonList("/content/acme"),
                 RT, WhereUsedMode.PUBLISHED, 10, TestAem.unlimited()).total);
     }
 

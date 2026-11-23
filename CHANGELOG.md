@@ -6,6 +6,13 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- SDK gaps closed (found with Adobe's AEMaaCS skills): the replicate permission is asked of `Replicator#checkPermission`, publishing and
+  unpublishing use bulk `replicate` calls of at most 100 paths with the status read through `Replicator#getReplicationStatus`, "where
+  used" reads page status in one `ReplicationStatusProvider#getBatchReplicationStatus` call per component (page by page where the
+  platform has no such service), the JCR `Binary` is disposed after a DAM write, a run says "queued for publishing" (delivery is not
+  confirmed), and Mockito is 5.14.2. A bug found by the new tests is fixed: unpublishing sent the manifest twice.
+- The library page now extends the Core Components page (`page/v3`) like the AEM project archetype, with container, title, text and image
+  proxies in the group "DEPT Addons", the page policy mapped on the policies `jcr:content`, and `/conf/dept-addons` created by RepoInit.
 - Use the SDK instead of custom code (owner request, checked against `aem-sdk-api` and the 6.5 `uber-jar`): components come from
   `ComponentManager`/`Component`, pages from `Page`/`PageManager`/`ReplicationStatus`, "where used" is an index-backed JCR-SQL2
   query (new Oak index `dept.componentUsage-custom-1`), snapshot files are read through `Asset`, hashes through commons-codec, run

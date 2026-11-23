@@ -1,17 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
     jcr:primaryType="cq:Page">
+    <!--
+      The page policy is mapped on jcr:content itself, as in the AEM project archetype. In the template editor, "Page Policy"
+      lets a project assign its own client libraries here (the dialog comes from the Core Components page).
+    -->
     <jcr:content
+        cq:policy="dept-addons/components/page/policy"
         jcr:primaryType="nt:unstructured"
         sling:resourceType="wcm/core/components/policies/mappings">
-        <!-- The page policy is mapped directly on jcr:content. -->
-        <dept-addons jcr:primaryType="nt:unstructured">
-            <components jcr:primaryType="nt:unstructured">
-                <page
-                    jcr:primaryType="nt:unstructured"
-                    cq:policy="dept-addons/components/page/policy_default"
-                    sling:resourceType="wcm/core/components/policies/mapping"/>
-            </components>
-        </dept-addons>
+        <root
+            jcr:primaryType="nt:unstructured"
+            sling:resourceType="wcm/core/components/policies/mapping">
+            <container
+                cq:policy="dept-addons/components/container/policy_content"
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="wcm/core/components/policies/mapping">
+                <dept-addons jcr:primaryType="nt:unstructured">
+                    <components jcr:primaryType="nt:unstructured">
+                        <title
+                            cq:policy="dept-addons/components/title/policy_default"
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="wcm/core/components/policies/mapping"/>
+                        <text
+                            cq:policy="dept-addons/components/text/policy_default"
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="wcm/core/components/policies/mapping"/>
+                        <image
+                            cq:policy="dept-addons/components/image/policy_default"
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="wcm/core/components/policies/mapping"/>
+                    </components>
+                </dept-addons>
+            </container>
+        </root>
     </jcr:content>
 </jcr:root>

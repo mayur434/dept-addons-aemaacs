@@ -1,10 +1,14 @@
 package com.dept.addons.core.support;
 
 import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.day.cq.dam.api.AssetManager;
 import com.day.cq.replication.ReplicationStatus;
 import com.day.cq.wcm.api.Page;
 import com.day.cq.wcm.api.components.Component;
@@ -15,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import javax.jcr.Binary;
 import javax.jcr.Node;
 import javax.jcr.Session;
 import org.apache.sling.api.resource.Resource;
@@ -97,6 +102,32 @@ public final class TestAem {
             return new MockQueryResult(nodes);
         });
         return statements;
+    }
+
+    /**
+     * A resolver whose {@code AssetManager} can create or update an asset from a {@code Binary} (the mock's own
+     * {@code createOrUpdateAsset} is not implemented), by creating the asset the way the mock does. Everything else is the mock.
+     */
+    public static ResourceResolver resolverWithAssetWrites(AemContext context) {
+        final ResourceResolver real = context.resourceResolver();
+        AssetManager assets = mock(AssetManager.class);
+        try {
+            doAnswer(invocation -> {
+                String path = invocation.getArgument(0);
+                Binary binary = invocation.getArgument(1);
+                String mimeType = invocation.getArgument(2);
+                Resource existing = real.getResource(path);
+                if (existing != null) {
+                    real.delete(existing);
+                }
+                return context.create().asset(path, binary.getStream(), mimeType);
+            }).when(assets).createOrUpdateAsset(any(String.class), any(Binary.class), any(String.class), anyBoolean());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        ResourceResolver wrapper = mock(ResourceResolver.class, delegatesTo(real));
+        doReturn(assets).when(wrapper).adaptTo(AssetManager.class);
+        return wrapper;
     }
 
     /** A budget that never stops and never sleeps. */

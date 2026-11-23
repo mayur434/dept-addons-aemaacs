@@ -1,5 +1,6 @@
 package com.dept.addons.core.inventory.refresh;
 
+import com.day.cq.replication.ReplicationStatusProvider;
 import com.day.cq.wcm.api.PageManager;
 import com.day.cq.wcm.api.components.Component;
 import com.day.cq.wcm.api.components.ComponentManager;
@@ -42,8 +43,8 @@ public final class RefreshRun {
     private RefreshRun() {
     }
 
-    public static RefreshResult run(ResourceResolver resolver, InventorySettings settings, ScanConfig scanConfig, RunBudget budget,
-            Instant now, String generatorVersion) {
+    public static RefreshResult run(ResourceResolver resolver, ReplicationStatusProvider statusProvider, InventorySettings settings,
+            ScanConfig scanConfig, RunBudget budget, Instant now, String generatorVersion) {
         ComponentManager components = resolver.adaptTo(ComponentManager.class);
         PageManager pages = resolver.adaptTo(PageManager.class);
         if (components == null || pages == null) {
@@ -93,7 +94,7 @@ public final class RefreshRun {
                 withUsage.add(e);
                 continue;
             }
-            UsageCollector.Usage u = UsageCollector.lookup(resolver, pages, roots, e.resourceType, settings.whereUsed, settings.pageCap, budget);
+            UsageCollector.Usage u = UsageCollector.lookup(resolver, pages, statusProvider, roots, e.resourceType, settings.whereUsed, settings.pageCap, budget);
             withUsage.add(e.toBuilder().usage(u.total, u.pages).build());
         }
 

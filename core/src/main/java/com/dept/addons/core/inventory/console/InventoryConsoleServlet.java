@@ -1,5 +1,8 @@
 package com.dept.addons.core.inventory.console;
 
+import com.day.cq.replication.ReplicationActionType;
+import com.day.cq.replication.ReplicationException;
+import com.day.cq.replication.Replicator;
 import com.dept.addons.core.inventory.cron.ScheduleCheck;
 import com.dept.addons.core.inventory.refresh.RefreshJob;
 import com.dept.addons.core.inventory.refresh.RunRecords;
@@ -17,10 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.jcr.RepositoryException;
 import javax.jcr.Session;
-import javax.jcr.security.AccessControlManager;
-import javax.jcr.security.Privilege;
 import javax.servlet.Servlet;
 import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.SlingHttpServletResponse;
@@ -71,6 +71,9 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
 
     @Reference
     private transient JobManager jobManager;
+
+    @Reference
+    private transient Replicator replicator;
 
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
@@ -128,7 +131,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         InventorySettings before = SettingsStore.load(caller);
         boolean publishChanged = before.publishEnabled != parsed.publishEnabled;
-        if (publishChanged && !canReplicate(caller, parsed.pageParentPath)) {
+        if (publishChanged && !canReplicate(replicator, caller, parsed.pageParentPath)) {
             write(response, 403, error("You do not have permission to publish or unpublish the library."));
             return;
         }
@@ -187,7 +190,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             write(response, 422, body);
             return;
         }
-        if (saved.publishEnabled && !canReplicate(caller, saved.pageParentPath)) {
+        if (saved.publishEnabled && !canReplicate(replicator, caller, saved.pageParentPath)) {
             write(response, 403, error("Publishing is on, and you do not have permission to publish."));
             return;
         }
@@ -290,20 +293,18 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     }
 
     /**
-     * True when the caller holds the replicate privilege on the library's parent folder. The refresh publishes as a service
-     * user, so the person who switches publishing on or off, or starts a run that publishes, must have that right themselves.
+     * True when the caller may activate the library's parent folder, asked of the replication API itself. The refresh publishes as
+     * a service user, so the person who switches publishing on or off, or starts a run that publishes, must have that right.
      */
-    static boolean canReplicate(ResourceResolver caller, String path) {
+    static boolean canReplicate(Replicator replicator, ResourceResolver caller, String path) {
         Session session = caller.adaptTo(Session.class);
         if (session == null) {
             return false;
         }
         try {
-            AccessControlManager acm = session.getAccessControlManager();
-            Privilege replicate = acm.privilegeFromName("crx:replicate");
-            return acm.hasPrivileges(path, new Privilege[] {replicate});
-        } catch (RepositoryException e) {
-            LOG.warn("The replicate permission check failed for {}", path, e);
+            replicator.checkPermission(session, ReplicationActionType.ACTIVATE, path);
+            return true;
+        } catch (ReplicationException e) {
             return false;
         }
     }

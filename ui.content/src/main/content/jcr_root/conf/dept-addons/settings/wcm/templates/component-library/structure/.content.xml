@@ -2,13 +2,19 @@
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
     jcr:primaryType="cq:Page">
     <jcr:content
-        cq:deviceGroups="[/etc/mobile/groups/responsive]"
         cq:template="/conf/dept-addons/settings/wcm/templates/component-library"
         jcr:primaryType="cq:PageContent"
         sling:resourceType="dept-addons/components/page">
-        <intro
+        <root
             jcr:primaryType="nt:unstructured"
-            sling:resourceType="wcm/foundation/components/responsivegrid"
-            editable="{Boolean}true"/>
+            sling:resourceType="dept-addons/components/container"
+            layout="responsiveGrid">
+            <!-- The one place authors work: an introduction above the library. The library itself is added to the structure with the micro-site. -->
+            <container
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="dept-addons/components/container"
+                editable="{Boolean}true"
+                layout="responsiveGrid"/>
+        </root>
     </jcr:content>
 </jcr:root>

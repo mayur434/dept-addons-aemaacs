@@ -1,6 +1,7 @@
 package com.dept.addons.core.inventory.refresh;
 
 import com.day.cq.replication.Replicator;
+import com.day.cq.replication.ReplicationStatusProvider;
 import com.dept.addons.core.inventory.console.SettingsStore;
 import com.dept.addons.core.inventory.scan.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
@@ -27,6 +28,9 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
+import org.osgi.service.component.annotations.ReferencePolicyOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,6 +64,13 @@ public class RefreshJob implements JobExecutor {
 
     @Reference
     private Replicator replicator;
+
+    /**
+     * Optional: used to read the status of many pages in one call. Where a platform does not provide the service, "where used"
+     * reads the status page by page instead.
+     */
+    @Reference(cardinality = ReferenceCardinality.OPTIONAL, policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
+    private volatile ReplicationStatusProvider statusProvider;
 
     private volatile String version = "unknown";
 
@@ -102,7 +113,7 @@ public class RefreshJob implements JobExecutor {
     private JobExecutionResult refresh(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx,
             Instant start) throws Exception {
         RunBudget budget = RunBudget.standard(settings.maxRunMinutes * 60_000L, MAX_NODES).stopWhen(ctx::isStopped);
-        RefreshResult result = RefreshRun.run(resolver, settings, ScanConfig.defaults(settings.excludedGroups), budget, start, version);
+        RefreshResult result = RefreshRun.run(resolver, statusProvider, settings, ScanConfig.defaults(settings.excludedGroups), budget, start, version);
         rec.components = result.components;
         rec.nodesVisited = result.nodesVisited;
         rec.warnings.addAll(result.warnings);
@@ -119,11 +130,11 @@ public class RefreshJob implements JobExecutor {
                     "A project could not be read, so the previous snapshot was kept. See the project messages.", ctx, false);
         }
         final PublishService publisher = new PublishService(replicator);
-        SnapshotStore.write(resolver, result.files, path -> {
+        SnapshotStore.write(resolver, result.files, paths -> {
             try {
-                publisher.retire(resolver, path);
+                publisher.retire(resolver, paths);
             } catch (Exception e) {
-                LOG.warn("Could not take {} off Publish before deleting it", path, e);
+                LOG.warn("Could not take {} old file(s) off Publish before deleting them", paths.size(), e);
             }
         });
         rec.snapshotWritten = true;
@@ -134,7 +145,7 @@ public class RefreshJob implements JobExecutor {
             LOG.error("The snapshot was written but publishing failed", e);
             return finish(resolver, rec, RunRecord.FAILED, "The snapshot was written, but publishing failed: " + e.getMessage(), ctx, true);
         }
-        return finish(resolver, rec, RunRecord.SUCCEEDED, message + (rec.published ? "; published" : ""), ctx, false);
+        return finish(resolver, rec, RunRecord.SUCCEEDED, message + (rec.published ? "; queued for publishing" : ""), ctx, false);
     }
 
     private JobExecutionResult applyPublish(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx)
@@ -143,7 +154,7 @@ public class RefreshJob implements JobExecutor {
             return finish(resolver, rec, RunRecord.KEPT_PREVIOUS, "Publishing is on, but there is no snapshot yet. Run a refresh first.", ctx, false);
         }
         publishOrUnpublish(resolver, settings, rec);
-        return finish(resolver, rec, RunRecord.SUCCEEDED, rec.published ? "Published" : "Not published", ctx, false);
+        return finish(resolver, rec, RunRecord.SUCCEEDED, rec.published ? "Queued for publishing" : "Not published", ctx, false);
     }
 
     private void publishOrUnpublish(ResourceResolver resolver, InventorySettings settings, RunRecord rec) throws Exception {

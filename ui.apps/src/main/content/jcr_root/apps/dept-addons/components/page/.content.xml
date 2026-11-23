@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jcr:root xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
+<!--
+  The library page extends the Core Components page, as the AEM project archetype does: head, body, the template's root
+  container, page properties and, in the template editor's page policy, the dialog to assign a project's client libraries
+  all come from Adobe. This component only adds the library's own client library and keeps the page out of search engines.
+  On AEM 6.5 the Core Components are a prerequisite (a project that has a website already ships them).
+-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
     jcr:primaryType="cq:Component"
     jcr:title="Component Library Page"
     jcr:description="The page of the component library micro-site. Created by the Component Library Setup console."
+    sling:resourceSuperType="core/wcm/components/page/v3/page"
     componentGroup=".hidden"/>

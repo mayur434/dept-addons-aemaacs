@@ -1,0 +1,9 @@
+<!--/*
+    Added to the head of the Core Components page. The library is for the people who are given its address: it is kept out of
+    search engines (not removable by authors, unlike the page property), and it loads its own styles. A project's own client
+    libraries come from the page policy of the template and are included by the Core Components page itself.
+*/-->
+<meta name="robots" content="noindex, nofollow"/>
+<sly data-sly-use.clientlib="core/wcm/components/commons/v1/templates/clientlib.html">
+    <sly data-sly-call="${clientlib.css @ categories='dept-addons.site'}"/>
+</sly>
