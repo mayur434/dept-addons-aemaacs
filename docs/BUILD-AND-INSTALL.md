@@ -52,6 +52,9 @@ On AEM 6.5 the Core Components must already be installed (a project with a websi
 Unit tests use the wcm.io AEM Mocks and Mockito, the stack of the AEM project archetype. Test classes compile at Java 11 (the mocks are
 Java 11 class files); the shipped code stays at Java 8. Cloud Manager builds with the Java version in `.cloudmanager/java-version`.
 
+The browser script (`ui.apps/.../clientlibs/site/js/site.js`) has no test in the Maven build. It was checked with `node --check` and a
+jsdom run against the data block that `LibraryBootstrap` produces; repeat that when the script or the data block changes.
+
 ## Known build hazard
 
 If an IDE with automatic Java builds is open on this folder, it can rewrite `core/target/classes` while Maven runs and make

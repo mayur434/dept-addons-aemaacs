@@ -234,6 +234,35 @@ read are chosen in the console from what the instance holds:
   standard components; `console.js` only turns the form into one JSON request and previews the schedule.
 - `.hidden` components are always left out; the list in the console adds further groups.
 
+## 10f. The library page: how it renders (built 2026-11-23)
+
+Delivery option (c) of section 6 was taken: **the whole snapshot is inlined in the page**, so nothing is requested after the
+page loads and no Dispatcher rule is needed.
+
+- **Server (same code on Author and Publish).** The `library` component's Sling Model (`LibraryModel`) reads the snapshot
+  (`SnapshotReader`: manifest first, schema major version checked, parsed files cached by their hash names), builds the data
+  block (`LibraryBootstrap`) and writes it into `<script type="application/json" id="dept-lib-data">` as Gson output (Gson escapes
+  `<`, `>` and `&`, so authored text cannot end the script block). The listing carries every component's card fields. The
+  component named in the address suffix additionally carries its pages ("where used"), its gallery and its README text.
+- **Address.** `<page>.html` is the listing, `<page>.html/<project>/<component folder>` the detail. Each detail address is a
+  separate cacheable response (same HTML, a different data block).
+- **README and images** are read per request from `<assetRoot>/<component>/` (README capped at 256 KB). A section is simply
+  absent when its asset is absent on Publish. On Author the file is shown with a "Not published" badge when `Replicator` says it
+  is not activated. The README text is turned into HTML **in the browser** (`md2html`, escapes everything before adding markup).
+- **Browser (`clientlibs/site`).** The extension's script and styles, ported: `pcl-` became `dept-lib-`, the Handlebars
+  conditionals were resolved with every feature on, brand colours became neutral tokens plus a dark block, and the duplicate
+  section and every `fetch` were removed. Cards, filters, search, favourites, detail view and modals are drawn by script, so
+  **first paint needs JavaScript** (a deviation from "SSR first"; README and data are still server-side, only the markup of
+  the cards is not).
+- **Caching.** On Publish only, `CacheHeaderFilter` sets `Cache-Control: max-age=<n>, public` on library pages; `n` is the OSGi
+  value `$[env:DEPT_LIBRARY_MAX_AGE_SECONDS;default=90000]` (25 hours; `0` switches it off). **To verify:** that the CDN and
+  Dispatcher honour it (Dispatcher needs `enableTTL`).
+- **Checked locally:** 190 JUnit tests (reader, data block, live assets, filter, model) and a jsdom run of the ported script against
+  the Java builder's real output (listing, detail, README escaping, badges, modal, not-found, problem and unreadable data). The
+  jsdom run is not part of the Maven build.
+- **Not verified on an instance:** the page rendering on real Author and Publish, anonymous read access to the snapshot and DAM
+  folders on Publish, the template type `/libs/settings/wcm/template-types/empty-page`, the policy dialog.
+
 ## 11. Decisions since confirmation, and what is still open
 
 **Decided 2026-11-22 (owner):**

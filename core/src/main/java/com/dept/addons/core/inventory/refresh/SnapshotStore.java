@@ -110,7 +110,7 @@ public final class SnapshotStore {
     }
 
     /** The text of an asset's original, or null when there is no such asset. */
-    static String read(ResourceResolver resolver, String path) {
+    public static String read(ResourceResolver resolver, String path) {
         Resource resource = resolver.getResource(path);
         Asset asset = resource == null ? null : resource.adaptTo(Asset.class);
         Rendition original = asset == null ? null : asset.getOriginal();

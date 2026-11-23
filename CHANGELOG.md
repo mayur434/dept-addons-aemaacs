@@ -33,6 +33,13 @@ per repository and is published next to every release.
   `com.dept.addons`; the parked request model moved to `com.dept.addons.core.contentanalysis`.
 
 ### Added
+- The component library page (micro-site): the `library` component and `LibraryModel` embed the snapshot as JSON in the page, and the
+  `dept-addons.site` client library (the extension's script and styles ported with neutral tokens and a dark-mode block) draws the
+  listing and detail views from it: fuzzy search, filter pills, favourites, sort, quality metrics, stale banner, carousel and
+  lightbox, deprecation banner, relationships, inheritance chain, HTL and Content XML snippets, "where used" modal and keyboard
+  shortcuts. README text and images are read from the DAM folder of each component; Author shows a "Not published" badge. Publish
+  sends `Cache-Control: max-age` (default 25 hours, `DEPT_LIBRARY_MAX_AGE_SECONDS`). The library is fixed in the page template.
+  Duplicate detection and Sling Model detection are not part of it. See `docs/COMPONENT-INVENTORY-PLAN.md` 10f.
 - The refresh job (`RefreshJob`, Author only, queue `dept-addons`, stoppable): scans the selected projects, walks the pages once
   for "where used", writes the snapshot to `/content/dam/dept-addons/component-library` (data files first, manifest last, the
   previous generation kept), creates the library page once, and publishes or unpublishes through the replication API. A stopped,

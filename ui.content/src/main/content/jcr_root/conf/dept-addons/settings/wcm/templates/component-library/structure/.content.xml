@@ -9,12 +9,16 @@
             jcr:primaryType="nt:unstructured"
             sling:resourceType="dept-addons/components/container"
             layout="responsiveGrid">
-            <!-- The one place authors work: an introduction above the library. The library itself is added to the structure with the micro-site. -->
+            <!-- The one place authors work: an introduction above the library. -->
             <container
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="dept-addons/components/container"
                 editable="{Boolean}true"
                 layout="responsiveGrid"/>
+            <!-- The library itself: fixed in the template, so authors cannot remove it. -->
+            <library
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="dept-addons/components/library"/>
         </root>
     </jcr:content>
 </jcr:root>

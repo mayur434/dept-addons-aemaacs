@@ -1,0 +1,3 @@
+{
+  "maxAgeSeconds": "$[env:DEPT_LIBRARY_MAX_AGE_SECONDS;default=90000]"
+}
