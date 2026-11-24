@@ -1,33 +1,34 @@
 package com.dept.addons.core.inventory.site;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * A snapshot as the library pages read it back: the manifest, the catalog rows and the detail of every component. The shapes
- * mirror what {@code SnapshotBuilder} writes (a round-trip test keeps them in step); Gson fills the public fields from the JSON
- * and ignores what it does not know, so a minor schema change that only adds fields does not break reading.
+ * The library as the pages read it back from {@code library.json}. The shapes mirror what {@code SnapshotBuilder} writes (a
+ * round-trip test keeps them in step); Gson fills the public fields from the JSON and ignores what it does not know, so a minor
+ * schema change that only adds fields does not break reading.
  */
 public final class SnapshotData {
 
-    /** manifest.json */
-    public static final class Manifest {
+    /** library.json: the library's own settings, the state of each project and every component. */
+    public static final class Document {
         public String schemaVersion = "";
         public String generatedAt = "";
         public Library library = new Library();
         public String settingsHash = "";
         public int componentCount;
         public List<ProjectState> projects = new ArrayList<ProjectState>();
-        public Files files = new Files();
+        public List<Component> components = new ArrayList<Component>();
     }
 
     public static final class Library {
         public String title = "";
         public String description = "";
         public String whereUsed = "published";
+        /** The sections the detail page carries (business, authors, tech); a library written without the option carries all. */
+        public List<String> detailSections = new ArrayList<String>(Arrays.asList("business", "authors", "tech"));
     }
 
     public static final class ProjectState {
@@ -38,14 +39,15 @@ public final class SnapshotData {
         public String assetRoot = "";
     }
 
-    public static final class Files {
-        public String catalog = "";
-        public List<String> details = new ArrayList<String>();
-        public Map<String, String> usage = new HashMap<String, String>();
+    public static final class Field {
+        public String name = "";
+        public String label = "";
+        public String type = "";
+        public boolean required;
     }
 
-    /** One entry of the catalog file. */
-    public static final class Row {
+    /** One component, with everything the listing and its detail page need. */
+    public static final class Component {
         public String key = "";
         public String project = "";
         public String name = "";
@@ -66,23 +68,6 @@ public final class SnapshotData {
         public int usageCount;
         public long createdAt;
         public long updatedAt;
-        public int shard;
-    }
-
-    /** catalog.json */
-    public static final class Catalog {
-        public List<Row> components = new ArrayList<Row>();
-    }
-
-    public static final class Field {
-        public String name = "";
-        public String label = "";
-        public String type = "";
-        public boolean required;
-    }
-
-    /** One entry of a detail shard. */
-    public static final class Detail {
         public boolean container;
         public boolean dialogInherited;
         public boolean hasEditConfig;
@@ -104,23 +89,20 @@ public final class SnapshotData {
         public List<PageUse> pages = new ArrayList<PageUse>();
     }
 
-    public final Manifest manifest;
-    public final List<Row> rows;
-    public final Map<String, Detail> details;
+    public final Document document;
+    public final List<Component> components;
 
-    SnapshotData(Manifest manifest, List<Row> rows, Map<String, Detail> details) {
-        this.manifest = manifest;
-        this.rows = Collections.unmodifiableList(rows);
-        this.details = Collections.unmodifiableMap(details);
+    SnapshotData(Document document) {
+        this.document = document;
+        this.components = Collections.unmodifiableList(document.components == null ? new ArrayList<Component>() : document.components);
     }
 
-    public Detail detailOf(Row row) {
-        Detail d = details.get(row.key);
-        return d != null ? d : new Detail();
+    public Library library() {
+        return document.library;
     }
 
     public ProjectState project(String name) {
-        for (ProjectState p : manifest.projects) {
+        for (ProjectState p : document.projects) {
             if (p.name.equals(name)) {
                 return p;
             }

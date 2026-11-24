@@ -5,28 +5,29 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The files of one snapshot. {@link #dataFiles()} are immutable (their names contain a hash of their bytes) and are
- * written first; {@link #manifest()} is the only mutable file, written last, so a reader that finds a manifest always
- * finds every file it names.
+ * The files of one snapshot. {@link #library()} is the library: every component, its dialog fields and the library's own
+ * settings, in one file, so a reader sees one generation and never a mixture. {@link #usageFiles()} hold the pages that use
+ * each component, one file per project, kept apart because they can be large and only one component's list is read at a time.
+ * Every file has a fixed name and is overwritten by the next run; the usage files are written first and the library last.
  */
 public final class SnapshotFiles {
 
-    public static final String MANIFEST_NAME = "manifest.json";
+    public static final String LIBRARY_NAME = "library.json";
 
-    private final Map<String, byte[]> dataFiles;
-    private final byte[] manifest;
+    private final byte[] library;
+    private final Map<String, byte[]> usageFiles;
 
-    SnapshotFiles(Map<String, byte[]> dataFiles, byte[] manifest) {
-        this.dataFiles = Collections.unmodifiableMap(new LinkedHashMap<String, byte[]>(dataFiles));
-        this.manifest = manifest;
+    SnapshotFiles(byte[] library, Map<String, byte[]> usageFiles) {
+        this.library = library;
+        this.usageFiles = Collections.unmodifiableMap(new LinkedHashMap<String, byte[]>(usageFiles));
     }
 
-    /** File name to bytes, in the order they must be written. */
-    public Map<String, byte[]> dataFiles() {
-        return dataFiles;
+    public byte[] library() {
+        return library;
     }
 
-    public byte[] manifest() {
-        return manifest;
+    /** File name to bytes; the names are those of {@link SnapshotBuilder#usageFileName(String)}. */
+    public Map<String, byte[]> usageFiles() {
+        return usageFiles;
     }
 }

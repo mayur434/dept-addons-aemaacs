@@ -123,7 +123,6 @@ public final class SettingsStore {
     }
 
     private static InventorySettings withVersion(InventorySettings s, long version) {
-        return new InventorySettings(version, s.title, s.description, s.pageParentPath, s.pageName, s.projects, s.schedule,
-                s.publishEnabled, s.excludedGroups, s.whereUsed, s.pageCap, s.maxRunMinutes);
+        return s.withVersion(version);
     }
 }

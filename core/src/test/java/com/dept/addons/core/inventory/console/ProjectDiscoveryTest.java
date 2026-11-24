@@ -3,7 +3,6 @@ package com.dept.addons.core.inventory.console;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.dept.addons.core.inventory.settings.ProjectSettings;
-import com.dept.addons.core.support.TestAem;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.util.ArrayList;
@@ -23,7 +22,7 @@ class ProjectDiscoveryTest {
 
     private List<String> names() {
         List<String> out = new ArrayList<String>();
-        for (ProjectSettings p : ProjectDiscovery.candidates(TestAem.resolverWithComponentList(context))) {
+        for (ProjectSettings p : ProjectDiscovery.candidates(context.resourceResolver())) {
             out.add(p.name);
         }
         return out;
@@ -61,7 +60,7 @@ class ProjectDiscoveryTest {
     @Test
     void candidatesCarryTheNamingConventionDefaults() {
         component("/apps/acme/components/content/a");
-        ProjectSettings p = ProjectDiscovery.candidates(TestAem.resolverWithComponentList(context)).get(0);
+        ProjectSettings p = ProjectDiscovery.candidates(context.resourceResolver()).get(0);
         assertEquals("/apps/acme/components", p.componentRoot());
         assertEquals("/content/acme", p.contentRoots.get(0));
     }

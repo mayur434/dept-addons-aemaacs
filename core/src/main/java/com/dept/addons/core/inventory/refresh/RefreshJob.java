@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
  *       publish or unpublish according to the settings;</li>
  *   <li>{@code apply-publish}: only publish or unpublish what is already there (used when the setting changes).</li>
  * </ul>
- * A stopped or timed-out run, or a run in which a project failed, never replaces the previous snapshot.
+ * A stopped or timed-out run, or a run in which a project failed, never replaces the previous library.
  */
 @Component(service = JobExecutor.class, configurationPolicy = ConfigurationPolicy.REQUIRE,
         property = {"job.topics=" + RefreshJob.TOPIC})
@@ -103,7 +103,7 @@ public class RefreshJob implements JobExecutor {
         } catch (RunBudget.Aborted stopped) {
             boolean stoppedByUser = stopped.reason() == RunBudget.Reason.CANCELLED;
             return saveAndReturn(rec, stoppedByUser ? RunRecord.CANCELLED : RunRecord.FAILED, stopped.getMessage()
-                    + ". The previous snapshot is unchanged.", ctx, false);
+                    + ". The previous library is unchanged.", ctx, false);
         } catch (Exception | LinkageError e) {
             LOG.error("The refresh failed", e);
             return saveAndReturn(rec, RunRecord.FAILED, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()), ctx, true);
@@ -113,7 +113,7 @@ public class RefreshJob implements JobExecutor {
     private JobExecutionResult refresh(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx,
             Instant start) throws Exception {
         RunBudget budget = RunBudget.standard(settings.maxRunMinutes * 60_000L, MAX_NODES).stopWhen(ctx::isStopped);
-        RefreshResult result = RefreshRun.run(resolver, statusProvider, settings, ScanConfig.defaults(settings.excludedGroups), budget, start, version);
+        RefreshResult result = RefreshRun.run(resolver, statusProvider, settings, ScanConfig.from(settings), budget, start, version);
         rec.components = result.components;
         rec.nodesVisited = result.nodesVisited;
         rec.warnings.addAll(result.warnings);
@@ -127,14 +127,14 @@ public class RefreshJob implements JobExecutor {
         }
         if (result.files == null) {
             return finish(resolver, rec, RunRecord.KEPT_PREVIOUS,
-                    "A project could not be read, so the previous snapshot was kept. See the project messages.", ctx, false);
+                    "A project could not be read, so the previous library was kept. See the project messages.", ctx, false);
         }
         final PublishService publisher = new PublishService(replicator);
         SnapshotStore.write(resolver, result.files, paths -> {
             try {
                 publisher.retire(resolver, paths);
             } catch (Exception e) {
-                LOG.warn("Could not take {} old file(s) off Publish before deleting them", paths.size(), e);
+                LOG.warn("Could not take {} usage file(s) off Publish before deleting them", paths.size(), e);
             }
         });
         rec.snapshotWritten = true;
@@ -142,16 +142,16 @@ public class RefreshJob implements JobExecutor {
         try {
             publishOrUnpublish(resolver, settings, rec);
         } catch (Exception e) {
-            LOG.error("The snapshot was written but publishing failed", e);
-            return finish(resolver, rec, RunRecord.FAILED, "The snapshot was written, but publishing failed: " + e.getMessage(), ctx, true);
+            LOG.error("The library was written but publishing failed", e);
+            return finish(resolver, rec, RunRecord.FAILED, "The library was written, but publishing failed: " + e.getMessage(), ctx, true);
         }
         return finish(resolver, rec, RunRecord.SUCCEEDED, message + (rec.published ? "; queued for publishing" : ""), ctx, false);
     }
 
     private JobExecutionResult applyPublish(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx)
             throws Exception {
-        if (settings.publishEnabled && resolver.getResource(SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST) == null) {
-            return finish(resolver, rec, RunRecord.KEPT_PREVIOUS, "Publishing is on, but there is no snapshot yet. Run a refresh first.", ctx, false);
+        if (settings.publishEnabled && resolver.getResource(SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY) == null) {
+            return finish(resolver, rec, RunRecord.KEPT_PREVIOUS, "Publishing is on, but the library has not been generated yet. Run a refresh first.", ctx, false);
         }
         publishOrUnpublish(resolver, settings, rec);
         return finish(resolver, rec, RunRecord.SUCCEEDED, rec.published ? "Queued for publishing" : "Not published", ctx, false);
@@ -161,7 +161,7 @@ public class RefreshJob implements JobExecutor {
         PublishService publisher = new PublishService(replicator);
         if (settings.publishEnabled) {
             String page = LibraryPage.ensure(resolver, settings);
-            publisher.publish(resolver, page, SnapshotStore.currentNames(resolver));
+            publisher.publish(resolver, page);
             rec.published = true;
         } else {
             publisher.unpublish(resolver, LibraryPage.path(settings));

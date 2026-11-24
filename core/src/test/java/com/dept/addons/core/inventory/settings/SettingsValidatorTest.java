@@ -103,4 +103,25 @@ class SettingsValidatorTest {
         List<String> c = codes(s);
         assertTrue(c.contains("pageCap:range") && c.contains("maxRunMinutes:range"), c.toString());
     }
+
+    private static InventorySettings withOptions(java.util.List<String> names, java.util.List<String> superTypes, java.util.Set<DetailSection> sections) {
+        return new InventorySettings(3, "T", "", "/content/dept-addons", "component-library", Collections.singletonList(ProjectSettings.defaultsFor("acme")),
+                ScheduleSettings.OFF, false, Collections.<String>emptyList(), WhereUsedMode.PUBLISHED, 500, 60, true, names, superTypes, sections);
+    }
+
+    @Test
+    void atLeastOneDetailSectionIsRequired() {
+        assertEquals(Arrays.asList("detailSections:required"),
+                codes(withOptions(Collections.<String>emptyList(), Collections.<String>emptyList(), java.util.EnumSet.noneOf(DetailSection.class))));
+        assertEquals(new ArrayList<String>(),
+                codes(withOptions(Arrays.asList("section", "content/spacer"), Arrays.asList("layoutblock"), java.util.EnumSet.of(DetailSection.BUSINESS))));
+    }
+
+    @Test
+    void hiddenNamesAndSuperTypesMustBeSensible() {
+        assertEquals(Arrays.asList("hiddenComponents:value"),
+                codes(withOptions(Arrays.asList("ok", " "), Collections.<String>emptyList(), java.util.EnumSet.allOf(DetailSection.class))));
+        assertEquals(Arrays.asList("hiddenSuperTypes:value"),
+                codes(withOptions(Collections.<String>emptyList(), Arrays.asList("../x"), java.util.EnumSet.allOf(DetailSection.class))));
+    }
 }

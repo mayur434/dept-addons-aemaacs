@@ -3,7 +3,9 @@ package com.dept.addons.core.inventory.settings;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The settings as the console sends and receives them, bound to a plain object by Gson. Missing fields keep the default of
@@ -35,6 +37,10 @@ public final class SettingsJson {
         public String whereUsed = WhereUsedMode.PUBLISHED.name();
         public int pageCap = InventorySettings.DEFAULT_PAGE_CAP;
         public int maxRunMinutes = InventorySettings.DEFAULT_MAX_RUN_MINUTES;
+        public boolean hideHelpers = true;
+        public List<String> hiddenComponents = new ArrayList<String>();
+        public List<String> hiddenSuperTypes = new ArrayList<String>();
+        public List<String> detailSections = allSections();
         public List<Project> projects = new ArrayList<Project>();
     }
 
@@ -53,6 +59,14 @@ public final class SettingsJson {
     private SettingsJson() {
     }
 
+    private static List<String> allSections() {
+        List<String> all = new ArrayList<String>();
+        for (DetailSection s : DetailSection.values()) {
+            all.add(s.key());
+        }
+        return all;
+    }
+
     public static InventorySettings parse(String json) throws BadRequest {
         Dto d;
         try {
@@ -69,6 +83,14 @@ public final class SettingsJson {
         } catch (IllegalArgumentException e) {
             throw new BadRequest("whereUsed must be PUBLISHED, ALL or COUNTS_ONLY");
         }
+        Set<DetailSection> sections = EnumSet.noneOf(DetailSection.class);
+        for (String name : d.detailSections == null ? allSections() : d.detailSections) {
+            DetailSection section = DetailSection.of(name);
+            if (section == null) {
+                throw new BadRequest("detailSections may only contain business, authors and tech");
+            }
+            sections.add(section);
+        }
         List<ProjectSettings> projects = new ArrayList<ProjectSettings>();
         for (Project p : d.projects == null ? new ArrayList<Project>() : d.projects) {
             if (p == null) {
@@ -81,7 +103,8 @@ public final class SettingsJson {
         return new InventorySettings(d.version, orElse(d.title, ""), orElse(d.description, ""),
                 orElse(d.pageParentPath, InventorySettings.DEFAULT_PAGE_PARENT), orElse(d.pageName, InventorySettings.DEFAULT_PAGE_NAME),
                 projects, new ScheduleSettings(s.enabled, orElse(s.cron, ScheduleSettings.OFF.cron)), d.publishEnabled,
-                orEmpty(d.excludedGroups), mode, d.pageCap, d.maxRunMinutes);
+                orEmpty(d.excludedGroups), mode, d.pageCap, d.maxRunMinutes, d.hideHelpers, orEmpty(d.hiddenComponents),
+                orEmpty(d.hiddenSuperTypes), sections);
     }
 
     public static Dto toDto(InventorySettings s) {
@@ -98,6 +121,13 @@ public final class SettingsJson {
         d.whereUsed = s.whereUsed.name();
         d.pageCap = s.pageCap;
         d.maxRunMinutes = s.maxRunMinutes;
+        d.hideHelpers = s.hideHelpers;
+        d.hiddenComponents = new ArrayList<String>(s.hiddenComponents);
+        d.hiddenSuperTypes = new ArrayList<String>(s.hiddenSuperTypes);
+        d.detailSections = new ArrayList<String>();
+        for (DetailSection section : s.detailSections) {
+            d.detailSections.add(section.key());
+        }
         for (ProjectSettings p : s.projects) {
             Project pd = new Project();
             pd.name = p.name;

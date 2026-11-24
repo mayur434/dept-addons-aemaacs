@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 
 class LibraryBootstrapTest {
 
-    private static SnapshotData.Row row(String project, String name, String title) {
-        SnapshotData.Row r = new SnapshotData.Row();
+    private static SnapshotData.Component row(String project, String name, String title) {
+        SnapshotData.Component r = new SnapshotData.Component();
         r.project = project;
         r.name = name;
         r.key = project + ":" + name;
@@ -36,15 +36,34 @@ class LibraryBootstrapTest {
         r.hasDialog = true;
         r.createdAt = 1L;
         r.updatedAt = 2L;
+        r.superType = "core/wcm/components/teaser/v2/teaser";
+        r.version = "1.0";
+        r.tags = Arrays.asList("t");
+        SnapshotData.Field f = new SnapshotData.Field();
+        f.name = "./title";
+        f.label = "Title";
+        f.type = "x/textfield";
+        f.required = true;
+        SnapshotData.Field dup = new SnapshotData.Field();
+        dup.name = "./title";
+        r.dialog = Arrays.asList(f, dup);
         return r;
     }
 
-    private static SnapshotData data(SnapshotData.Row... rows) {
-        SnapshotData.Manifest m = new SnapshotData.Manifest();
+    private static SnapshotData data(SnapshotData.Component... rows) {
+        return data(null, rows);
+    }
+
+    /** @param sections the library's detail sections, or null to leave the default (all three) */
+    private static SnapshotData data(List<String> sections, SnapshotData.Component... rows) {
+        SnapshotData.Document m = new SnapshotData.Document();
         m.generatedAt = "2026-11-22T10:00:00Z";
         m.library.whereUsed = "published";
+        if (sections != null) {
+            m.library.detailSections = sections;
+        }
         java.util.Set<String> projects = new java.util.LinkedHashSet<String>();
-        for (SnapshotData.Row r : rows) {
+        for (SnapshotData.Component r : rows) {
             projects.add(r.project);
         }
         for (String p : projects) {
@@ -53,22 +72,8 @@ class LibraryBootstrapTest {
             ps.assetRoot = "/content/dam/" + p + "/catalog";
             m.projects.add(ps);
         }
-        java.util.Map<String, SnapshotData.Detail> details = new java.util.HashMap<String, SnapshotData.Detail>();
-        for (SnapshotData.Row r : rows) {
-            SnapshotData.Detail d = new SnapshotData.Detail();
-            d.version = "1.0";
-            d.tags = Arrays.asList("t");
-            SnapshotData.Field f = new SnapshotData.Field();
-            f.name = "./title";
-            f.label = "Title";
-            f.type = "x/textfield";
-            f.required = true;
-            SnapshotData.Field dup = new SnapshotData.Field();
-            dup.name = "./title";
-            d.dialog = Arrays.asList(f, dup);
-            details.put(r.key, d);
-        }
-        return new SnapshotData(m, Arrays.asList(rows), details);
+        m.components = new ArrayList<SnapshotData.Component>(Arrays.asList(rows));
+        return new SnapshotData(m);
     }
 
     private static final class FakeAssets implements AssetSource {
@@ -149,6 +154,44 @@ class LibraryBootstrapTest {
     }
 
     @Test
+    void theDataNamesTheSectionsOfTheDetailPageAllThreeByDefault() {
+        Map<String, Object> boot = LibraryBootstrap.build(data(row("acme", "content/hero", "Hero")), new FakeAssets(), r -> usage("/x"), "acme/content/hero", false);
+        assertEquals(Arrays.asList("business", "authors", "tech"), boot.get("sections"));
+        Map<String, Object> c = comp(boot, 0);
+        assertEquals("acme/components/content/hero", c.get("resourceType"));
+        assertEquals("core/wcm/components/teaser/v2/teaser", c.get("superType"));
+        assertEquals(1, ((List<?>) c.get("dialogFields")).size());
+        assertEquals(1, ((List<?>) c.get("usages")).size());
+    }
+
+    @Test
+    void aSectionThatIsSwitchedOffLeavesItsDataOutOfThePage() {
+        Map<String, Object> noTech = LibraryBootstrap.build(data(Arrays.asList("business", "authors"), row("acme", "content/hero", "Hero")), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertEquals(Arrays.asList("business", "authors"), noTech.get("sections"));
+        assertEquals("", comp(noTech, 0).get("resourceType"));
+        assertEquals("", comp(noTech, 0).get("superType"));
+        assertEquals(1, ((List<?>) comp(noTech, 0).get("dialogFields")).size());
+
+        Map<String, Object> noAuthors = LibraryBootstrap.build(data(Arrays.asList("business", "tech"), row("acme", "content/hero", "Hero")), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertEquals(0, ((List<?>) comp(noAuthors, 0).get("dialogFields")).size());
+        assertEquals("acme/components/content/hero", comp(noAuthors, 0).get("resourceType"));
+
+        Map<String, Object> noBusiness = LibraryBootstrap.build(data(Arrays.asList("tech"), row("acme", "content/hero", "Hero")), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertEquals(0, ((List<?>) comp(noBusiness, 0).get("usages")).size(), "the page list is part of the business section");
+        assertEquals(3, comp(noBusiness, 0).get("usageCount"), "the count stays: the listing sorts and filters by it");
+    }
+
+    @Test
+    void sectionsAreListedInAFixedOrderAndUnknownNamesAreIgnored() {
+        Map<String, Object> boot = LibraryBootstrap.build(data(Arrays.asList("tech", "nonsense", "business"), row("acme", "content/hero", "Hero")), new FakeAssets(),
+                r -> usage(), null, false);
+        assertEquals(Arrays.asList("business", "tech"), boot.get("sections"));
+    }
+
+    @Test
     void anUnknownSuffixSelectsNothing() {
         Map<String, Object> boot = LibraryBootstrap.build(data(row("acme", "content/hero", "Hero")), new FakeAssets(), r -> usage("/x"), "acme/nope", false);
         assertFalse(comp(boot, 0).containsKey("usages"));
@@ -186,9 +229,9 @@ class LibraryBootstrapTest {
 
     @Test
     void averageQualityAndGenerationTime() {
-        SnapshotData.Row a = row("acme", "a", "A");
+        SnapshotData.Component a = row("acme", "a", "A");
         a.qualityScore = 100;
-        SnapshotData.Row b = row("acme", "b", "B");
+        SnapshotData.Component b = row("acme", "b", "B");
         b.qualityScore = 51;
         Map<String, Object> boot = LibraryBootstrap.build(data(a, b), new FakeAssets(), r -> usage(), null, false);
         assertEquals(76, boot.get("averageQualityScore"));
@@ -214,7 +257,7 @@ class LibraryBootstrapTest {
 
     @Test
     void textInTheDataCannotEndTheScriptBlockItSitsIn() {
-        SnapshotData.Row r = row("acme", "content/hero", "</script><img src=x onerror=alert(1)>");
+        SnapshotData.Component r = row("acme", "content/hero", "</script><img src=x onerror=alert(1)>");
         r.description = "a & b <b>";
         String json = Json.write(LibraryBootstrap.build(data(r), new FakeAssets(), x -> usage(), null, false));
         assertFalse(json.contains("</script>"), json);

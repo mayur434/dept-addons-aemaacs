@@ -19,9 +19,7 @@ import com.day.cq.replication.Replicator;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import javax.jcr.Session;
 import org.apache.sling.testing.mock.sling.ResourceResolverType;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +42,7 @@ class PublishServiceTest {
         session = context.resourceResolver().adaptTo(Session.class);
         service = new PublishService(replicator);
         context.create().resource(PAGE);
-        file(SnapshotStore.MANIFEST);
+        file(SnapshotStore.LIBRARY);
     }
 
     private String file(String name) {
@@ -58,14 +56,13 @@ class PublishServiceTest {
         when(replicator.getReplicationStatus(session, path)).thenReturn(st);
     }
 
-    private Set<String> dataFiles(int n) {
-        Set<String> names = new LinkedHashSet<String>();
+    /** n usage files, as the store keeps them; returns their paths. */
+    private List<String> usageFiles(int n) {
+        List<String> paths = new ArrayList<String>();
         for (int i = 0; i < n; i++) {
-            String name = String.format("detail-%02d.%016x.json", i % 100, i);
-            file(name);
-            names.add(name);
+            paths.add(file("usage-p" + i + ".json"));
         }
-        return names;
+        return paths;
     }
 
     private static String[] arr(String... s) {
@@ -73,26 +70,23 @@ class PublishServiceTest {
     }
 
     @Test
-    void publishSendsDataFirstThenThePageAndTheManifestLast() throws Exception {
-        Set<String> names = dataFiles(2);
-        service.publish(context.resourceResolver(), PAGE, names);
+    void publishSendsTheUsageFilesFirstThenThePageAndTheLibraryLast() throws Exception {
+        List<String> usage = usageFiles(2);
+        service.publish(context.resourceResolver(), PAGE);
         InOrder order = inOrder(replicator);
-        List<String> expected = new ArrayList<String>();
-        for (String n : names) {
-            expected.add(ROOT + "/" + n);
-        }
-        order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), aryEq(expected.toArray(new String[0])), isNull(ReplicationOptions.class));
+        order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), aryEq(usage.toArray(new String[0])), isNull(ReplicationOptions.class));
         order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), aryEq(arr(PAGE)), isNull(ReplicationOptions.class));
-        order.verify(replicator).replicate(session, ReplicationActionType.ACTIVATE, ROOT + "/" + SnapshotStore.MANIFEST);
+        order.verify(replicator).replicate(session, ReplicationActionType.ACTIVATE, ROOT + "/" + SnapshotStore.LIBRARY);
     }
 
     @Test
-    void manyFilesGoInBulkCallsOfAtMostOneHundredPaths() throws Exception {
-        service.publish(context.resourceResolver(), PAGE, dataFiles(250));
+    void manyUsageFilesGoInBulkCallsOfAtMostOneHundredPaths() throws Exception {
+        usageFiles(250);
+        service.publish(context.resourceResolver(), PAGE);
         org.mockito.ArgumentCaptor<String[]> captor = org.mockito.ArgumentCaptor.forClass(String[].class);
         verify(replicator, org.mockito.Mockito.atLeastOnce()).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), captor.capture(), isNull(ReplicationOptions.class));
         List<String[]> calls = captor.getAllValues();
-        assertEquals(4, calls.size(), "100 + 100 + 50 data files, then the page");
+        assertEquals(4, calls.size(), "100 + 100 + 50 usage files, then the page");
         assertEquals(100, calls.get(0).length);
         assertEquals(100, calls.get(1).length);
         assertEquals(50, calls.get(2).length);
@@ -100,55 +94,53 @@ class PublishServiceTest {
     }
 
     @Test
-    void whatIsAlreadyOnPublishIsNotSentAgainExceptTheManifest() throws Exception {
-        Set<String> names = dataFiles(2);
-        for (String n : names) {
-            activated(ROOT + "/" + n, true);
+    void theFilesAreOverwrittenByEveryRunSoTheyAreSentAgainEvenWhenActivated() throws Exception {
+        List<String> usage = usageFiles(2);
+        for (String p : usage) {
+            activated(p, true);
         }
         activated(PAGE, true);
-        service.publish(context.resourceResolver(), PAGE, names);
-        verify(replicator, never()).replicate(any(Session.class), any(ReplicationActionType.class), any(String[].class), any());
-        verify(replicator).replicate(session, ReplicationActionType.ACTIVATE, ROOT + "/" + SnapshotStore.MANIFEST);
+        activated(ROOT + "/" + SnapshotStore.LIBRARY, true);
+        service.publish(context.resourceResolver(), PAGE);
+        verify(replicator).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), aryEq(usage.toArray(new String[0])), isNull(ReplicationOptions.class));
+        verify(replicator, never()).replicate(eq(session), eq(ReplicationActionType.ACTIVATE), aryEq(arr(PAGE)), isNull(ReplicationOptions.class));
+        verify(replicator).replicate(session, ReplicationActionType.ACTIVATE, ROOT + "/" + SnapshotStore.LIBRARY);
     }
 
     @Test
-    void aFileThatIsNotInTheRepositoryIsSkipped() throws Exception {
-        List<String> done = service.publish(context.resourceResolver(), PAGE, new LinkedHashSet<String>(java.util.Arrays.asList("catalog.0123456789abcdef.json")));
-        assertEquals(java.util.Arrays.asList(PAGE, ROOT + "/" + SnapshotStore.MANIFEST), done);
+    void withoutUsageFilesOnlyThePageAndTheLibraryAreSent() throws Exception {
+        List<String> done = service.publish(context.resourceResolver(), PAGE);
+        assertEquals(java.util.Arrays.asList(PAGE, ROOT + "/" + SnapshotStore.LIBRARY), done);
     }
 
     @Test
-    void unpublishTakesTheManifestOffFirstThenThePageThenTheRest() throws Exception {
-        Set<String> names = dataFiles(2);
-        String manifest = ROOT + "/" + SnapshotStore.MANIFEST;
-        activated(manifest, true);
+    void unpublishTakesTheLibraryOffFirstThenThePageThenTheRest() throws Exception {
+        List<String> usage = usageFiles(2);
+        String library = ROOT + "/" + SnapshotStore.LIBRARY;
+        activated(library, true);
         activated(PAGE, true);
-        for (String n : names) {
-            activated(ROOT + "/" + n, true);
+        for (String p : usage) {
+            activated(p, true);
         }
         List<String> done = service.unpublish(context.resourceResolver(), PAGE);
-        assertEquals(manifest, done.get(0));
+        assertEquals(library, done.get(0));
         assertEquals(PAGE, done.get(1));
         assertEquals(4, done.size());
         InOrder order = inOrder(replicator);
-        order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.DEACTIVATE), aryEq(arr(manifest)), isNull(ReplicationOptions.class));
+        order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.DEACTIVATE), aryEq(arr(library)), isNull(ReplicationOptions.class));
         order.verify(replicator).replicate(eq(session), eq(ReplicationActionType.DEACTIVATE), aryEq(arr(PAGE)), isNull(ReplicationOptions.class));
     }
 
     @Test
     void unpublishingWhatIsNotOnPublishDoesNothing() throws Exception {
-        dataFiles(2);
+        usageFiles(2);
         assertTrue(service.unpublish(context.resourceResolver(), PAGE).isEmpty());
         verify(replicator, never()).replicate(any(Session.class), any(ReplicationActionType.class), any(String[].class), any());
     }
 
     @Test
     void retiringTakesOnlyTheActivatedFilesOffPublishInOneCall() throws Exception {
-        Set<String> names = dataFiles(3);
-        List<String> paths = new ArrayList<String>();
-        for (String n : names) {
-            paths.add(ROOT + "/" + n);
-        }
+        List<String> paths = usageFiles(3);
         activated(paths.get(0), true);
         activated(paths.get(2), true);
         service.retire(context.resourceResolver(), paths);

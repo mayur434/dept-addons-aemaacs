@@ -9,11 +9,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import javax.jcr.Binary;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
@@ -26,16 +26,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Keeps the snapshot files in the DAM, through {@code AssetManager} (the way the Phase 0 probe wrote and published them on
- * both platforms). Order matters and is the point of the format: new hash-named data files first, then the previous
- * manifest is kept as {@code manifest.previous.json}, then {@code manifest.json}, which is the only file a reader starts
- * from, last. Files of older generations are then removed ({@link Retention}).
+ * Keeps the library files in the DAM, through {@code AssetManager} (the way the Phase 0 probe wrote and published them on both
+ * platforms). There is one library: {@code library.json} and one {@code usage-<project>.json} per project, each with a fixed
+ * name that the next run overwrites. The usage files are written first and {@code library.json} last, so the library never
+ * names a usage file that is not there. A usage file whose project is no longer part of the library is removed, after it has
+ * been taken off Publish.
  */
 public final class SnapshotStore {
 
     public static final String ROOT = "/content/dam/dept-addons/component-library";
-    public static final String MANIFEST = "manifest.json";
-    public static final String PREVIOUS = "manifest.previous.json";
+    public static final String LIBRARY = SnapshotFiles.LIBRARY_NAME;
+    private static final Pattern USAGE_FILE = Pattern.compile("usage-[A-Za-z0-9_.-]+\\.json");
     private static final String JSON = "application/json";
     private static final Logger LOG = LoggerFactory.getLogger(SnapshotStore.class);
 
@@ -43,59 +44,71 @@ public final class SnapshotStore {
     }
 
     /**
-     * Writes the snapshot. {@code beforeDelete} is called once with the paths of all old files just before they are deleted, so
-     * the caller can take them off Publish first (one bulk call).
+     * Writes the library. A usage file whose content is unchanged is not written again. {@code beforeDelete} is called once with the
+     * paths of the usage files that are no longer needed, just before they are deleted, so the caller can take them off Publish.
      *
-     * @return the paths of the files written (new data files, then the manifest)
+     * @return the paths of the files written, the library last
      */
     public static List<String> write(ResourceResolver resolver, SnapshotFiles files, Consumer<List<String>> beforeDelete)
             throws RepositoryException, PersistenceException {
-        Resource folder = ResourceUtil.getOrCreateResource(resolver, ROOT, "sling:OrderedFolder", "sling:OrderedFolder", true);
+        ResourceUtil.getOrCreateResource(resolver, ROOT, "sling:OrderedFolder", "sling:OrderedFolder", true);
         List<String> written = new ArrayList<String>();
-        for (Map.Entry<String, byte[]> f : files.dataFiles().entrySet()) {
-            if (folder.getChild(f.getKey()) == null) { // hash-named: an existing file is already the right content
-                put(resolver, ROOT + "/" + f.getKey(), f.getValue());
-                written.add(ROOT + "/" + f.getKey());
+        for (Map.Entry<String, byte[]> f : files.usageFiles().entrySet()) {
+            String path = ROOT + "/" + f.getKey();
+            String current = read(resolver, path);
+            if (current == null || !Arrays.equals(current.getBytes(StandardCharsets.UTF_8), f.getValue())) {
+                put(resolver, path, f.getValue());
+                written.add(path);
             }
         }
-        String previousManifest = read(resolver, ROOT + "/" + MANIFEST);
-        if (previousManifest != null) {
-            put(resolver, ROOT + "/" + PREVIOUS, previousManifest.getBytes(StandardCharsets.UTF_8));
-        }
-        put(resolver, ROOT + "/" + MANIFEST, files.manifest());
-        written.add(ROOT + "/" + MANIFEST);
+        put(resolver, ROOT + "/" + LIBRARY, files.library());
+        written.add(ROOT + "/" + LIBRARY);
 
-        Set<String> existing = new LinkedHashSet<String>();
-        Resource refreshed = resolver.getResource(ROOT);
-        if (refreshed != null) {
-            for (Resource c : refreshed.getChildren()) {
-                existing.add(c.getName());
+        List<Resource> stale = new ArrayList<Resource>();
+        List<String> stalePaths = new ArrayList<String>();
+        Resource folder = resolver.getResource(ROOT);
+        if (folder != null) {
+            for (Resource c : folder.getChildren()) {
+                if (USAGE_FILE.matcher(c.getName()).matches() && !files.usageFiles().containsKey(c.getName())) {
+                    stale.add(c);
+                    stalePaths.add(c.getPath());
+                }
             }
         }
-        Set<String> current = ManifestFiles.namesIn(new String(files.manifest(), StandardCharsets.UTF_8));
-        List<Resource> old = new ArrayList<Resource>();
-        List<String> oldPaths = new ArrayList<String>();
-        for (String name : Retention.toDelete(existing, current, ManifestFiles.namesIn(previousManifest))) {
-            Resource r = resolver.getResource(ROOT + "/" + name);
-            if (r != null) {
-                old.add(r);
-                oldPaths.add(r.getPath());
-            }
-        }
-        if (!oldPaths.isEmpty()) {
-            beforeDelete.accept(oldPaths);
-            for (Resource r : old) {
+        if (!stalePaths.isEmpty()) {
+            beforeDelete.accept(stalePaths);
+            for (Resource r : stale) {
                 resolver.delete(r);
             }
         }
         resolver.commit();
-        LOG.info("Snapshot written: {} file(s) new, manifest {}", written.size() - 1, MANIFEST);
+        LOG.info("Library written: {} file(s) changed, {} usage file(s) removed", written.size(), stalePaths.size());
         return written;
     }
 
-    /** The file names (not paths) of the current generation, from the manifest in the DAM; empty when there is none. */
-    public static Set<String> currentNames(ResourceResolver resolver) {
-        return ManifestFiles.namesIn(read(resolver, ROOT + "/" + MANIFEST));
+    /** The paths of the usage files that are there now. */
+    public static List<String> usagePaths(ResourceResolver resolver) {
+        List<String> out = new ArrayList<String>();
+        Resource folder = resolver.getResource(ROOT);
+        if (folder != null) {
+            for (Resource c : folder.getChildren()) {
+                if (USAGE_FILE.matcher(c.getName()).matches()) {
+                    out.add(c.getPath());
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A value that changes when the file at {@code path} is replaced: its modification time and the size of its original. Null when
+     * there is no such asset. The reader uses it to know whether what it parsed last time is still the file.
+     */
+    public static String stamp(ResourceResolver resolver, String path) {
+        Resource resource = resolver.getResource(path);
+        Asset asset = resource == null ? null : resource.adaptTo(Asset.class);
+        Rendition original = asset == null ? null : asset.getOriginal();
+        return original == null ? null : asset.getLastModified() + ":" + original.getSize();
     }
 
     private static void put(ResourceResolver resolver, String path, byte[] bytes) throws RepositoryException {

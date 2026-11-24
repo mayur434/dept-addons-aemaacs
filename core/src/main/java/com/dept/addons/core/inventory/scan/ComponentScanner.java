@@ -1,80 +1,84 @@
 package com.dept.addons.core.inventory.scan;
 
 import com.day.cq.wcm.api.components.Component;
+import com.day.cq.wcm.api.components.ComponentManager;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.snapshot.ComponentEntry;
 import com.dept.addons.core.inventory.snapshot.DialogField;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.resource.ValueMap;
 
 /**
- * Reads what the library shows about the components of one project, using the AEM component API. The components come from
- * {@code ComponentManager#getComponents()} (the same list the component browser uses), narrowed to the project's folder
- * {@code /apps/<project>/components}. The rules are the extension's ({@code ComponentLibraryServlet#addComponent}):
+ * Reads what the library shows about the components of one project, using the AEM component API. Only the project's own
+ * folder {@code /apps/<project>/components} is read: the folder is walked, and each {@code cq:Component} node found is turned
+ * into a {@code Component} with {@code ComponentManager#getComponent(path)}. The component list of the whole instance is never
+ * loaded, so nothing outside the configured folder can appear. The rules are the extension's
+ * ({@code ComponentLibraryServlet#addComponent}), with the console's choices on top:
  *
  * <ul>
- *   <li>a component needs a {@code componentGroup} that is not excluded, and its folder name and super type must not mark it
- *       as structural (container, parsys, page);</li>
+ *   <li>a component in the {@code .hidden} group, or in a group the console excludes, is left out whether or not it is used on
+ *       pages; one with <b>no</b> group is shown under {@value #OTHERS};</li>
+ *   <li>helper components (container, grid, parsys, page) are left out unless the console switched that off, as are the names
+ *       and super types the console lists ({@link ScanConfig#hides});</li>
  *   <li>its {@code name} is the folder path under the component root, its category the first folder of that path;</li>
  *   <li>the dialog is its own or the inherited one, the quality score counts dialog, README, thumbnail, owner, status and
  *       version;</li>
- *   <li>README and thumbnail are looked up by path in {@code <assetRoot>/<name>/} (the DAM), never under {@code /apps}.</li>
+ *   <li>README and thumbnail are only looked up by path in {@code <assetRoot>/<name>/} (the DAM) to record that they exist; the
+ *       library page reads them from the DAM when it is requested.</li>
  * </ul>
  */
 public final class ComponentScanner {
 
+    /** The group shown for a component that has none. */
+    public static final String OTHERS = "Others";
+    static final int MAX_DEPTH = 12;
+
     private ComponentScanner() {
     }
 
-    /**
-     * @param all every component of the instance, from {@code ComponentManager#getComponents()}; fetched once per run by the
-     *            caller because it does not depend on the project
-     */
-    public static ScanResult scan(ResourceResolver resolver, Collection<Component> all, ProjectSettings project, ScanConfig cfg,
+    public static ScanResult scan(ResourceResolver resolver, ComponentManager components, ProjectSettings project, ScanConfig cfg,
             RunBudget budget) {
         String root = project.componentRoot();
-        if (resolver.getResource(root) == null) {
+        Resource rootResource = resolver.getResource(root);
+        if (rootResource == null) {
             return new ScanResult(false, new ArrayList<ComponentEntry>(), 0, 0);
         }
-        List<ComponentEntry> found = new ArrayList<ComponentEntry>();
+        List<Component> found = new ArrayList<Component>();
+        collect(rootResource, components, budget, 0, found);
+        List<ComponentEntry> entries = new ArrayList<ComponentEntry>();
         int hidden = 0;
         int structural = 0;
-        for (Component c : all) {
-            if (!c.getPath().startsWith(root + "/")) {
-                continue;
-            }
-            budget.checkpoint();
+        for (Component c : found) {
             String group = c.getComponentGroup();
-            if (group == null || group.isEmpty() || cfg.excludedGroups.contains(group)) {
+            String name = c.getPath().substring(root.length() + 1);
+            if (group != null && !group.isEmpty() && cfg.excludedGroups.contains(group)) {
                 hidden++;
-            } else if (isStructural(c.getName(), c.getProperties().get("sling:resourceSuperType", String.class), cfg)) {
+            } else if (cfg.hides(name, c.getProperties().get("sling:resourceSuperType", String.class))) {
                 structural++;
             } else {
-                found.add(entry(resolver, project, cfg, c, group, budget));
+                entries.add(entry(resolver, project, cfg, c, group == null || group.isEmpty() ? OTHERS : group, budget));
             }
         }
-        return new ScanResult(true, found, hidden, structural);
+        return new ScanResult(true, entries, hidden, structural);
     }
 
-    static boolean isStructural(String name, String superType, ScanConfig cfg) {
-        if (name != null && cfg.excludedLeafNames.contains(name.toLowerCase(Locale.ROOT))) {
-            return true;
-        }
-        if (superType != null && !superType.isEmpty()) {
-            String needle = superType.toLowerCase(Locale.ROOT);
-            for (String token : cfg.excludedSuperTypeTokens) {
-                if (needle.contains(token)) {
-                    return true;
+    /** Walks the folders under the component root. A component is not entered: what is inside it (dialog, edit config) is not a component. */
+    private static void collect(Resource folder, ComponentManager components, RunBudget budget, int depth, List<Component> out) {
+        for (Resource child : folder.getChildren()) {
+            budget.checkpoint();
+            if ("cq:Component".equals(child.getValueMap().get("jcr:primaryType", String.class))) {
+                Component c = components.getComponent(child.getPath());
+                if (c != null) {
+                    out.add(c);
                 }
+            } else if (depth < MAX_DEPTH) {
+                collect(child, components, budget, depth + 1, out);
             }
         }
-        return false;
     }
 
     private static ComponentEntry entry(ResourceResolver resolver, ProjectSettings project, ScanConfig cfg, Component c, String group,

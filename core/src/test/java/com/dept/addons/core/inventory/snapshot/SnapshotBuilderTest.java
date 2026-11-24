@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -47,59 +46,60 @@ class SnapshotBuilderTest {
         return new String(b, StandardCharsets.UTF_8);
     }
 
-    private static String onlyName(SnapshotFiles f, String prefix) {
-        String found = null;
-        for (String n : f.dataFiles().keySet()) {
-            if (n.startsWith(prefix)) {
-                assertEquals(null, found, "more than one " + prefix);
-                found = n;
-            }
-        }
-        return found;
-    }
-
     @Test
-    void sameInputGivesIdenticalBytesAndNamesWhateverTheOrder() {
+    void sameInputGivesIdenticalBytesWhateverTheOrder() {
         List<ComponentEntry> a = Arrays.asList(comp("acme", "content/a", "A"), comp("acme", "content/b", "B"));
         List<ComponentEntry> b = Arrays.asList(a.get(1), a.get(0));
         SnapshotFiles x = SnapshotBuilder.build(input(a));
         SnapshotFiles y = SnapshotBuilder.build(input(b));
-        assertEquals(x.dataFiles().keySet(), y.dataFiles().keySet());
-        assertArrayEquals(x.manifest(), y.manifest());
-        for (Map.Entry<String, byte[]> e : x.dataFiles().entrySet()) {
-            assertArrayEquals(e.getValue(), y.dataFiles().get(e.getKey()), e.getKey());
+        assertArrayEquals(x.library(), y.library());
+        assertEquals(x.usageFiles().keySet(), y.usageFiles().keySet());
+        for (Map.Entry<String, byte[]> e : x.usageFiles().entrySet()) {
+            assertArrayEquals(e.getValue(), y.usageFiles().get(e.getKey()), e.getKey());
         }
     }
 
     @Test
-    void aChangeInTheDataChangesTheFileName() {
+    void theNamesAreFixedWhateverTheData() {
         SnapshotFiles x = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "content/a", "A"))));
         SnapshotFiles y = SnapshotBuilder.build(input(Collections.singletonList(comp("acme", "content/a", "A2"))));
-        assertNotEquals(x.dataFiles().keySet(), y.dataFiles().keySet());
+        assertEquals(x.usageFiles().keySet(), y.usageFiles().keySet(), "the next run overwrites the same files");
+        assertEquals(Collections.singleton("usage-acme.json"), x.usageFiles().keySet());
+        assertEquals("library.json", SnapshotFiles.LIBRARY_NAME);
+        assertNotEquals(text(x.library()), text(y.library()));
     }
 
     @Test
-    void manifestNamesEveryFileAndOnlyThoseFilesAndTheAssetRoot() {
-        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/a", "A"))));
-        String m = text(f.manifest());
+    void theLibraryHoldsTheSettingsTheProjectsAndEveryComponentInOneFile() {
+        SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/a", "A"), comp("acme", "content/b", "B"))));
+        String m = text(f.library());
         assertTrue(m.contains("\"schemaVersion\":\"1.0\""), m);
         assertTrue(m.contains("\"generatedAt\":\"2026-11-22T10:00:00Z\""), m);
         assertTrue(m.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), m);
-        assertEquals(3, f.dataFiles().size(), f.dataFiles().keySet().toString()); // catalog, one detail shard, one usage
-        for (String name : f.dataFiles().keySet()) {
-            assertTrue(m.contains("\"" + name + "\""), name + " is not in the manifest: " + m);
-            assertTrue(Pattern.matches("(catalog|detail-\\d\\d|usage-[A-Za-z0-9_-]+)\\.[0-9a-f]{16}\\.json", name), name);
-        }
+        assertTrue(m.contains("\"componentCount\":2"), m);
+        assertTrue(m.contains("\"detailSections\":[\"business\",\"authors\",\"tech\"]"), m);
+        assertTrue(m.contains("acme:content/a") && m.contains("acme:content/b"), m);
+        assertEquals(1, f.usageFiles().size(), "usage is kept apart, one file per project");
+        assertFalse(m.contains("/content/acme/en"), "no page list in the library: " + m);
     }
 
     @Test
-    void theCatalogRowCarriesWhatTheListingNeeds() {
+    void theChosenSectionsAreRecordedInTheirFixedOrder() {
+        SnapshotInput in = new SnapshotInput(T, "0.1.0", "L", "d", "published", "h",
+                Collections.singletonList(new ProjectStatus("acme", ProjectStatus.State.OK, 0, "", "/content/dam/acme/catalog")), new ArrayList<ComponentEntry>(),
+                java.util.EnumSet.of(com.dept.addons.core.inventory.settings.DetailSection.TECH, com.dept.addons.core.inventory.settings.DetailSection.BUSINESS));
+        assertTrue(text(SnapshotBuilder.build(in).library()).contains("\"detailSections\":[\"business\",\"tech\"]"));
+    }
+
+    @Test
+    void aComponentCarriesWhatTheListingAndTheDetailPageNeed() {
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/hero", "Hero"))));
-        String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
+        String library = text(f.library());
         for (String expected : new String[] {"\"key\":\"acme:content/hero\"", "\"name\":\"content/hero\"", "\"title\":\"Hero\"",
             "\"category\":\"Content\"", "\"categoryKey\":\"content\"", "\"subCategory\":\"Content\"", "\"owner\":\"web-team\"",
-            "\"status\":\"active\"", "\"qualityGrade\":\"A\"", "\"usageCount\":2", "\"hasDialog\":true", "\"documented\":true"}) {
-            assertTrue(catalog.contains(expected), expected + " missing from " + catalog);
+            "\"status\":\"active\"", "\"qualityGrade\":\"A\"", "\"usageCount\":2", "\"hasDialog\":true", "\"documented\":true",
+            "\"version\":\"1.0.0\"", "\"tags\":[\"hero\",\"marketing\"]", "\"name\":\"./title\""}) {
+            assertTrue(library.contains(expected), expected + " missing from " + library);
         }
     }
 
@@ -107,51 +107,42 @@ class SnapshotBuilderTest {
     void anOverlayAndItsOriginalSpellTheSameResourceType() {
         ComponentEntry e = ComponentEntry.builder("acme", "content/a", "/apps/acme/components/content/a").superType("/libs/core/wcm/components/teaser/v2/teaser").build();
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(e)));
-        String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
-        assertTrue(catalog.contains("\"resourceType\":\"acme/components/content/a\""), catalog);
-        assertTrue(catalog.contains("\"superType\":\"core/wcm/components/teaser/v2/teaser\""), catalog);
-        assertFalse(catalog.contains("/apps/") || catalog.contains("/libs/"), catalog);
+        String library = text(f.library());
+        assertTrue(library.contains("\"resourceType\":\"acme/components/content/a\""), library);
+        assertTrue(library.contains("\"superType\":\"core/wcm/components/teaser/v2/teaser\""), library);
+        assertFalse(library.contains("/apps/") || library.contains("/libs/"), library);
     }
 
     @Test
-    void sameNameInTwoProjectsStaysTwoComponents() {
+    void sameNameInTwoProjectsStaysTwoComponentsWithOneUsageFileEach() {
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/teaser", "Teaser"), comp("beta", "content/teaser", "Teaser"))));
-        String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
-        assertTrue(catalog.contains("acme:content/teaser"), catalog);
-        assertTrue(catalog.contains("beta:content/teaser"), catalog);
+        String library = text(f.library());
+        assertTrue(library.contains("acme:content/teaser"), library);
+        assertTrue(library.contains("beta:content/teaser"), library);
+        assertEquals(new java.util.TreeSet<String>(Arrays.asList("usage-acme.json", "usage-beta.json")), new java.util.TreeSet<String>(f.usageFiles().keySet()));
     }
 
     @Test
-    void anEmptyRunStillProducesAManifestThatSaysEmpty() {
+    void aProjectNameMapsToItsOwnUsageFileName() {
+        assertEquals("usage-acme.json", SnapshotBuilder.usageFileName("acme"));
+        assertEquals("usage-a.b-c_d.json", SnapshotBuilder.usageFileName("a.b-c_d"));
+        assertNotEquals(SnapshotBuilder.usageFileName("a.b"), SnapshotBuilder.usageFileName("a_b"));
+    }
+
+    @Test
+    void aComponentWithoutPagesHasNoUsageEntry() {
+        ComponentEntry e = base("acme", "content/a", "A").usage(0, new ArrayList<PageRef>()).build();
+        assertTrue(SnapshotBuilder.build(input(Arrays.asList(e))).usageFiles().isEmpty());
+    }
+
+    @Test
+    void anEmptyRunStillProducesALibraryThatSaysEmpty() {
         SnapshotFiles f = SnapshotBuilder.build(input(new ArrayList<ComponentEntry>()));
-        String m = text(f.manifest());
+        String m = text(f.library());
         assertTrue(m.contains("\"componentCount\":0"), m);
         assertTrue(m.contains("\"state\":\"empty\""), m);
-        assertEquals(1, f.dataFiles().size()); // an empty catalog, nothing else
-    }
-
-    @Test
-    void largeDetailIsSplitIntoShardsAndEveryComponentPointsAtOne() {
-        List<ComponentEntry> many = new ArrayList<ComponentEntry>();
-        List<DialogField> fields = new ArrayList<DialogField>();
-        for (int i = 0; i < 40; i++) {
-            fields.add(new DialogField("./field" + i, "A rather long label for field number " + i, "granite/ui/components/coral/foundation/form/textfield", i % 2 == 0));
-        }
-        for (int i = 0; i < 300; i++) {
-            many.add(base("acme", "content/c" + i, "C" + i).dialog(true, false, false, false, fields).build());
-        }
-        SnapshotFiles f = SnapshotBuilder.build(input(many));
-        int shards = 0;
-        for (Map.Entry<String, byte[]> e : f.dataFiles().entrySet()) {
-            if (e.getKey().startsWith("detail-")) {
-                shards++;
-                assertTrue(e.getValue().length < 260_000, e.getKey() + " is " + e.getValue().length + " bytes");
-            }
-        }
-        assertTrue(shards >= 5, "shards: " + shards);
-        String catalog = text(f.dataFiles().get(onlyName(f, "catalog.")));
-        assertTrue(catalog.contains("\"shard\":" + (shards - 1)), "the last shard is referenced");
-        assertFalse(catalog.contains("\"shard\":null"));
+        assertTrue(m.contains("\"components\":[]"), m);
+        assertTrue(f.usageFiles().isEmpty());
     }
 
     @Test
@@ -166,8 +157,8 @@ class SnapshotBuilderTest {
                 Collections.singletonList(c));
         SnapshotFiles f = SnapshotBuilder.build(in);
         List<String> all = new ArrayList<String>();
-        all.add(text(f.manifest()));
-        for (byte[] b : f.dataFiles().values()) {
+        all.add(text(f.library()));
+        for (byte[] b : f.usageFiles().values()) {
             all.add(text(b));
         }
         for (String s : all) {

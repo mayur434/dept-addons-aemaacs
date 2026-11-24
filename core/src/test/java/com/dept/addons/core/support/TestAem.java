@@ -29,43 +29,11 @@ import org.apache.sling.testing.mock.jcr.MockQueryResult;
 
 /**
  * What the AEM Mocks do not provide for the APIs the add-on uses, added with Mockito the way the AEM Mock documentation
- * suggests: {@code ComponentManager#getComponents()} (unsupported in the mock, real in AEM), the replication status of a page,
- * and the result of a query. Everything else in the tests is the mock's own implementation of the AEM API.
+ * suggests: the replication status of a page and the result of a query. Everything else in the tests is the mock's own implementation of the AEM API.
  */
 public final class TestAem {
 
     private TestAem() {
-    }
-
-    /**
-     * A resolver whose {@code ComponentManager} also answers {@code getComponents()} with every {@code cq:Component} under /apps
-     * and /libs (the mock does not implement it; real AEM does). Everything else is the mock resolver itself. Call it again after
-     * adding components.
-     */
-    public static ResourceResolver resolverWithComponentList(AemContext context) {
-        ResourceResolver real = context.resourceResolver();
-        ComponentManager realManager = real.adaptTo(ComponentManager.class);
-        List<Component> all = new ArrayList<Component>();
-        for (String root : new String[] {"/apps", "/libs"}) {
-            collect(real.getResource(root), realManager, all);
-        }
-        ComponentManager manager = mock(ComponentManager.class, delegatesTo(realManager));
-        doReturn(all).when(manager).getComponents(); // not when(...): that would call the unsupported real method
-        ResourceResolver wrapper = mock(ResourceResolver.class, delegatesTo(real));
-        doReturn(manager).when(wrapper).adaptTo(ComponentManager.class);
-        return wrapper;
-    }
-
-    private static void collect(Resource r, ComponentManager real, List<Component> out) {
-        if (r == null) {
-            return;
-        }
-        if ("cq:Component".equals(r.getValueMap().get("jcr:primaryType", String.class))) {
-            out.add(real.getComponent(r.getPath()));
-        }
-        for (Resource c : r.getChildren()) {
-            collect(c, real, out);
-        }
     }
 
     /** A page counts as activated when its {@code cq:lastReplicationAction} is {@code Activate}, as the real status reads it. */

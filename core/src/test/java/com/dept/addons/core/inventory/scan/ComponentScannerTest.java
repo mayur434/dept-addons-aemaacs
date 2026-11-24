@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.day.cq.wcm.api.components.Component;
 import com.day.cq.wcm.api.components.ComponentManager;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.snapshot.ComponentEntry;
@@ -16,7 +15,6 @@ import com.dept.addons.core.support.TestAem;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import org.junit.jupiter.api.Test;
@@ -60,22 +58,7 @@ class ComponentScannerTest {
 
     private ScanResult scan(ScanConfig cfg, RunBudget budget) {
         ComponentManager cm = context.resourceResolver().adaptTo(ComponentManager.class);
-        Collection<Component> all = new java.util.ArrayList<Component>();
-        collect(context.resourceResolver().getResource("/apps"), cm, all);
-        collect(context.resourceResolver().getResource("/libs"), cm, all);
-        return ComponentScanner.scan(context.resourceResolver(), all, ACME, cfg, budget);
-    }
-
-    private static void collect(org.apache.sling.api.resource.Resource r, ComponentManager cm, Collection<Component> out) {
-        if (r == null) {
-            return;
-        }
-        if ("cq:Component".equals(r.getValueMap().get("jcr:primaryType", String.class))) {
-            out.add(cm.getComponent(r.getPath()));
-        }
-        for (org.apache.sling.api.resource.Resource c : r.getChildren()) {
-            collect(c, cm, out);
-        }
+        return ComponentScanner.scan(context.resourceResolver(), cm, ACME, cfg, budget);
     }
 
     private static ComponentEntry byName(ScanResult r, String name) {
@@ -133,14 +116,77 @@ class ComponentScannerTest {
     }
 
     @Test
-    void hiddenAndGrouplessComponentsAreLeftOutAndCounted() {
+    void hiddenComponentsAreLeftOutAndCountedAndGrouplessOnesAreShownUnderOthers() {
         component(ROOT + "/c/hidden", ".hidden");
         component(ROOT + "/c/nogroup", null);
         component(ROOT + "/c/emptygroup", "");
         component(ROOT + "/c/shown", "G");
         ScanResult r = scan();
+        assertEquals(3, r.components.size());
+        assertEquals(1, r.hidden);
+        assertEquals("Others", byName(r, "c/nogroup").group);
+        assertEquals("Others", byName(r, "c/nogroup").subCategory, "the sub category follows the group");
+        assertEquals("Others", byName(r, "c/emptygroup").group);
+        assertEquals("G", byName(r, "c/shown").group);
+        assertNull(byName(r, "c/hidden"));
+    }
+
+    @Test
+    void aComponentOutsideTheConfiguredFolderIsNeverRead() {
+        component(ROOT + "/c/mine", "G");
+        component("/apps/other/components/c/theirs", "G");
+        component("/apps/acme/components-extra/c/near", "G");
+        component("/libs/core/wcm/components/teaser/v2/teaser", "Core");
+        ScanResult r = scan();
         assertEquals(1, r.components.size());
-        assertEquals(3, r.hidden);
+        assertEquals("c/mine", r.components.get(0).name);
+    }
+
+    @Test
+    void theComponentListOfTheWholeInstanceIsNeverLoaded() {
+        component(ROOT + "/c/mine", "G");
+        ComponentManager real = context.resourceResolver().adaptTo(ComponentManager.class);
+        ComponentManager spy = org.mockito.Mockito.spy(real);
+        ComponentScanner.scan(context.resourceResolver(), spy, ACME, ScanConfig.defaults(), TestAem.unlimited());
+        org.mockito.Mockito.verify(spy, org.mockito.Mockito.never()).getComponents();
+    }
+
+    @Test
+    void componentsAreFoundAtAnyDepthButNotInsideAComponent() {
+        component(ROOT + "/structure/header/v1/header", "G");
+        component(ROOT + "/structure/header/v1/header/inner", "G");
+        ScanResult r = scan();
+        assertEquals(1, r.components.size());
+        assertEquals("structure/header/v1/header", r.components.get(0).name);
+    }
+
+    @Test
+    void namesAndSuperTypesChosenInTheConsoleAreLeftOutAndCountedAsHelpers() {
+        component(ROOT + "/c/section", "G");
+        component(ROOT + "/c/spacer", "G");
+        component(ROOT + "/d/spacer", "G");
+        component(ROOT + "/c/styled", "G", "sling:resourceSuperType", "acme/components/base/layoutblock");
+        component(ROOT + "/c/hero", "G");
+        ScanConfig cfg = ScanConfig.from(new com.dept.addons.core.inventory.settings.InventorySettings(1, "L", "", "/content/dept-addons", "p",
+                Arrays.asList(ACME), com.dept.addons.core.inventory.settings.ScheduleSettings.OFF, false, Collections.<String>emptyList(),
+                com.dept.addons.core.inventory.settings.WhereUsedMode.PUBLISHED, 100, 60, true, Arrays.asList("Section", "c/spacer"),
+                Arrays.asList("base/LayoutBlock"), java.util.EnumSet.allOf(com.dept.addons.core.inventory.settings.DetailSection.class)));
+        ScanResult r = scan(cfg, TestAem.unlimited());
+        assertEquals(2, r.components.size(), "hero and d/spacer: a whole path matches only that component, a bare name any folder of that name");
+        assertEquals(3, r.structural);
+        assertNull(byName(r, "c/section"));
+        assertNull(byName(r, "c/spacer"));
+        assertNotNull(byName(r, "d/spacer"));
+    }
+
+    @Test
+    void helpersCanBeSwitchedBackOn() {
+        component(ROOT + "/structure/container", "G");
+        ScanConfig cfg = ScanConfig.from(new com.dept.addons.core.inventory.settings.InventorySettings(1, "L", "", "/content/dept-addons", "p",
+                Arrays.asList(ACME), com.dept.addons.core.inventory.settings.ScheduleSettings.OFF, false, Collections.<String>emptyList(),
+                com.dept.addons.core.inventory.settings.WhereUsedMode.PUBLISHED, 100, 60, false, Collections.<String>emptyList(),
+                Collections.<String>emptyList(), java.util.EnumSet.allOf(com.dept.addons.core.inventory.settings.DetailSection.class)));
+        assertEquals(1, scan(cfg, TestAem.unlimited()).components.size());
     }
 
     @Test

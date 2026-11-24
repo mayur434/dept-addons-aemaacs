@@ -6,6 +6,15 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- One library instead of a manifest with hash-named files (owner request): the run writes `library.json` (settings, project state and every
+  component with its dialog fields) and one `usage-<project>.json` per project, each overwritten in place, the usage files first and the
+  library last. Removed: the manifest, `manifest.previous.json`, the hash-named catalog and detail shards, and the retention of a previous
+  generation. The reader keeps the parsed library while the file's modification time and size are unchanged (at most five minutes).
+  Publishing sends all usage files and then the library on every run.
+- Only the configured component folder is read: the scan walks `/apps/<project>/components` and asks `ComponentManager#getComponent` for each
+  `cq:Component` node, so the instance's whole component list is never loaded; the console's project list reads the folders of `/apps`
+  the same way.
+- A component with no `componentGroup` is shown under "Others" (it was left out). `.hidden` is still always left out.
 - SDK gaps closed (found with Adobe's AEMaaCS skills): the replicate permission is asked of `Replicator#checkPermission`, publishing and
   unpublishing use bulk `replicate` calls of at most 100 paths with the status read through `Replicator#getReplicationStatus`, "where
   used" reads page status in one `ReplicationStatusProvider#getBatchReplicationStatus` call per component (page by page where the
@@ -33,6 +42,11 @@ per repository and is published next to every release.
   `com.dept.addons`; the parked request model moved to `com.dept.addons.core.contentanalysis`.
 
 ### Added
+- Console section "Components shown": hide helper components (container, layout grid, parsys, page; on by default), hide more by folder
+  name, path or super type, and the existing group list moved there.
+- Console section "Sections of the component page": Business, Authors and Tech can each be switched off for the whole library (the data of a
+  switched-off section is left out of the page), and visitors can narrow the view with `?sections=business`, `?sections=authors,tech`
+  (applied in the browser, so every variant is the same cacheable page; the request is kept in links).
 - The component library page (micro-site): the `library` component and `LibraryModel` embed the snapshot as JSON in the page, and the
   `dept-addons.site` client library (the extension's script and styles ported with neutral tokens and a dark-mode block) draws the
   listing and detail views from it: fuzzy search, filter pills, favourites, sort, quality metrics, stale banner, carousel and

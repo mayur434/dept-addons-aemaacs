@@ -118,4 +118,64 @@ class SettingsJsonTest {
         assertEquals(InventorySettings.DEFAULT_PAGE_CAP, s.pageCap);
         assertEquals("Component Library", s.title);
     }
+
+    @Test
+    void theLibraryOptionsDefaultToHelpersHiddenAndAllThreeSections() throws Exception {
+        InventorySettings s = SettingsJson.parse("{\"title\":\"T\"}");
+        assertTrue(s.hideHelpers);
+        assertEquals(Collections.emptyList(), s.hiddenComponents);
+        assertEquals(Collections.emptyList(), s.hiddenSuperTypes);
+        assertEquals(java.util.EnumSet.allOf(DetailSection.class), s.detailSections);
+        InventorySettings nulls = SettingsJson.parse("{\"title\":\"T\",\"detailSections\":null,\"hiddenComponents\":null,\"hiddenSuperTypes\":null}");
+        assertEquals(java.util.EnumSet.allOf(DetailSection.class), nulls.detailSections);
+    }
+
+    @Test
+    void theLibraryOptionsAreParsedAndComeBackIdentically() throws Exception {
+        String json = "{\"title\":\"T\",\"hideHelpers\":false,\"hiddenComponents\":[\"section\",\"content/spacer\"],"
+                + "\"hiddenSuperTypes\":[\"layoutblock\"],\"detailSections\":[\"Tech\",\"business\"]}";
+        InventorySettings s = SettingsJson.parse(json);
+        assertEquals(false, s.hideHelpers);
+        assertEquals(Arrays.asList("section", "content/spacer"), s.hiddenComponents);
+        assertEquals(Arrays.asList("layoutblock"), s.hiddenSuperTypes);
+        assertEquals(java.util.EnumSet.of(DetailSection.BUSINESS, DetailSection.TECH), s.detailSections);
+        assertEquals(SettingsJson.toJson(s), SettingsJson.toJson(SettingsJson.parse(SettingsJson.toJson(s))));
+        assertTrue(SettingsJson.toJson(s).contains("\"detailSections\":[\"business\",\"tech\"]"), SettingsJson.toJson(s));
+    }
+
+    @Test
+    void anUnknownSectionIsRejected() {
+        assertThrows(SettingsJson.BadRequest.class, new Executable() {
+            @Override
+            public void execute() throws Exception {
+                SettingsJson.parse("{\"detailSections\":[\"business\",\"admin\"]}");
+            }
+        });
+    }
+
+    @Test
+    void theLibraryOptionsSurviveTheRepositoryTree() throws Exception {
+        InventorySettings s = SettingsJson.parse("{\"title\":\"T\",\"hideHelpers\":false,\"hiddenComponents\":[\"section\"],"
+                + "\"hiddenSuperTypes\":[\"layoutblock\"],\"detailSections\":[\"authors\"],\"projects\":[{\"name\":\"acme\"}]}");
+        InventorySettings back = SettingsTree.of(s).toSettings();
+        assertEquals(false, back.hideHelpers);
+        assertEquals(Arrays.asList("section"), back.hiddenComponents);
+        assertEquals(Arrays.asList("layoutblock"), back.hiddenSuperTypes);
+        assertEquals(java.util.EnumSet.of(DetailSection.AUTHORS), back.detailSections);
+    }
+
+    @Test
+    void aTreeSavedBeforeTheOptionsExistedShowsAllSectionsAndHidesHelpers() {
+        InventorySettings d = new SettingsTree(new java.util.HashMap<String, Object>(), new java.util.LinkedHashMap<String, java.util.Map<String, Object>>()).toSettings();
+        assertTrue(d.hideHelpers);
+        assertEquals(java.util.EnumSet.allOf(DetailSection.class), d.detailSections);
+    }
+
+    @Test
+    void sectionNamesAreMatchedInAnyCaseAndOtherwiseNull() {
+        assertEquals(DetailSection.TECH, DetailSection.of(" Tech "));
+        assertEquals(null, DetailSection.of("admin"));
+        assertEquals(null, DetailSection.of(null));
+        assertEquals("authors", DetailSection.AUTHORS.key());
+    }
 }

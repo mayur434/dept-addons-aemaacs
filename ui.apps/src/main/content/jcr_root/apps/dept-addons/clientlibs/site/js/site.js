@@ -27,7 +27,39 @@
     /* Detail URL for a component. The name is a relative path (brand/content/hero): keep its slashes so
        the link survives dispatchers and Jetty, which reject or 404 an encoded %2F in a path. */
     function detailHref(pagePath, name) {
-        return pagePath + ".html/" + String(name).split("/").map(encodeURIComponent).join("/");
+        return pagePath + ".html/" + String(name).split("/").map(encodeURIComponent).join("/") + sectionsQuery();
+    }
+
+    /* ------ detail sections: Business, Authors, Tech ------ */
+    var ALL_SECTIONS = ["business", "authors", "tech"];
+
+    /* The sections the visitor asked for in the address (?sections=business,tech), only known names, in the fixed order. */
+    function requestedSections() {
+        var raw = "";
+        try { raw = new URLSearchParams(window.location.search).get("sections") || ""; } catch (e) { raw = ""; }
+        var asked = raw.toLowerCase().split(",").map(function (v) { return v.trim(); });
+        return ALL_SECTIONS.filter(function (name) { return asked.indexOf(name) >= 0; });
+    }
+
+    /* The sections the library carries: what the console switched on. The data names them; older data names none, so all three. */
+    function carriedSections() {
+        var list = catalogData && catalogData.sections;
+        if (!list || !list.length) return ALL_SECTIONS.slice();
+        return ALL_SECTIONS.filter(function (name) { return list.indexOf(name) >= 0; });
+    }
+
+    /* What is shown: the requested sections that the library carries; with no usable request, everything it carries.
+       The request only narrows the view. It cannot show a section the console switched off, whose data is not in the page. */
+    function shownSections() {
+        var carried = carriedSections();
+        var shown = requestedSections().filter(function (name) { return carried.indexOf(name) >= 0; });
+        return shown.length ? shown : carried;
+    }
+
+    /* Appended to detail links, so a link like ?sections=business stays business-only as the visitor moves between components. */
+    function sectionsQuery() {
+        var asked = requestedSections();
+        return asked.length ? "?sections=" + asked.join(",") : "";
     }
 
     function formatDate(epoch) {
@@ -916,7 +948,7 @@
         var html = '<div class="dept-lib-detail">';
 
         html += '<nav class="dept-lib-detail__breadcrumb">';
-        html += '<a href="' + pagePath + '.html">Component Library</a>';
+        html += '<a href="' + pagePath + '.html' + sectionsQuery() + '">Component Library</a>';
         html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>';
         html += "<span>" + esc(comp.title) + "</span>";
         html += "</nav>";
@@ -937,7 +969,36 @@
 
         html += carouselSection(comp);
 
-        html += '<div class="dept-lib-audience-group dept-lib-audience-group--business">';
+        var shown = shownSections();
+        var carried = carriedSections();
+        html += shown.indexOf("business") >= 0 ? businessGroup(comp, carried) : "";
+        html += shown.indexOf("authors") >= 0 ? authorsGroup(comp) : "";
+        html += shown.indexOf("tech") >= 0 ? techGroup(comp, pagePath) : "";
+
+        if (comp.readmeText) {
+            html += '<div class="dept-lib-readme">' + (comp.readmeUnpublished ? unpublishedBadge() : "") + '<div id="dept-lib-readme-content"></div></div>';
+        }
+
+        html += "</div>";
+        main.innerHTML = html;
+
+        if (comp.readmeText) {
+            // The README arrives as raw text in the page data and is rendered here; md2html escapes all of it first.
+            var readmeEl = document.getElementById("dept-lib-readme-content");
+            if (readmeEl) readmeEl.innerHTML = md2html(comp.readmeText);
+        }
+
+        bindCarousel();
+        bindUsageModal(comp);
+        bindCopyButtons();
+        bindLightbox();
+    }
+
+    /* ------ the three audience sections of the detail page ------ */
+    /* `carried` lists the sections the library carries: a row about authoring options or the resource type is only shown when its
+       own section is carried, because otherwise its data was left out of the page and the row would read 0 or be empty. */
+    function businessGroup(comp, carried) {
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--business">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Business &amp; Designers</span>' +
             '<p class="dept-lib-audience-group__desc">What this component is, and where it\u2019s live today.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
@@ -945,9 +1006,9 @@
         html += infoRow("Category", esc(comp.category || "General"));
         html += infoRow("Sub category", esc(subLabel(comp.subCategory || comp.group)));
         html += infoRow("Used on", esc(comp.usageCount || 0) + ((comp.usageCount === 1) ? " page" : " pages"));
-        html += infoRow("Authoring options", esc((comp.dialogFields || []).length));
+        if (carried.indexOf("authors") >= 0) html += infoRow("Authoring options", esc((comp.dialogFields || []).length));
         html += infoRow("Example images", esc((comp.layouts || []).length));
-        html += infoRow("Resource type", "<code>" + esc(comp.resourceType) + "</code>");
+        if (carried.indexOf("tech") >= 0 && comp.resourceType) html += infoRow("Resource type", "<code>" + esc(comp.resourceType) + "</code>");
         if (comp.owner) html += infoRow("Owner", esc(comp.owner));
         if (comp.status) html += infoRow("Status", esc(comp.status));
         if (comp.version) html += infoRow("Version", esc(comp.version));
@@ -962,9 +1023,11 @@
         if (createdLabel) html += infoRow("Created", esc(createdLabel));
         html += "</div>";
         html += usageSection(comp);
-        html += "</div></div>";
+        return html + "</div></div>";
+    }
 
-        html += '<div class="dept-lib-audience-group dept-lib-audience-group--authors">';
+    function authorsGroup(comp) {
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--authors">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Authors</span>' +
             '<p class="dept-lib-audience-group__desc">Configuration available when adding this component to a page.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
@@ -980,9 +1043,11 @@
         } else {
             html += '<p class="dept-lib-fields__empty">No configurable options \u2014 this component renders as-is.</p>';
         }
-        html += "</div></div></div>";
+        return html + "</div></div></div>";
+    }
 
-        html += '<div class="dept-lib-audience-group dept-lib-audience-group--tech">';
+    function techGroup(comp, pagePath) {
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--tech">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Tech</span>' +
             '<p class="dept-lib-audience-group__desc">Implementation details \u2014 relationships, inheritance, and code snippets.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
@@ -1010,25 +1075,7 @@
         html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">Content XML</h3><button class="dept-lib-code-section__copy">Copy</button></div>';
         html += "<pre><code>" + esc("<" + leafName + "\n    jcr:primaryType=\"nt:unstructured\"\n    sling:resourceType=\"" + comp.resourceType + "\"/>") + "</code></pre></div>";
 
-        html += "</div></div>";
-
-        if (comp.readmeText) {
-            html += '<div class="dept-lib-readme">' + (comp.readmeUnpublished ? unpublishedBadge() : "") + '<div id="dept-lib-readme-content"></div></div>';
-        }
-
-        html += "</div>";
-        main.innerHTML = html;
-
-        if (comp.readmeText) {
-            // The README arrives as raw text in the page data and is rendered here; md2html escapes all of it first.
-            var readmeEl = document.getElementById("dept-lib-readme-content");
-            if (readmeEl) readmeEl.innerHTML = md2html(comp.readmeText);
-        }
-
-        bindCarousel();
-        bindUsageModal(comp);
-        bindCopyButtons();
-        bindLightbox();
+        return html + "</div></div>";
     }
 
     /* ------ preview carousel (one image at a time; desktop / mobile / …) ------ */
@@ -1494,7 +1541,7 @@
             esc: esc, detailHref: detailHref, cardCompare: cardCompare, formatDate: formatDate,
             getSuffix: getSuffix, superTypeChainOf: superTypeChainOf, fuzzyScore: fuzzyScore,
             usageHref: usageHref, badgeStyle: badgeStyle, badgeClass: badgeClass, renderCard: renderCard, staleNotice: staleNotice,
-            md2html: md2html,
+            md2html: md2html, shownSections: shownSections, requestedSections: requestedSections, sectionsQuery: sectionsQuery,
             setCatalog: function (data) { catalogData = data; }
         };
     }

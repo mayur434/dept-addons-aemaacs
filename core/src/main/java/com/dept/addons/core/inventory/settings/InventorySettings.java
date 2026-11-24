@@ -1,7 +1,9 @@
 package com.dept.addons.core.inventory.settings;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /** The Setup console's settings as one immutable value. {@code version} is the optimistic-lock counter. */
 public final class InventorySettings {
@@ -26,10 +28,30 @@ public final class InventorySettings {
     /** Most pages listed per component. */
     public final int pageCap;
     public final int maxRunMinutes;
+    /** Leave out the helper components (container, grid, parsys, page): they are not for the business. On unless switched off. */
+    public final boolean hideHelpers;
+    /** Components to leave out, by folder name ({@code section}) or by path under the component folder ({@code content/spacer}). */
+    public final List<String> hiddenComponents;
+    /** Components to leave out because their {@code sling:resourceSuperType} contains one of these texts. */
+    public final List<String> hiddenSuperTypes;
+    /** The sections the component detail page carries. */
+    public final Set<DetailSection> detailSections;
 
     public InventorySettings(long version, String title, String description, String pageParentPath, String pageName,
             List<ProjectSettings> projects, ScheduleSettings schedule, boolean publishEnabled, List<String> excludedGroups,
             WhereUsedMode whereUsed, int pageCap, int maxRunMinutes) {
+        this(version, title, description, pageParentPath, pageName, projects, schedule, publishEnabled, excludedGroups, whereUsed, pageCap,
+                maxRunMinutes, true, Collections.<String>emptyList(), Collections.<String>emptyList(), EnumSet.allOf(DetailSection.class));
+    }
+
+    public InventorySettings(long version, String title, String description, String pageParentPath, String pageName,
+            List<ProjectSettings> projects, ScheduleSettings schedule, boolean publishEnabled, List<String> excludedGroups,
+            WhereUsedMode whereUsed, int pageCap, int maxRunMinutes, boolean hideHelpers, List<String> hiddenComponents,
+            List<String> hiddenSuperTypes, Set<DetailSection> detailSections) {
+        this.hideHelpers = hideHelpers;
+        this.hiddenComponents = Collections.unmodifiableList(hiddenComponents);
+        this.hiddenSuperTypes = Collections.unmodifiableList(hiddenSuperTypes);
+        this.detailSections = Collections.unmodifiableSet(detailSections.isEmpty() ? EnumSet.noneOf(DetailSection.class) : EnumSet.copyOf(detailSections));
         this.version = version;
         this.title = title;
         this.description = description;
@@ -50,6 +72,12 @@ public final class InventorySettings {
             names.add(p.name);
         }
         return names;
+    }
+
+    /** The same settings with another version number (the optimistic-lock counter). */
+    public InventorySettings withVersion(long newVersion) {
+        return new InventorySettings(newVersion, title, description, pageParentPath, pageName, projects, schedule, publishEnabled,
+                excludedGroups, whereUsed, pageCap, maxRunMinutes, hideHelpers, hiddenComponents, hiddenSuperTypes, detailSections);
     }
 
     /** The settings of an instance that has never been configured: nothing selected, nothing scheduled, nothing published. */

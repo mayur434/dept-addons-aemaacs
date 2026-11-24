@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dept.addons.core.inventory.scan.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
+import com.dept.addons.core.inventory.settings.DetailSection;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.settings.ScheduleSettings;
@@ -21,9 +22,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apache.sling.testing.mock.sling.ResourceResolverType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,16 +74,16 @@ class RefreshRunTest {
     }
 
     private RefreshResult run(InventorySettings s) {
-        return RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), TestAem.unlimited(), NOW, "0.1.0");
+        return RefreshRun.run(context.resourceResolver(), null, s, ScanConfig.defaults(), TestAem.unlimited(), NOW, "0.1.0");
     }
 
-    private static String file(RefreshResult r, String prefix) {
-        for (Map.Entry<String, byte[]> e : r.files.dataFiles().entrySet()) {
-            if (e.getKey().startsWith(prefix)) {
-                return new String(e.getValue(), StandardCharsets.UTF_8);
-            }
-        }
-        return null;
+    private static String library(RefreshResult r) {
+        return new String(r.files.library(), StandardCharsets.UTF_8);
+    }
+
+    private static String usage(RefreshResult r, String project) {
+        byte[] bytes = r.files.usageFiles().get("usage-" + project + ".json");
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
     @Test
@@ -88,25 +91,25 @@ class RefreshRunTest {
         RefreshResult r = run(settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("acme")));
         assertNotNull(r.files);
         assertEquals(2, r.components);
-        String catalog = file(r, "catalog.");
-        assertTrue(catalog.contains("\"key\":\"acme:content/hero\""), catalog);
-        assertTrue(catalog.contains("\"usageCount\":1"), "hero is on the activated home page only: " + catalog);
-        String manifest = new String(r.files.manifest(), StandardCharsets.UTF_8);
-        assertTrue(manifest.contains("\"state\":\"ok\"") && manifest.contains("\"componentCount\":2"), manifest);
-        assertTrue(manifest.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), manifest);
-        assertTrue(manifest.contains("\"version\":\"0.1.0\""), manifest);
+        String library = library(r);
+        assertTrue(library.contains("\"key\":\"acme:content/hero\""), library);
+        assertTrue(library.contains("\"usageCount\":1"), "hero is on the activated home page only: " + library);
+        assertTrue(library.contains("\"state\":\"ok\"") && library.contains("\"componentCount\":2"), library);
+        assertTrue(library.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), library);
+        assertTrue(library.contains("\"version\":\"0.1.0\""), library);
+        assertTrue(library.contains("\"detailSections\":[\"business\",\"authors\",\"tech\"]"), library);
     }
 
     @Test
     void aPageThatUsesTheAppsSpellingOfTheResourceTypeCountsToo() {
         RefreshResult r = run(settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("acme")));
-        assertTrue(file(r, "usage-acme.").contains("acme:content/text"), file(r, "usage-acme."));
+        assertTrue(usage(r, "acme").contains("acme:content/text"), usage(r, "acme"));
     }
 
     @Test
     void theAllModeCountsEveryPage() {
         RefreshResult r = run(settings(WhereUsedMode.ALL, ProjectSettings.defaultsFor("acme")));
-        assertTrue(file(r, "catalog.").contains("\"usageCount\":2"), "hero is on home and draft");
+        assertTrue(library(r).contains("\"usageCount\":2"), "hero is on home and draft");
     }
 
     @Test
@@ -126,7 +129,7 @@ class RefreshRunTest {
         RefreshResult r = run(settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("quiet")));
         assertNotNull(r.files);
         assertEquals(ProjectStatus.State.EMPTY, r.projects.get(0).state);
-        assertTrue(new String(r.files.manifest(), StandardCharsets.UTF_8).contains("\"state\":\"empty\""));
+        assertTrue(library(r).contains("\"state\":\"empty\""));
     }
 
     @Test
@@ -148,7 +151,59 @@ class RefreshRunTest {
         assertEquals(1, r.warnings.size());
         assertTrue(r.warnings.get(0).contains("/content/nowhere"));
         assertTrue(statements.isEmpty());
-        assertTrue(file(r, "catalog.").contains("\"usageCount\":0"));
+        assertTrue(library(r).contains("\"usageCount\":0"));
+    }
+
+    private static InventorySettings options(boolean hideHelpers, List<String> hiddenComponents, List<String> hiddenSuperTypes, Set<DetailSection> sections) {
+        return new InventorySettings(1, "Library", "Desc", "/content/dept-addons", "component-library",
+                Arrays.asList(ProjectSettings.defaultsFor("acme")), ScheduleSettings.OFF, false, Collections.<String>emptyList(),
+                WhereUsedMode.PUBLISHED, 100, 60, hideHelpers, hiddenComponents, hiddenSuperTypes, sections);
+    }
+
+    private RefreshResult runWith(InventorySettings s) {
+        return RefreshRun.run(context.resourceResolver(), null, s, ScanConfig.from(s), TestAem.unlimited(), NOW, "0.1.0");
+    }
+
+    @Test
+    void onlyTheConfiguredProjectFolderIsReadNotOtherComponentsOfTheInstance() {
+        context.create().resource("/apps/other/components/content/banner", "jcr:primaryType", "cq:Component", "componentGroup", "G");
+        context.create().resource("/libs/core/wcm/components/title", "jcr:primaryType", "cq:Component", "componentGroup", "Core");
+        RefreshResult r = run(settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("acme")));
+        assertEquals(2, r.components);
+        assertFalse(library(r).contains("banner") || library(r).contains("title\":\"title"), library(r));
+    }
+
+    @Test
+    void helperComponentsAreLeftOutAndSwitchingThatOffBringsThemBack() {
+        context.create().resource("/apps/acme/components/structure/container", "jcr:primaryType", "cq:Component", "componentGroup", "G");
+        context.create().resource("/apps/acme/components/structure/section", "jcr:primaryType", "cq:Component", "componentGroup", "G");
+        Set<DetailSection> all = EnumSet.allOf(DetailSection.class);
+        assertEquals(3, runWith(options(true, Collections.<String>emptyList(), Collections.<String>emptyList(), all)).components, "section is not a built-in helper");
+        assertEquals(2, runWith(options(true, Arrays.asList("section"), Collections.<String>emptyList(), all)).components, "container and section are left out");
+        assertEquals(4, runWith(options(false, Collections.<String>emptyList(), Collections.<String>emptyList(), all)).components);
+    }
+
+    @Test
+    void aHiddenComponentIsLeftOutEvenThoughPagesUseIt() {
+        context.create().resource("/apps/acme/components/content/legacy", "jcr:primaryType", "cq:Component", "componentGroup", ".hidden");
+        context.create().resource("/content/acme/home/jcr:content/root/h", "sling:resourceType", "acme/components/content/legacy");
+        RefreshResult r = run(settings(WhereUsedMode.ALL, ProjectSettings.defaultsFor("acme")));
+        assertEquals(2, r.components);
+        assertFalse(library(r).contains("legacy"), library(r));
+    }
+
+    @Test
+    void aComponentWithoutAGroupIsShownUnderOthers() {
+        context.create().resource("/apps/acme/components/content/plain", "jcr:primaryType", "cq:Component");
+        RefreshResult r = run(settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("acme")));
+        assertEquals(3, r.components);
+        assertTrue(library(r).contains("\"group\":\"Others\""), library(r));
+    }
+
+    @Test
+    void theChosenSectionsAreWrittenIntoTheLibrary() {
+        RefreshResult r = runWith(options(true, Collections.<String>emptyList(), Collections.<String>emptyList(), EnumSet.of(DetailSection.BUSINESS, DetailSection.TECH)));
+        assertTrue(library(r).contains("\"detailSections\":[\"business\",\"tech\"]"), library(r));
     }
 
     @Test
@@ -156,8 +211,8 @@ class RefreshRunTest {
         InventorySettings s = settings(WhereUsedMode.PUBLISHED, ProjectSettings.defaultsFor("acme"));
         RefreshResult a = run(s);
         RefreshResult b = run(s);
-        assertEquals(a.files.dataFiles().keySet(), b.files.dataFiles().keySet());
-        assertEquals(new String(a.files.manifest(), StandardCharsets.UTF_8), new String(b.files.manifest(), StandardCharsets.UTF_8));
+        assertEquals(library(a), library(b));
+        assertEquals(a.files.usageFiles().keySet(), b.files.usageFiles().keySet());
     }
 
     @Test
@@ -177,7 +232,7 @@ class RefreshRunTest {
         assertThrows(RunBudget.Aborted.class, new Executable() {
             @Override
             public void execute() {
-                RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
+                RefreshRun.run(context.resourceResolver(), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
             }
         });
     }
@@ -198,7 +253,7 @@ class RefreshRunTest {
         RunBudget.Aborted a = assertThrows(RunBudget.Aborted.class, new Executable() {
             @Override
             public void execute() {
-                RefreshRun.run(TestAem.resolverWithComponentList(context), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
+                RefreshRun.run(context.resourceResolver(), null, s, ScanConfig.defaults(), b, NOW, "0.1.0");
             }
         });
         assertEquals(RunBudget.Reason.CANCELLED, a.reason());

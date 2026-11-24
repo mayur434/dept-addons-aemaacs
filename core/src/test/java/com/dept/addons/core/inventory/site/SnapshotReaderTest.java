@@ -40,31 +40,31 @@ class SnapshotReaderTest {
         SnapshotReader.Result r = reader.read(context.resourceResolver());
         assertNull(r.problem);
         SnapshotData d = r.data;
-        assertEquals("1.0", d.manifest.schemaVersion);
-        assertEquals("Acme Library", d.manifest.library.title);
+        assertEquals("1.0", d.document.schemaVersion);
+        assertEquals("Acme Library", d.library().title);
+        assertEquals(Arrays.asList("business", "authors", "tech"), d.library().detailSections);
         assertEquals("/content/dam/acme/catalog", d.project("acme").assetRoot);
-        assertEquals(1, d.rows.size());
-        SnapshotData.Row row = d.rows.get(0);
-        assertEquals("acme:content/hero", row.key);
-        assertEquals("Hero", row.title);
-        assertEquals("content", row.categoryKey);
-        assertEquals("A", row.qualityGrade);
-        assertEquals(2, row.usageCount);
-        assertEquals(1_760_000_000_000L, row.updatedAt);
-        SnapshotData.Detail detail = d.detailOf(row);
-        assertEquals("2.1.0", detail.version);
-        assertEquals(Arrays.asList("hero"), detail.tags);
-        assertEquals("./title", detail.dialog.get(0).name);
-        assertEquals("granite/ui/x/textfield", detail.dialog.get(0).type);
-        assertTrue(detail.dialog.get(0).required);
-        assertTrue(detail.hasEditConfig);
+        assertEquals(1, d.components.size());
+        SnapshotData.Component c = d.components.get(0);
+        assertEquals("acme:content/hero", c.key);
+        assertEquals("Hero", c.title);
+        assertEquals("content", c.categoryKey);
+        assertEquals("A", c.qualityGrade);
+        assertEquals(2, c.usageCount);
+        assertEquals(1_760_000_000_000L, c.updatedAt);
+        assertEquals("2.1.0", c.version);
+        assertEquals(Arrays.asList("hero"), c.tags);
+        assertEquals("./title", c.dialog.get(0).name);
+        assertEquals("granite/ui/x/textfield", c.dialog.get(0).type);
+        assertTrue(c.dialog.get(0).required);
+        assertTrue(c.hasEditConfig);
     }
 
     @Test
     void theUsageOfOneComponentIsReadFromItsProjectsFile() throws Exception {
         write(SampleSnapshot.snapshot("Hero"));
         SnapshotData d = reader.read(context.resourceResolver()).data;
-        SnapshotData.Usage u = reader.usage(context.resourceResolver(), d, d.rows.get(0));
+        SnapshotData.Usage u = reader.usage(context.resourceResolver(), d, d.components.get(0));
         assertEquals(2, u.total);
         assertEquals("/content/acme/en", u.pages.get(0).path);
         assertEquals("Home", u.pages.get(0).title);
@@ -74,60 +74,69 @@ class SnapshotReaderTest {
     void aComponentWithoutUsageGetsAnEmptyOne() throws Exception {
         write(SampleSnapshot.snapshot("Hero"));
         SnapshotData d = reader.read(context.resourceResolver()).data;
-        SnapshotData.Row other = new SnapshotData.Row();
+        SnapshotData.Component other = new SnapshotData.Component();
         other.project = "nowhere";
         other.key = "nowhere:x";
         assertEquals(0, reader.usage(context.resourceResolver(), d, other).total);
     }
 
     @Test
-    void noManifestMeansNotGeneratedYet() {
+    void noLibraryFileMeansNotGeneratedYet() {
         SnapshotReader.Result r = reader.read(context.resourceResolver());
         assertNull(r.data);
         assertTrue(r.problem.contains("not been generated"), r.problem);
     }
 
     @Test
-    void aDamagedManifestIsReportedNotThrown() {
-        put(SnapshotStore.MANIFEST, "{not json");
+    void aDamagedLibraryIsReportedNotThrown() {
+        put(SnapshotStore.LIBRARY, "{not json");
         SnapshotReader.Result r = reader.read(context.resourceResolver());
         assertNull(r.data);
         assertNotNull(r.problem);
-        put(SnapshotStore.MANIFEST, "[]");
+        put(SnapshotStore.LIBRARY, "[]");
         assertNotNull(new SnapshotReader().read(context.resourceResolver()).problem);
     }
 
     @Test
     void aNewerMajorVersionIsRefusedAndANewerMinorIsAccepted() throws Exception {
         write(SampleSnapshot.snapshot("Hero"));
-        String manifest = SnapshotStore.read(context.resourceResolver(), SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST);
-        put(SnapshotStore.MANIFEST, manifest.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"2.0\""));
+        String library = SnapshotStore.read(context.resourceResolver(), SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY);
+        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"2.0\""));
         SnapshotReader.Result newer = new SnapshotReader().read(context.resourceResolver());
         assertNull(newer.data);
         assertTrue(newer.problem.contains("newer format"), newer.problem);
-        put(SnapshotStore.MANIFEST, manifest.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"1.7\"").replace("\"settingsHash\"", "\"somethingNew\":1,\"settingsHash\""));
+        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"1.7\"").replace("\"settingsHash\"", "\"somethingNew\":1,\"settingsHash\""));
         assertNull(new SnapshotReader().read(context.resourceResolver()).problem, "a minor version only adds fields");
     }
 
     @Test
-    void aMissingDataFileIsReported() throws Exception {
-        SnapshotFiles f = SampleSnapshot.snapshot("Hero");
-        write(f);
-        context.resourceResolver().delete(context.resourceResolver().getResource(SnapshotStore.ROOT + "/" + f.dataFiles().keySet().iterator().next()));
-        SnapshotReader.Result r = new SnapshotReader().read(context.resourceResolver());
-        assertNull(r.data);
-        assertTrue(r.problem.contains("missing"), r.problem);
+    void aLibraryWrittenWithoutTheSectionsOptionCarriesAllThree() throws Exception {
+        write(SampleSnapshot.snapshot("Hero"));
+        String library = SnapshotStore.read(context.resourceResolver(), SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY);
+        put(SnapshotStore.LIBRARY, library.replaceAll(",?\"detailSections\":\\[[^\\]]*\\],?", ","));
+        SnapshotData d = new SnapshotReader().read(context.resourceResolver()).data;
+        assertNotNull(d);
+        assertEquals(Arrays.asList("business", "authors", "tech"), d.library().detailSections);
     }
 
     @Test
-    void theSameFilesAreParsedOnceAndANewSnapshotIsReadAfresh() throws Exception {
+    void theSameFileIsParsedOnceAndAReplacedFileIsReadAfresh() throws Exception {
         write(SampleSnapshot.snapshot("One"));
         SnapshotData first = reader.read(context.resourceResolver()).data;
-        assertSame(first, reader.read(context.resourceResolver()).data, "the same file names mean the same data");
-        write(SampleSnapshot.snapshot("Two"));
+        assertSame(first, reader.read(context.resourceResolver()).data, "the file has not changed");
+        write(SampleSnapshot.snapshot("A much longer title"));
         SnapshotData second = reader.read(context.resourceResolver()).data;
         assertNotSame(first, second);
-        assertEquals("Two", second.rows.get(0).title);
+        assertEquals("A much longer title", second.components.get(0).title);
+    }
+
+    @Test
+    void aParsedLibraryIsTrustedForAtMostFiveMinutes() throws Exception {
+        write(SampleSnapshot.snapshot("One"));
+        long t0 = 1_000_000L;
+        SnapshotData first = reader.read(context.resourceResolver(), t0).data;
+        assertSame(first, reader.read(context.resourceResolver(), t0 + SnapshotReader.MAX_AGE_MILLIS - 1).data);
+        assertNotSame(first, reader.read(context.resourceResolver(), t0 + SnapshotReader.MAX_AGE_MILLIS).data, "after five minutes the file is read again");
     }
 
     @Test

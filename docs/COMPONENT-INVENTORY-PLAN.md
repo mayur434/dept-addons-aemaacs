@@ -94,7 +94,7 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 | Discovery | project list from `/apps` minus platform folders, editable roots with checks, several content roots per project, overlay flagged, throttled walk for 1000+ components | | |
 | Console | optimistic save version, dedicated group with the caller's own rights, export / import, dry run, change audit | OSGi seed for defaults | |
 | Generation | explicit empty state, single-flight run, stop, restart-safe, per-project failure isolation, whole-snapshot replace, dialog defaults not exported | incremental scan | |
-| Publish | enable / disable (disable also removes the Publish copy), queue check, per-agent status, hash-named data files plus a small manifest for cache safety | | closed-user-group mode |
+| Publish | enable / disable (disable also removes the Publish copy), queue check, per-agent status, one `library.json` plus one usage file per project, each overwritten in place and replicated with the library last | | closed-user-group mode |
 | Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score and facets, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, deprecation banner, relationships and inheritance chain, HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | component duplicate check, Sling Model detection (both removed from the micro-site by the owner; any later return belongs to Content Analysis) |
 | Authoring | page created once by the console, repair if moved or deleted, excluded from language copies, live-copy rollout, navigation and sitemap | more than one library page | |
 | Theme | tokens, isolated CSS, validated client category | brand theme package | |
@@ -155,7 +155,7 @@ Author shows what exists on Author, with a small "not published" badge on Author
 
 | Lookup | Tier | Method | Index |
 | --- | --- | --- | --- |
-| Components of a project | Author | `ComponentManager#getComponents()`, narrowed to `/apps/<app>/components` | none (the platform's component list) |
+| Components of a project | Author | the folder `/apps/<app>/components` is walked and each `cq:Component` node found becomes a `Component` through `ComponentManager#getComponent(path)`; the instance's whole component list (`getComponents()`) is never loaded | none (path walk, nothing outside the configured folder is read) |
 | README of a component | Author and Publish | direct path `<assetRoot>/<component>/README.md`, at render time | none (path lookup) |
 | Thumbnails, carousel images | Author and Publish | the folder `<assetRoot>/<component>` by path, then its children (as the extension did) | none in the extension |
 | Templates, policies | Author | direct path | none |
@@ -172,9 +172,10 @@ stays. **To verify:** the definition on a real instance (build, name rules of Cl
 too on Cloud Service and what it costs there, and the reindex on 6.5.
 
 **Load rules for the Author run** (`RunBudget`): one run at a time; a pause every 2000 nodes read (default 5 ms); a time limit and a node
-limit; cancel at the next node. **Writes:** only files whose hash-named file is new are written, then the previous manifest is kept
-as `manifest.previous.json` and the new manifest is written last; the current and the previous generation are kept and older
-ones are taken off Publish and deleted (so an old browser or CDN copy of the manifest still finds its files). **Defaults:** run limit 60 minutes (setting),
+limit; cancel at the next node. **Writes:** one library, overwritten in place (owner decision, 2026-11-24): the usage files first
+(a usage file whose content is unchanged is not written again), `library.json` last. There is no manifest, no hash in a file name and no
+previous generation. The usage file of a project that left the library is taken off Publish and deleted; nothing else is ever
+deleted. A run that fails, is stopped or times out never touches the files. **Defaults:** run limit 60 minutes (setting),
 minimum refresh interval one hour.
 
 ## 10c. Questions raised by comparing this plan with the extension
@@ -198,16 +199,16 @@ Checked against the AEM as a Cloud Service API (`aem-sdk-api`) and the AEM 6.5 `
 | Component list, title, group, container, super component, dialog resource | `ComponentManager`, `Component` | the rules of which components the library shows (the extension's) |
 | Pages of a hit, page title, published state | `PageManager#getContainingPage`, `Page`, `ReplicationStatus` | - |
 | Finding the pages that use a component | JCR-SQL2 through `ResourceResolver#findResources`, backed by an Oak index | the statement and the index definition |
-| Writing snapshot files, reading them back | `AssetManager`, `Asset#getOriginal`, commons-io | the file layout (hash-named files, manifest last) |
+| Writing snapshot files, reading them back | `AssetManager`, `Asset#getOriginal`, commons-io | the file layout (`library.json` and one usage file per project, library written last) |
 | Library page | `PageManager`, the Core Components page (`page/v3`) and its policy dialog | the template and the few overrides |
-| Publishing, unpublishing, permission | `Replicator` (bulk `replicate`, at most 100 paths a call; `getReplicationStatus`; `checkPermission`), `ReplicationStatusProvider#getBatchReplicationStatus` | the order of activation (data, page, manifest last) |
+| Publishing, unpublishing, permission | `Replicator` (bulk `replicate`, at most 100 paths a call; `getReplicationStatus`; `checkPermission`), `ReplicationStatusProvider#getBatchReplicationStatus` | the order of activation (usage files, page, `library.json` last) |
 | Background job, stop, schedule, run history | Sling Jobs: `JobExecutor`, `JobManager` scheduled jobs, the job history (result message) | - |
 | JSON | Gson | - |
 | Hashing | commons-codec `DigestUtils` | - |
 | Cron expression, next runs | Quartz `CronExpression` (not exported by the platform, so two classes are unpacked into the bundle at build time) | the one-hour minimum |
 | Console form, project list, path pickers | Granite UI components, a Granite datasource over `ComponentManager` | one script that turns the form into a request |
 | Build info | the bundle's own OSGi version (`ComponentContext`); no resource files | - |
-| Tests | AEM Mocks (wcm.io) and Mockito, the AEM project archetype's stack | what the mock lacks (`getComponents()`, replication status, query results) |
+| Tests | AEM Mocks (wcm.io) and Mockito, the AEM project archetype's stack | what the mock lacks (replication status, query results) |
 
 Replication stays on the CQ `Replicator`: Adobe's own skills disagree on whether it is supported on Cloud Service, but the SDK API contains it undeprecated, Cloud Manager's analyser passes, Phase 0 replicated with it and AEM 6.5 uses it, so both repositories share the code (owner decision, 2026-11-23). A request is "queued", not "delivered"; Sling Distribution events could confirm delivery and are a later step.
 
@@ -234,13 +235,42 @@ read are chosen in the console from what the instance holds:
   standard components; `console.js` only turns the form into one JSON request and previews the schedule.
 - `.hidden` components are always left out; the list in the console adds further groups.
 
+## 10e-2. Library files and the console's component rules (changed 2026-11-24, owner)
+
+**One library.** `library.json` holds the library's settings, the state of each project and every component with its dialog fields.
+`usage-<project>.json` holds the pages that use each component of one project (kept apart because a page list can be large and only
+the selected component's list is read). Both have fixed names and are overwritten by every run. This replaces the earlier
+manifest, hash-named catalog and detail shards and the "current plus previous generation" retention, which existed for a browser that
+fetched the files; the page now inlines the data on the server, so nothing fetches them. Publish sees the old library or the new one
+as a whole, because the usage files are replicated first and `library.json` last. Between the two, Publish may briefly show page
+lists from the new run next to the old library; that is harmless. A replication of the data does not flush the cached library page
+(the page is not re-activated by a run): the page shows the new data when its cache entry expires (25 hours by default).
+
+**Which components are read.** Only `/apps/<project>/components` of each selected project; nothing else on the instance.
+The Setup console's "Components shown" section decides what is left out:
+- the `.hidden` group is always left out, **even when pages use the component**;
+- helper components (container, layout grid, parsys, page) are left out unless the box is unticked;
+- more can be hidden by folder name (`section` hides every component with that folder name), by path under the component folder
+  (`content/spacer` hides only that one), by super type text, and by component group;
+- a component with no group is shown under **Others**.
+
+**Component page sections.** The page has three audience sections: Business (overview, status, quality, where it is used), Authors
+(the dialog options) and Tech (resource type, inheritance chain, relationships, HTL and Content XML snippets). The console chooses
+which of them the library carries (default all three). A section that is not carried is left out of the page **with its data**
+(dialog fields, resource and super type, the page list), so it cannot be read from the page source. Visitors can narrow what they
+see with `?sections=business`, `?sections=authors,tech` and so on. The request is applied in the browser, never on the server, so
+every variant is the same cacheable HTML (Dispatcher ignores or caches query strings in ways that would otherwise serve one
+visitor's choice to another). A request can only narrow; it cannot show a section the library does not carry. Detail links keep
+the request. Both groups of choices apply from the next refresh, because Publish has no access to the settings.
+
 ## 10f. The library page: how it renders (built 2026-11-23)
 
 Delivery option (c) of section 6 was taken: **the whole snapshot is inlined in the page**, so nothing is requested after the
 page loads and no Dispatcher rule is needed.
 
 - **Server (same code on Author and Publish).** The `library` component's Sling Model (`LibraryModel`) reads the snapshot
-  (`SnapshotReader`: manifest first, schema major version checked, parsed files cached by their hash names), builds the data
+  (`SnapshotReader`: `library.json`, schema major version checked, the parsed library kept in memory while the file's modification
+  time and size are unchanged and for at most five minutes), builds the data
   block (`LibraryBootstrap`) and writes it into `<script type="application/json" id="dept-lib-data">` as Gson output (Gson escapes
   `<`, `>` and `&`, so authored text cannot end the script block). The listing carries every component's card fields. The
   component named in the address suffix additionally carries its pages ("where used"), its gallery and its README text.
@@ -257,7 +287,7 @@ page loads and no Dispatcher rule is needed.
 - **Caching.** On Publish only, `CacheHeaderFilter` sets `Cache-Control: max-age=<n>, public` on library pages; `n` is the OSGi
   value `$[env:DEPT_LIBRARY_MAX_AGE_SECONDS;default=90000]` (25 hours; `0` switches it off). **To verify:** that the CDN and
   Dispatcher honour it (Dispatcher needs `enableTTL`).
-- **Checked locally:** 190 JUnit tests (reader, data block, live assets, filter, model) and a jsdom run of the ported script against
+- **Checked locally:** 211 JUnit tests (reader, data block, live assets, filter, model) and a jsdom run of the ported script against
   the Java builder's real output (listing, detail, README escaping, badges, modal, not-found, problem and unreadable data). The
   jsdom run is not part of the Maven build.
 - **Not verified on an instance:** the page rendering on real Author and Publish, anonymous read access to the snapshot and DAM

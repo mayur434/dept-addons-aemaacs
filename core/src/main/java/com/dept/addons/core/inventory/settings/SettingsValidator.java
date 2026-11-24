@@ -24,6 +24,7 @@ public final class SettingsValidator {
     static final int MAX_TITLE = 120;
     static final int MAX_DESCRIPTION = 1000;
     static final int MAX_ROOTS_PER_KIND = 20;
+    static final int MAX_NAMES = 200;
 
     private SettingsValidator() {
     }
@@ -65,6 +66,11 @@ public final class SettingsValidator {
                 break;
             }
         }
+        names(out, "hiddenComponents", s.hiddenComponents);
+        names(out, "hiddenSuperTypes", s.hiddenSuperTypes);
+        if (s.detailSections.isEmpty()) {
+            out.add(new ValidationIssue("detailSections", "required", "Choose at least one section for the component page"));
+        }
         if (s.schedule.enabled) {
             ScheduleCheck c = ScheduleCheck.check(s.schedule.cron, zone, now, MIN_REFRESH_INTERVAL, 3);
             for (String e : c.errors()) {
@@ -72,6 +78,18 @@ public final class SettingsValidator {
             }
         }
         return out;
+    }
+
+    private static void names(List<ValidationIssue> out, String field, List<String> values) {
+        if (values.size() > MAX_NAMES) {
+            out.add(new ValidationIssue(field, "too-many", "At most " + MAX_NAMES + " entries"));
+        }
+        for (String v : values) {
+            if (v == null || v.trim().isEmpty() || v.length() > 200 || containsControl(v) || v.contains("..")) {
+                out.add(new ValidationIssue(field, "value", "An entry is empty, too long or has control characters"));
+                break;
+            }
+        }
     }
 
     private static void project(List<ValidationIssue> out, String field, ProjectSettings p, Set<String> seen) {

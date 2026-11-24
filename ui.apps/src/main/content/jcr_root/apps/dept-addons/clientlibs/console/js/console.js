@@ -72,10 +72,23 @@
             schedule: { enabled: one("./scheduleEnabled") === "true", cron: one("./scheduleCron").trim() },
             publishEnabled: one("./publishEnabled") === "true",
             excludedGroups: fd.getAll("./excludedGroups").map(String).filter(notBlank),
+            hideHelpers: one("./hideHelpers") === "true",
+            hiddenComponents: fd.getAll("./hiddenComponents").map(String).map(function (v) { return v.trim(); }).filter(notBlank),
+            hiddenSuperTypes: fd.getAll("./hiddenSuperTypes").map(String).map(function (v) { return v.trim(); }).filter(notBlank),
+            detailSections: fd.getAll("./detailSections").map(String),
             whereUsed: one("./whereUsed") || "PUBLISHED",
             pageCap: Number(one("./pageCap")),
             maxRunMinutes: Number(one("./maxRunMinutes"))
         };
+    }
+
+    /** Ticks the boxes from the saved settings, so they are right whatever Granite did with a stored value or a list of values. */
+    function showSavedChoices(settings) {
+        if (!settings) { return; }
+        var helpers = field("./hideHelpers");
+        if (helpers) { helpers.checked = settings.hideHelpers !== false; }
+        var sections = settings.detailSections || ["business", "authors", "tech"];
+        form.querySelectorAll('[name="./detailSections"]').forEach(function (box) { box.checked = sections.indexOf(box.value) >= 0; });
     }
 
     // -------------------------------------------------------------------- feedback
@@ -241,6 +254,7 @@
         get(API + ".settings.json").then(function (r) {
             var b = r.body;
             state.canWrite = !!b.canWrite;
+            showSavedChoices(b.settings);
             if (!state.canWrite) {
                 document.getElementById("dept-readonly").hidden = false;
                 saveButton.disabled = true;

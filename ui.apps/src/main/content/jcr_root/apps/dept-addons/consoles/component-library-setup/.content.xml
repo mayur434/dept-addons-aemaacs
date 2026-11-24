@@ -132,6 +132,86 @@
                         </field>
                     </projects>
 
+                    <componentsHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Components shown"/>
+                    <componentsHelp
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/text"
+                        granite:class="dept-help"
+                        text="Only the component folder of each project above is read. A component in the .hidden group is never shown, even when pages use it. A component with no group is shown under Others. These choices apply from the next refresh."/>
+                    <hideHelpers
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        checked="{Boolean}true"
+                        name="./hideHelpers"
+                        text="Hide helper components (container, layout grid, parsys, page)"
+                        value="true"/>
+                    <hiddenComponents
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                        fieldDescription="A folder name (section) hides every component with that name; a path under the component folder (content/spacer) hides only that one."
+                        fieldLabel="More components to hide">
+                        <field
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            name="./hiddenComponents"/>
+                    </hiddenComponents>
+                    <hiddenSuperTypes
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                        fieldDescription="Hide every component whose super type contains this text, for example base/layoutblock."
+                        fieldLabel="Hide components built on these super types">
+                        <field
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            name="./hiddenSuperTypes"/>
+                    </hiddenSuperTypes>
+                    <excludedGroups
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                        fieldDescription="Component groups to leave out. The .hidden group is always left out."
+                        fieldLabel="Additional component groups to leave out">
+                        <field
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            name="./excludedGroups"/>
+                    </excludedGroups>
+
+                    <sectionsHeading
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/heading"
+                        level="{Long}2"
+                        text="Sections of the component page"/>
+                    <sectionsHelp
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/text"
+                        granite:class="dept-help"
+                        text="A section that is not ticked is left out of the page, data included. Visitors can narrow what they see with the address, for example ?sections=business or ?sections=authors,tech. This applies from the next refresh."/>
+                    <sectionBusiness
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        checked="{Boolean}true"
+                        name="./detailSections"
+                        text="Business and designers: overview, status, quality, where it is used"
+                        value="business"/>
+                    <sectionAuthors
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        checked="{Boolean}true"
+                        name="./detailSections"
+                        text="Authors: the options of the component dialog"
+                        value="authors"/>
+                    <sectionTech
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                        checked="{Boolean}true"
+                        name="./detailSections"
+                        text="Tech: resource type, inheritance, relationships, code snippets"
+                        value="tech"/>
+
                     <limitsHeading
                         jcr:primaryType="nt:unstructured"
                         sling:resourceType="granite/ui/components/coral/foundation/heading"
@@ -174,16 +254,6 @@
                         min="{Long}1"
                         name="./maxRunMinutes"
                         value="{Long}60"/>
-                    <excludedGroups
-                        jcr:primaryType="nt:unstructured"
-                        sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
-                        fieldDescription="Component groups to leave out. The .hidden group is always left out."
-                        fieldLabel="Additional component groups to leave out">
-                        <field
-                            jcr:primaryType="nt:unstructured"
-                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
-                            name="./excludedGroups"/>
-                    </excludedGroups>
 
                     <refreshHeading
                         jcr:primaryType="nt:unstructured"

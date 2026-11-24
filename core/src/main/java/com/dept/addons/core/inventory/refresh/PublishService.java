@@ -6,17 +6,17 @@ import com.day.cq.replication.ReplicationStatus;
 import com.day.cq.replication.Replicator;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import javax.jcr.Session;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
 
 /**
- * Publishes and unpublishes the library through the replication API ({@link Replicator}). Publishing activates, in this order,
- * the data files of the current snapshot that are not yet on Publish (one bulk call, at most {@value #BATCH} paths each, the
- * size Adobe recommends for a transactional guarantee), the library page when it is not yet there (later page edits are the
- * authors' to publish), and last the manifest. Unpublishing deactivates whatever is activated, manifest first. What is
- * activated is read with {@link Replicator#getReplicationStatus}, so repeating a call changes nothing.
+ * Publishes and unpublishes the library through the replication API ({@link Replicator}). The files have fixed names and are
+ * overwritten by every run, so publishing activates, in this order, all usage files (bulk calls of at most {@value #BATCH} paths,
+ * the size Adobe recommends for a transactional guarantee), the library page when it is not yet there (later page edits are the
+ * authors' to publish), and last {@code library.json}. Publish therefore keeps rendering the previous library until the new one
+ * arrives, and the new library replaces it as one file. Unpublishing deactivates whatever is activated, the library first. What is
+ * activated is read with {@link Replicator#getReplicationStatus}, so repeating an unpublish changes nothing.
  *
  * <p>The replication calls return when the request is queued, not when Publish has the content.
  */
@@ -31,19 +31,16 @@ public final class PublishService {
     }
 
     /** Takes the library to Publish; returns the paths queued. */
-    public List<String> publish(ResourceResolver resolver, String pagePath, Set<String> currentDataFiles) throws ReplicationException {
+    public List<String> publish(ResourceResolver resolver, String pagePath) throws ReplicationException {
         Session session = resolver.adaptTo(Session.class);
         List<String> done = new ArrayList<String>();
-        List<String> data = new ArrayList<String>();
-        for (String name : currentDataFiles) {
-            data.add(SnapshotStore.ROOT + "/" + name);
-        }
-        done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, notActivated(resolver, session, data)));
+        // the files are overwritten by every run, so they are all sent again, whatever their status
+        done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, SnapshotStore.usagePaths(resolver)));
         done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, notActivated(resolver, session, one(pagePath))));
-        // the manifest changes with every run, so it is always sent, and always last
-        String manifest = SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST;
-        replicator.replicate(session, ReplicationActionType.ACTIVATE, manifest);
-        done.add(manifest);
+        // the library is always last: Publish switches to the new library only when everything it reads is there
+        String library = SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY;
+        replicator.replicate(session, ReplicationActionType.ACTIVATE, library);
+        done.add(library);
         return done;
     }
 
@@ -51,15 +48,15 @@ public final class PublishService {
     public List<String> unpublish(ResourceResolver resolver, String pagePath) throws ReplicationException {
         Session session = resolver.adaptTo(Session.class);
         List<String> done = new ArrayList<String>();
-        // the manifest first: once it is gone nothing on Publish points at the data files any more
-        String manifest = SnapshotStore.ROOT + "/" + SnapshotStore.MANIFEST;
-        done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, one(manifest))));
+        // the library first: once it is gone nothing on Publish reads the usage files any more
+        String library = SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY;
+        done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, one(library))));
         done.addAll(replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, one(pagePath))));
         Resource folder = resolver.getResource(SnapshotStore.ROOT);
         if (folder != null) {
             List<String> rest = new ArrayList<String>();
             for (Resource c : folder.getChildren()) {
-                if (!c.getPath().equals(manifest)) { // already handled above
+                if (!c.getPath().equals(library)) { // already handled above
                     rest.add(c.getPath());
                 }
             }
@@ -68,7 +65,7 @@ public final class PublishService {
         return done;
     }
 
-    /** Takes the given files off Publish where they are, before they are deleted. */
+    /** Takes the given files off Publish where they are, before they are deleted (usage files of projects that left the library). */
     public void retire(ResourceResolver resolver, List<String> paths) throws ReplicationException {
         Session session = resolver.adaptTo(Session.class);
         replicate(resolver, session, ReplicationActionType.DEACTIVATE, activated(resolver, session, paths));

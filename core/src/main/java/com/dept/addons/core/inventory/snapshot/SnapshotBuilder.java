@@ -1,5 +1,6 @@
 package com.dept.addons.core.inventory.snapshot;
 
+import com.dept.addons.core.inventory.settings.DetailSection;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -7,30 +8,26 @@ import org.apache.commons.codec.digest.DigestUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Turns the result of one run into the snapshot files that Publish serves.
+ * Turns the result of one run into the files that the library page reads.
  *
  * <pre>
- * manifest.json            mutable, written last: schema version, counts, statuses, and the names of the files below
- * catalog.&lt;hash&gt;.json      the list the library opens on (one compact row per component)
- * detail-NN.&lt;hash&gt;.json    description, super type and dialog fields, in shards of about 200 KB
- * usage-&lt;project&gt;.&lt;hash&gt;.json   the pages that use each component, per project
+ * library.json             every component with its dialog fields, the library's own settings and the state of each project
+ * usage-&lt;project&gt;.json     the pages that use each component of one project
  * </pre>
  *
- * The hash is part of the file name, so a CDN or Dispatcher may cache the data files for ever; only the manifest needs a
- * short lifetime. {@code schemaVersion} is MAJOR.MINOR: a minor change only adds fields, and the front end ignores fields
- * it does not know, so code and data can be upgraded independently.
+ * The names are fixed: the next run overwrites the files. {@code library.json} holds everything the listing and the detail page
+ * need, so the page reads one file and always sees one generation. {@code schemaVersion} is MAJOR.MINOR: a minor change only adds
+ * fields, and readers ignore fields they do not know.
  */
 public final class SnapshotBuilder {
 
     public static final String SCHEMA_VERSION = "1.0";
-    static final int SHARD_TARGET_BYTES = 200_000;
     static final int HASH_LENGTH = 16;
 
     private SnapshotBuilder() {
@@ -44,68 +41,11 @@ public final class SnapshotBuilder {
                 return key(a).compareTo(key(b));
             }
         });
-        Map<String, byte[]> data = new LinkedHashMap<String, byte[]>();
 
-        // detail shards first, so the catalog can point at them
-        List<Map<String, Object>> shards = new ArrayList<Map<String, Object>>();
-        Map<String, Integer> shardOf = new HashMap<String, Integer>();
-        Map<String, Object> current = new TreeMap<String, Object>();
-        int currentBytes = 0;
-        for (ComponentEntry c : comps) {
-            Map<String, Object> d = detail(c);
-            int size = Json.bytes(d).length;
-            if (!current.isEmpty() && currentBytes + size > SHARD_TARGET_BYTES) {
-                shards.add(current);
-                current = new TreeMap<String, Object>();
-                currentBytes = 0;
-            }
-            current.put(key(c), d);
-            shardOf.put(key(c), shards.size());
-            currentBytes += size;
-        }
-        if (!current.isEmpty()) {
-            shards.add(current);
-        }
-        List<Object> detailNames = new ArrayList<Object>();
-        for (int i = 0; i < shards.size(); i++) {
-            byte[] bytes = Json.bytes(shards.get(i));
-            String name = String.format("detail-%02d.%s.json", i, hash(bytes));
-            data.put(name, bytes);
-            detailNames.add(name);
-        }
-
-        // catalog: one compact row per component, enough for the listing, filters, search, sort and facets
         List<Object> rows = new ArrayList<Object>();
         for (ComponentEntry c : comps) {
-            Map<String, Object> r = new TreeMap<String, Object>();
-            r.put("key", key(c));
-            r.put("project", c.project);
-            r.put("name", c.name);
-            r.put("resourceType", normalise(c.resourceType));
-            r.put("title", Redactor.clean(c.title));
-            r.put("description", Redactor.clean(c.description));
-            r.put("group", Redactor.clean(c.group));
-            r.put("category", Redactor.clean(c.category));
-            r.put("categoryKey", c.categoryKey);
-            r.put("subCategory", Redactor.clean(c.subCategory));
-            r.put("superType", c.superType.isEmpty() ? "" : normalise(c.superType));
-            r.put("owner", Redactor.clean(c.owner));
-            r.put("status", Redactor.clean(c.status));
-            r.put("hasDialog", c.hasDialog);
-            r.put("documented", c.documented);
-            r.put("qualityScore", c.qualityScore);
-            r.put("qualityGrade", c.qualityGrade);
-            r.put("usageCount", c.usageCount);
-            r.put("createdAt", c.createdAt);
-            r.put("updatedAt", c.updatedAt);
-            r.put("shard", shardOf.get(key(c)));
-            rows.add(r);
+            rows.add(component(c));
         }
-        Map<String, Object> catalog = new TreeMap<String, Object>();
-        catalog.put("components", rows);
-        byte[] catalogBytes = Json.bytes(catalog);
-        String catalogName = "catalog." + hash(catalogBytes) + ".json";
-        data.put(catalogName, catalogBytes);
 
         // usage, per project
         Map<String, Map<String, Object>> usageByProject = new TreeMap<String, Map<String, Object>>();
@@ -127,15 +67,11 @@ public final class SnapshotBuilder {
             entry.put("pages", pages);
             u.put(key(c), entry);
         }
-        Map<String, Object> usageNames = new TreeMap<String, Object>();
+        Map<String, byte[]> usage = new LinkedHashMap<String, byte[]>();
         for (Map.Entry<String, Map<String, Object>> e : usageByProject.entrySet()) {
-            byte[] bytes = Json.bytes(e.getValue());
-            String name = "usage-" + safeName(e.getKey()) + "." + hash(bytes) + ".json";
-            data.put(name, bytes);
-            usageNames.put(e.getKey(), name);
+            usage.put(usageFileName(e.getKey()), Json.bytes(e.getValue()));
         }
 
-        // manifest, last
         Map<String, Object> m = new TreeMap<String, Object>();
         m.put("schemaVersion", SCHEMA_VERSION);
         m.put("generatedAt", DateTimeFormatter.ISO_INSTANT.format(in.generatedAt.truncatedTo(ChronoUnit.SECONDS)));
@@ -147,6 +83,11 @@ public final class SnapshotBuilder {
         lib.put("title", Redactor.clean(in.libraryTitle));
         lib.put("description", Redactor.clean(in.libraryDescription));
         lib.put("whereUsed", in.whereUsed);
+        List<Object> sections = new ArrayList<Object>();
+        for (DetailSection section : in.detailSections) {
+            sections.add(section.key());
+        }
+        lib.put("detailSections", sections);
         m.put("library", lib);
         m.put("settingsHash", in.settingsHash);
         m.put("componentCount", comps.size());
@@ -161,12 +102,13 @@ public final class SnapshotBuilder {
             projects.add(ps);
         }
         m.put("projects", projects);
-        Map<String, Object> files = new TreeMap<String, Object>();
-        files.put("catalog", catalogName);
-        files.put("details", detailNames);
-        files.put("usage", usageNames);
-        m.put("files", files);
-        return new SnapshotFiles(data, Json.bytes(m));
+        m.put("components", rows);
+        return new SnapshotFiles(Json.bytes(m), usage);
+    }
+
+    /** The name of a project's usage file. Project names are validated to letters, digits and {@code - _ .}, so names never collide. */
+    public static String usageFileName(String project) {
+        return "usage-" + project.replaceAll("[^A-Za-z0-9_.-]", "_") + ".json";
     }
 
     /** The key of a component: the project and the folder name, the same name that addresses its DAM folder. */
@@ -176,6 +118,33 @@ public final class SnapshotBuilder {
 
     static String normalise(String resourceType) {
         return ResourceTypes.normalise(resourceType);
+    }
+
+    /** One component: what the listing needs and what its detail page needs, in one object. */
+    private static Map<String, Object> component(ComponentEntry c) {
+        Map<String, Object> r = new TreeMap<String, Object>();
+        r.put("key", key(c));
+        r.put("project", c.project);
+        r.put("name", c.name);
+        r.put("resourceType", normalise(c.resourceType));
+        r.put("title", Redactor.clean(c.title));
+        r.put("description", Redactor.clean(c.description));
+        r.put("group", Redactor.clean(c.group));
+        r.put("category", Redactor.clean(c.category));
+        r.put("categoryKey", c.categoryKey);
+        r.put("subCategory", Redactor.clean(c.subCategory));
+        r.put("superType", c.superType.isEmpty() ? "" : normalise(c.superType));
+        r.put("owner", Redactor.clean(c.owner));
+        r.put("status", Redactor.clean(c.status));
+        r.put("hasDialog", c.hasDialog);
+        r.put("documented", c.documented);
+        r.put("qualityScore", c.qualityScore);
+        r.put("qualityGrade", c.qualityGrade);
+        r.put("usageCount", c.usageCount);
+        r.put("createdAt", c.createdAt);
+        r.put("updatedAt", c.updatedAt);
+        r.putAll(detail(c));
+        return r;
     }
 
     private static Map<String, Object> detail(ComponentEntry c) {
@@ -223,10 +192,6 @@ public final class SnapshotBuilder {
             throw new IllegalArgumentException("The asset root must be a folder under /content/dam: " + t);
         }
         return t;
-    }
-
-    private static String safeName(String project) {
-        return project.replaceAll("[^A-Za-z0-9_-]", "_");
     }
 
     static String hash(byte[] bytes) {
