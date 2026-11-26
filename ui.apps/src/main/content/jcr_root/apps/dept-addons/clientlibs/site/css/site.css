@@ -1725,5 +1725,10 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     .dept-lib-pill--active, .dept-lib-pill[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
-/* In the page editor the empty drop zone of the top and footer areas must not push the page down. */
-.dept-lib-slot .aem-Grid-newComponent, .dept-lib-slot .new.section { min-height: 0 !important; }
+/* Author preview and the editor draw an empty "drop zone" (.new) after the last component of the top and footer areas. In preview it
+   is invisible but takes about 46px, which made the top look much taller than for visitors: hide it there, and keep it small in
+   the editor, where authors need it. */
+.dept-lib-slot .aem-Grid-newComponent, .dept-lib-slot .new.section { display: none; }
+html.aem-AuthorLayer-Edit .dept-lib-slot .aem-Grid-newComponent, html.aem-AuthorLayer-Edit .dept-lib-slot .new.section {
+    display: block; min-height: 0 !important; height: 28px; margin-top: 6px; padding: 0; line-height: 28px; overflow: hidden;
+}

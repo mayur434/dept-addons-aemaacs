@@ -103,11 +103,20 @@ sequenceDiagram
     Admin->>Servlet: POST run (project, type, options)
     Sched-->>Queue: or: cron fires in the off-peak window
     Servlet->>Servlet: validate request, check permission, kill switch
+    Servlet->>Var: run-cap pre-check (read quota ledger)
+    alt cap reached
+        Servlet-->>Admin: 429 Too Many Requests, "next run allowed at ..." (nothing queued)
+    end
     Servlet->>Var: create run record (QUEUED)
     Servlet->>Queue: add job audit/prepare
     Servlet-->>Admin: 202 Accepted, runId (no waiting)
 
     Queue->>Jobs: 1. prepare
+    Jobs->>Var: AUTHORITATIVE run-cap check + record run in quota ledger (one atomic save)
+    alt cap reached or lock held
+        Jobs->>Var: status REJECTED
+        Jobs->>Inbox: Notification to requester: rejected, next allowed time
+    end
     Jobs->>Var: take lock, snapshot settings + benchmarks, status RUNNING
     Jobs->>Repo: preflight: roots exist, rough size
     Jobs->>Queue: add audit/components
@@ -150,8 +159,8 @@ sequenceDiagram
 
 | # | Step (job topic) | Reads | Writes | AEM feature | Load on Author | On failure / stop |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | **Trigger**: console "Run" (POST) or scheduled | Request + settings | Run record `QUEUED` | Sling servlet (Author-only), `JobManager.addJob`; **Sling scheduled jobs** `JobBuilder.schedule().cron(...)` for recurring runs | Milliseconds | Invalid request rejected with the reason; nothing queued |
-| 1 | **Prepare** `audit/prepare` | Settings, run modes, roots | Lock node, frozen copy of settings/benchmarks in the run, status `RUNNING` | Service user (repoinit), `SlingSettingsService` | Tiny | Another run holds the lock: this run ends `REJECTED` and the requester is notified |
+| 0 | **Trigger**: console "Run" (POST) or scheduled | Request + settings + quota ledger | Run record `QUEUED` | Sling servlet (Author-only), `JobManager.addJob`; **Sling scheduled jobs** `JobBuilder.schedule().cron(...)` for recurring runs | Milliseconds | Invalid request rejected with the reason; **run cap reached → HTTP 429 with the next allowed time** (a courtesy check only, see 5.7); nothing queued |
+| 1 | **Prepare** `audit/prepare` | Settings, run modes, roots, quota ledger | **Quota ledger entry** (atomic, 5.7), lock node, frozen copy of settings/benchmarks in the run, status `RUNNING` | Service user (repoinit), `SlingSettingsService`, OSGi config `AuditRunCap` | Tiny | **Cap reached** or another run holds the lock: this run ends `REJECTED` and the requester is notified with the next allowed time |
 | 2 | **Components** `audit/components` | `/apps/<project>/components` incl. `cq:dialog` and `nt:file` children | `stage/components.json.gz` | `ComponentManager`, JCR API; reuses Inventory's scanner | Small (`/apps` only) | Retry this stage |
 | 3 | **Content walk** `audit/content` | `cq:Page` tree under the project's content roots, `jcr:content` only; templates and policies under `/conf`; XFs under `/content/experience-fragments` | `stage/pages.ndjson.gz` + checkpoint (last page path) | JCR tree walk (no query, no index); JDK MXBeans for back-off | **The only heavy step**: rate-limited, batched, paused, lowest priority | Retry **resumes from the checkpoint**; stop ends `STOPPED` and notifies |
 | 4 | **Fragments** `audit/fragments` (opt-in) | Content Fragments by folder | `stage/fragments.ndjson.gz` | `QueryBuilder`/JCR-SQL2 on the OOTB DAM index, partitioned so each query stays under 100,000 nodes | Medium, opt-in | Retry this stage |
@@ -201,12 +210,65 @@ Stored as plain `nt:file` in `/var`, **not the DAM**, so no asset processing, re
 | Service user + repoinit | Least-privilege read and `/var` write |
 | Granite UI (Coral) console | Configure, run, watch status, read the Business Summary, download |
 | Apache POI (bundle in AEM) | Both Excel reports, streaming |
+| OSGi config per run mode (`config.author.prod` / `.stage` / `.dev`) | **Run cap** (5.7): fixed values in git, changed only through a pipeline |
 | OSGi config with `$[env:...]` | Kill switch, rate limit, max run time per environment, no deployment needed to change |
 | AEM Workflow | **Not used** for processing: heavier, keeps its own history and is meant for content approval. Kept only as the last notification fallback |
 | Oak query / custom index | **Not used** for pages (tree walk instead); no new index. Only the opt-in CF step queries the OOTB DAM index |
 | DAM | **Not used** for reports (no asset processing) |
 | Resource change listeners / real-time events | **Not used**: nothing is real-time |
 | Email (Day CQ Mail Service) | **Optional** for business readers without an AEM login; needs SMTP egress through Cloud Manager advanced networking (decision 4) |
+
+### 5.7 Run cap per environment (enforced in the back end)
+
+**Purpose.** Limit how often a full audit may run, so the heavy content walk happens at most a known number of times per
+period. The cap limits **frequency**; the lock (step 1) limits **concurrency** (never two runs at once). Together: one run
+at a time, and only a few per period.
+
+**Values** (owner, 2026-11-26):
+
+| Environment | Max runs | Rolling window | Config folder in `ui.config` |
+| --- | --- | --- | --- |
+| Production | **1** | **72 h** (1 in 3 days) | `config.author.prod` |
+| Stage | **5** | **24 h** | `config.author.stage` |
+| Dev / RDE | 5 (proposed, decision 10) | 24 h | `config.author.dev` |
+| No environment run mode (fallback) | **1** | **72 h** | `config.author` |
+
+**OSGi config** `com.dept.addons.core.audit.AuditRunCap` (OSGi metatype, `configurationPolicy = REQUIRE`):
+`maxRuns` (int) and `windowHours` (int). Committed in git per run-mode folder with **fixed values, deliberately not
+`$[env:...]` placeholders**: a change needs a code review and a Cloud Manager pipeline, and cannot be made by editing an
+environment variable. The fallback is the production value, so a missing or unknown run mode **fails closed**.
+
+**Rules in code (cannot be bypassed from the UI, a request or a job):**
+
+1. **Rolling window, not calendar day.** A run is allowed only if fewer than `maxRuns` runs started in the last
+   `windowHours`. (A calendar day would allow 10 Stage runs within two hours around midnight.)
+2. **Enforced where the work starts, not only where it is requested.** The servlet check (step 0) is only for a fast,
+   friendly answer. The **authoritative check is in the `audit/prepare` job**, because jobs can also come from the
+   scheduler, a retry, a job replayed after a restart or another bundle calling `JobManager`. No stage after `prepare`
+   runs unless the run has a ledger entry.
+3. **Atomic across Author pods.** The ledger is one node, `/var/dept-addons/audit/quota`, with a multi-value property of
+   `runId@startTime` entries. The job reads it, drops entries older than the window, checks the count, appends its own
+   entry and saves, **in one save**. Two pods writing the same property at the same time cause an Oak commit conflict:
+   one save wins, the other fails and that run ends `REJECTED`. No in-memory counter, which would reset on restart and
+   differ between pods.
+4. **A started run counts, whatever its outcome.** Succeeded, failed, stopped: the load already happened. Retries of a
+   stage and re-runs of `prepare` for the same `runId` do not count twice (the entry is keyed by `runId`). A run rejected
+   by the cap does not count.
+5. **Scheduled runs use the same cap.** The console also refuses a schedule that would exceed it, but the job check stays
+   authoritative.
+6. **Hard limits in code**: `maxRuns` 1 to 24, `windowHours` 1 to 720. A value outside these, or an unreadable config,
+   falls back to 1 run in 72 h and logs an error.
+7. **Tamper resistance.** The ledger is written only by the audit service user. Repoinit denies `jcr:write` on
+   `/var/dept-addons/audit` to `everyone` and to `administrators`; CRXDE Lite is not available on Stage and Production on
+   Cloud Service. There is **no override button** in v1: changing the cap means changing the OSGi config in git.
+8. **Clock.** The server clock of the pod running `prepare`, stored as UTC.
+
+**What people see.** The console shows "Runs left: *n* of *max* in the last *h* hours; next run allowed at *time*" and
+greys out **Run** when none are left. A refused request gets HTTP 429 with `Retry-After`; a refused job sends an Inbox
+notification with the next allowed time.
+
+**Tests.** Unit tests with a fixed clock: boundary of the window, exactly `maxRuns`, retries not double counted, failed
+runs counted, invalid config falls back, concurrent save conflict rejects one run (two sessions on the mock repository).
 
 ## 6. Performance: zero-impact design
 
@@ -238,7 +300,7 @@ detection for templates, XFs and CFs; SEO, accessibility or page performance aud
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| A | Branch, queue config, run record + state machine, lock, kill switch, stage chaining with empty stages, Inbox notification, console run list | An empty run goes QUEUED → SUCCEEDED on the local SDK, notification arrives, stop/restart/kill switch proven, console screenshot checked |
+| A | Branch, queue config, run record + state machine, lock, **run cap + quota ledger**, kill switch, stage chaining with empty stages, Inbox notification, console run list | An empty run goes QUEUED → SUCCEEDED on the local SDK, notification arrives, stop/restart/kill switch proven, console screenshot checked |
 | B | Stage 2 components + analysis of components, duplicates, cross-site reuse | Matches the oracle |
 | C | Stage 3 throttled walk with checkpoint, usage, pages, templates, XFs, unresolved | `overall` matches the oracle on one real project |
 | D | Technical Audit workbook + CSV fallback, recommendations | Report downloaded and opened |
@@ -257,3 +319,5 @@ detection for templates, XFs and CFs; SEO, accessibility or page performance aud
 7. Duplicates included (recommended); Content Fragments opt-in (recommended).
 8. Acceptance margin for Author response time during a run (proposed p95 within +10%).
 9. Default benchmarks (4.1) and retention (last 10 runs per project).
+10. Run cap (5.7): Dev/RDE values (proposed 5 per 24 h); whether the cap is **per environment** (recommended: the load
+    is on the one Author) or per project; whether failed runs count (recommended: yes); no emergency override in v1.
