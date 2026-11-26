@@ -14,8 +14,8 @@
     "use strict";
 
     var API = "/apps/dept-addons/consoles/api";
-    var form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
-    var state = { canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
+    var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
+    var state = { errorCount: 0, baseline: null, hasRun: false, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
     var KINDS = [
         { key: "content", field: "contentRoots", label: "Pages folder" },
         { key: "dam", field: "damRoots", label: "Assets folder" },
@@ -209,7 +209,11 @@
             n.removeAttribute("aria-invalid");
             if ("invalid" in n) { try { n.invalid = false; } catch (e) { /* not a Coral field */ } }
         });
-        tabs().forEach(function (t) { t.classList.remove("dept-tab--invalid"); });
+        form.querySelectorAll('[aria-describedby^="dept-err-"]').forEach(function (n) { n.removeAttribute("aria-describedby"); });
+        tabs().forEach(function (t) {
+            t.classList.remove("dept-tab--invalid");
+            t.querySelectorAll(".dept-sr").forEach(function (n) { n.parentNode.removeChild(n); });
+        });
     }
 
     function mark(issue) {
@@ -219,10 +223,15 @@
         c.classList.add("is-invalid");
         c.setAttribute("aria-invalid", "true");
         if ("invalid" in c) { try { c.invalid = true; } catch (e) { /* not a Coral field */ } }
-        var note = el("div", { "class": "dept-field-error", role: "alert" }, issue.message);
+        var note = el("div", { "class": "dept-field-error", role: "alert", id: "dept-err-" + (++state.errorCount) }, issue.message);
         where.anchor.parentNode.insertBefore(note, where.anchor.nextSibling);
+        c.setAttribute("aria-describedby", note.id);
         var tab = tabOf(c);
-        if (tab) { tab.classList.add("dept-tab--invalid"); }
+        if (tab) {
+            tab.classList.add("dept-tab--invalid");
+            var label = tab.querySelector("coral-tab-label");
+            if (label && !label.querySelector(".dept-sr")) { label.appendChild(el("span", { "class": "dept-sr" }, ", has a problem")); }
+        }
         return { control: c, tab: tab };
     }
 
@@ -231,6 +240,7 @@
     var validateTimer = null;
 
     function scheduleValidate() {
+        updateDirty();
         window.clearTimeout(validateTimer);
         validateTimer = window.setTimeout(function () { validateNow(); }, 450);
     }
@@ -306,8 +316,34 @@
     function updateSaveTip() {
         var text = !state.canWrite ? "You do not have permission to change these settings."
             : saveButton.disabled ? "Save is off because something needs fixing. The problems are listed at the top."
-            : "Save these settings. They are checked first.";
+            : "Save these settings. They are checked first. Shortcut: Ctrl+S (Cmd+S on a Mac).";
         tipText(state.saveTip, state.saveWrap, text);
+    }
+
+    /** The form differs from what was loaded or last saved. */
+    function isDirty() {
+        return state.baseline !== null && JSON.stringify(collect()) !== state.baseline;
+    }
+
+    function takeBaseline() {
+        state.baseline = JSON.stringify(collect());
+        updateDirty();
+    }
+
+    function updateDirty() {
+        if (dirtyEl) { dirtyEl.hidden = !isDirty(); }
+        if (openEl) {
+            var c = collect();
+            openEl.href = c.pageParentPath + "/" + c.pageName + ".html?wcmmode=disabled";
+            openEl.hidden = !(state.hasRun && state.version > 0);
+        }
+    }
+
+    /** The Manual tab has nothing to save, so the bar is not shown there. */
+    function syncBar() {
+        var all = tabs();
+        var onManual = all.length > 0 && all[all.length - 1].selected === true;
+        if (actionBar) { actionBar.hidden = onManual; }
     }
 
     function setStatus(text, isError) {
@@ -337,6 +373,7 @@
                     var versionField = field("./version");
                     if (versionField) { versionField.value = b.version; }
                     state.version = b.version;
+                    takeBaseline();
                     showIssues([], true);
                     setStatus(notes.join(" "), cronOn && !b.scheduled);
                     refreshStatus();
@@ -532,6 +569,8 @@
         get(API + ".status.json").then(function (r) {
             var b = r.body;
             state.active = b.active || null;
+            state.hasRun = (b.runs || []).some(function (run) { return run.state === "SUCCEEDED" || run.state === "KEPT_PREVIOUS"; });
+            updateDirty();
             stopButton.hidden = !state.active;
             runButton.disabled = !!state.active || !state.canWrite;
             if (state.active) {
@@ -598,12 +637,24 @@
         refreshEl = document.getElementById("dept-refresh");
         saveButton = document.getElementById("dept-save");
         tabview = document.getElementById("dept-tabs");
+        actionBar = saveButton.closest(".dept-actionbar");
+        if (actionBar) {
+            actionBar.setAttribute("role", "region");
+            actionBar.setAttribute("aria-label", "Save settings");
+            dirtyEl = el("span", { id: "dept-dirty", "class": "dept-dirty", hidden: "" }, "Unsaved changes");
+            statusEl.parentNode.insertBefore(dirtyEl, statusEl);
+            openEl = el("a", { id: "dept-open", "class": "dept-open", target: "_blank", rel: "noopener", hidden: "" }, "Open the library");
+            openEl.appendChild(el("span", { "class": "dept-sr" }, " (opens in a new tab)"));
+            actionBar.appendChild(openEl);
+        }
+        statusEl.setAttribute("role", "status");
+        statusEl.setAttribute("aria-live", "polite");
         buildRefreshSection();
         loadManual();
         form.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); }, true);
         saveButton.addEventListener("click", save);
         state.saveWrap = wrapForTip(saveButton);
-        state.saveTip = tip(state.saveWrap, "Save these settings. They are checked first.", "top");
+        state.saveTip = tip(state.saveWrap, "Save these settings. They are checked first. Shortcut: Ctrl+S (Cmd+S on a Mac).", "top");
         var tabTips = function () { tabs().forEach(function (t, i) { if (TAB_TIPS[i]) { tip(t, TAB_TIPS[i], "bottom"); } }); };
         if (window.Coral && window.Coral.commons && tabview) { window.Coral.commons.ready(tabview, tabTips); } else { tabTips(); }
         var cron = field("./scheduleCron");
@@ -613,6 +664,20 @@
             form.addEventListener(name, function () { state.touched = true; scheduleValidate(); }, true);
         });
         onProjectEvents();
+        if (tabview) {
+            tabview.addEventListener("coral-tablist:change", syncBar);
+            tabview.addEventListener("click", function () { window.setTimeout(syncBar, 0); });
+        }
+        syncBar();
+        document.addEventListener("keydown", function (e) {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "s" && actionBar && !actionBar.hidden) {
+                e.preventDefault();
+                if (!saveButton.disabled) { save(); }
+            }
+        });
+        window.addEventListener("beforeunload", function (e) {
+            if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+        });
         get(API + ".settings.json").then(function (r) {
             var b = r.body;
             state.canWrite = !!b.canWrite;
@@ -635,6 +700,7 @@
             }
             previewSchedule();
             refreshStatus();
+            window.setTimeout(takeBaseline, 800); // after Granite and the folder checks have filled the form
         }).catch(function () { setStatus("This page could not load. Reload it and try again.", true); });
     }
 

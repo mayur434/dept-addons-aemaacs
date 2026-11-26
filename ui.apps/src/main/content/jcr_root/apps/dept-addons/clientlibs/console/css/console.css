@@ -10,29 +10,30 @@
 .dept-input { width: 100%; max-width: 40rem; box-sizing: border-box; }
 .dept-input--short { max-width: 10rem; }
 .dept-help { color: #5c5c5c; font-size: .875rem; margin: .25rem 0 0; }
-.dept-error { color: #d7373f; font-size: .875rem; min-height: 0; }
+.dept-error { color: #c9252d; font-size: .875rem; min-height: 0; }
 .dept-warning { color: #8a5a00; background: #fff4e0; border-left: 4px solid #e68619; padding: .5rem .75rem; margin: .5rem 0; }
 .dept-ok { color: #12805c; }
-.dept-missing { color: #d7373f; }
+.dept-missing { color: #c9252d; }
 .dept-table { width: 100%; border-collapse: collapse; }
 .dept-table th, .dept-table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #d9d9d9; }
 .dept-preview { list-style: none; margin: .5rem 0 0; padding: 0; }
 .dept-actions { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
 .dept-setup .dept-warning { margin: 1rem 0 0; }
 /* the Save bar is the last thing in the console and stays at the bottom edge of the window while a long tab is scrolled */
-.dept-actionbar { position: sticky; bottom: 0; z-index: 20; margin: 1.5rem -2rem 0; padding: .75rem 2rem; background: #fff; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax 0 -100vmax); }
+.dept-actionbar { position: sticky; bottom: 0; z-index: 20; margin: 1.5rem -2rem 0; padding: .75rem 2rem; background: #f5f5f5; box-shadow: 0 0 0 100vmax #f5f5f5; clip-path: inset(0 -100vmax 0 -100vmax); }
+.dept-actionbar[hidden] { display: none; }
 .dept-actionbar::before { content: ""; position: absolute; top: 0; left: -100vmax; right: -100vmax; height: 1px; background: #d9d9d9; }
 @media (max-width: 40rem) { .dept-actionbar { margin: 1rem -1rem 0; padding: .75rem 1rem; } }
 .dept-setup coral-tabview { margin-top: .5rem; }
 .dept-setup coral-panel-content, .dept-setup coral-panel { padding-top: 1rem; }
 /* a tab that holds a problem */
-.dept-setup coral-tab.dept-tab--invalid { color: #d7373f; }
-.dept-setup coral-tab.dept-tab--invalid::after { content: "\25CF"; margin-left: .4rem; font-size: .7rem; vertical-align: middle; color: #d7373f; }
+.dept-setup coral-tab.dept-tab--invalid { color: #c9252d; }
+.dept-setup coral-tab.dept-tab--invalid::after { content: "\25CF"; margin-left: .4rem; font-size: .7rem; vertical-align: middle; color: #c9252d; }
 /* a message on the field it is about */
-.dept-field-error { color: #d7373f; font-size: .875rem; margin: -.8rem 0 1rem; }
+.dept-field-error { color: #c9252d; font-size: .875rem; margin: -.8rem 0 1rem; }
 .dept-field-error::before { content: "\26A0\00a0"; }
-.dept-setup .is-invalid { border-color: #d7373f; }
-.dept-issues-head { font-weight: 600; color: #d7373f; margin: .25rem 0 .25rem; }
+.dept-setup .is-invalid { border-color: #c9252d; }
+.dept-issues-head { font-weight: 600; color: #c9252d; margin: .25rem 0 .25rem; }
 .dept-issue-link { color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 /* what the console found for the chosen project */
 .dept-resolve { margin: .5rem 0 1rem; padding: .6rem .8rem; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; font-size: .875rem; }
@@ -42,13 +43,13 @@
 .dept-resolve__row--warn .dept-resolve__mark { background: #e68619; }
 .dept-resolve__use { border: 1px solid #b3b3b3; background: #f5f5f5; border-radius: 4px; padding: .1rem .5rem; font: inherit; cursor: pointer; }
 .dept-resolve__use:hover { background: #e9e9e9; }
-.dept-status--error { color: #d7373f; }
-.dept-issues { margin: 1rem 0 0; color: #d7373f; }
+.dept-status--error { color: #c9252d; }
+.dept-issues { margin: 1rem 0 0; color: #c9252d; }
 @media (max-width: 40rem) { .dept-table th, .dept-table td { display: block; } }
 .dept-runs { list-style: none; margin: 1rem 0 0; padding: 0; }
 .dept-run { border-left: 4px solid #d9d9d9; padding: .25rem .75rem; margin: 0 0 .75rem; }
 .dept-run--succeeded { border-left-color: #12805c; }
-.dept-run--failed { border-left-color: #d7373f; }
+.dept-run--failed { border-left-color: #c9252d; }
 .dept-run--cancelled, .dept-run--kept_previous { border-left-color: #e68619; }
 
 #dept-preview { margin: .25rem 0 1.5rem; }
@@ -69,3 +70,25 @@
 .dept-manual ul, .dept-manual ol { margin: .5rem 0; padding-left: 1.4rem; }
 .dept-manual li { margin: .3rem 0; }
 .dept-manual code { background: #eaeaea; border-radius: 3px; padding: .05rem .3rem; font-size: .85em; word-break: break-word; }
+
+/* the bar: unsaved changes, link to the library, status */
+.dept-actionbar { gap: .75rem 1rem; flex-wrap: wrap; }
+.dept-dirty { display: inline-flex; align-items: center; gap: .4rem; font-size: .875rem; font-weight: 600; color: #6b4a00; }
+.dept-dirty::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #e68619; }
+.dept-dirty[hidden] { display: none; }
+.dept-open { margin-left: auto; font-size: .875rem; font-weight: 600; color: #0265dc; text-decoration: underline; }
+.dept-open:hover { color: #0054b6; }
+.dept-open[hidden] { display: none; }
+
+/* text for screen readers only */
+.dept-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* keyboard focus is always visible on the controls this page adds */
+.dept-issue-link:focus-visible, .dept-resolve__use:focus-visible, .dept-open:focus-visible, .dept-manual a:focus-visible {
+    outline: 2px solid #0265dc; outline-offset: 2px; border-radius: 2px;
+}
+@media (forced-colors: active) {
+    .dept-actionbar { border-top: 1px solid CanvasText; }
+    .dept-setup coral-tab.dept-tab--invalid::after { forced-color-adjust: none; color: Highlight; }
+    .dept-field-error, .dept-issues-head { forced-color-adjust: auto; }
+}

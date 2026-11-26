@@ -4,8 +4,9 @@
     view from it. Detail address: <page>.html/<project>/<component>. Author and Publish render the same markup.
 */-->
 <sly data-sly-use.model="com.dept.addons.core.models.LibraryModel"/>
-<div class="dept-lib-library" data-page-path="${model.pagePath}">
+<main class="dept-lib-library" id="dept-lib-library" tabindex="-1" aria-label="Component library" data-page-path="${model.pagePath}">
     <script type="application/json" id="dept-lib-data">${model.dataJson @ context='unsafe'}</script>
+    <a class="dept-lib-skip" href="#dept-lib-main">Skip to the components</a>
 
     <!--/* STICKY BRAND BAR — title only, fades in on scroll */-->
     <div class="dept-lib-topbar" id="dept-lib-topbar">
@@ -35,7 +36,7 @@
     <div class="dept-lib-toolbar" id="dept-lib-toolbar" style="display:none;">
         <div class="dept-lib-toolbar__inner">
             <div class="dept-lib-search">
-                <svg class="dept-lib-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg aria-hidden="true" focusable="false" class="dept-lib-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input type="search" class="dept-lib-search__input" aria-label="Search components" placeholder="Search components… (press / to focus)" />
             </div>
             <div class="dept-lib-search-scope">
@@ -63,7 +64,7 @@
     </div>
 
     <!--/* MAIN CONTENT — JS renders listing grid or detail view here */-->
-    <div id="dept-lib-main" class="dept-lib-content">
+    <div id="dept-lib-main" class="dept-lib-content" tabindex="-1">
         <div class="dept-lib-loading">
             <div class="dept-lib-loading__spinner"></div>
             <p>Discovering components…</p>
@@ -75,9 +76,9 @@
         <div class="dept-lib-lightbox__backdrop"></div>
         <div class="dept-lib-lightbox__content">
             <img src="" alt=""/>
-            <button type="button" class="dept-lib-lightbox__close" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-            <button type="button" class="dept-lib-lightbox__nav dept-lib-lightbox__nav--prev" aria-label="Previous image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <button type="button" class="dept-lib-lightbox__nav dept-lib-lightbox__nav--next" aria-label="Next image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
+            <button type="button" class="dept-lib-lightbox__close" aria-label="Close preview"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            <button type="button" class="dept-lib-lightbox__nav dept-lib-lightbox__nav--prev" aria-label="Previous image"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <button type="button" class="dept-lib-lightbox__nav dept-lib-lightbox__nav--next" aria-label="Next image"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
         </div>
         <p class="dept-lib-lightbox__caption"></p>
     </div>
@@ -90,11 +91,11 @@
                 <h3 class="dept-lib-usage-modal__title">Where it’s used</h3>
                 <span class="dept-lib-usage-modal__badge" id="dept-lib-usage-modal-count">0</span>
                 <button type="button" class="dept-lib-usage-modal__close" aria-label="Close">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
             <div class="dept-lib-usage-modal__search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input type="search" class="dept-lib-usage-modal__filter" aria-label="Filter pages" placeholder="Filter pages…" />
             </div>
             <ul class="dept-lib-usage-modal__list" id="dept-lib-usage-modal-list"></ul>
@@ -107,7 +108,7 @@
         <div class="dept-lib-shortcuts-modal__panel">
             <div class="dept-lib-shortcuts-modal__head">
                 <h3 class="dept-lib-shortcuts-modal__title">Keyboard Shortcuts</h3>
-                <button type="button" class="dept-lib-shortcuts-modal__close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                <button type="button" class="dept-lib-shortcuts-modal__close" aria-label="Close"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <div class="dept-lib-shortcuts-modal__body">
                 <div class="dept-lib-shortcut"><kbd>/</kbd><span>Focus search</span></div>
@@ -122,4 +123,4 @@
 
     <!--/* TOAST NOTIFICATION */-->
     <div class="dept-lib-toast" id="dept-lib-toast" role="status" aria-live="polite"></div>
-</div>
+</main>

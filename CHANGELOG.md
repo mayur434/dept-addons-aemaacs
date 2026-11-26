@@ -6,6 +6,17 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Console: "Unsaved changes" marker and a leave-page warning, Ctrl+S / Cmd+S to save, an "Open the library" link (visitor view, new tab)
+  once a refresh has run, a labelled region and announced status for the bar, field problems linked to their field with
+  `aria-describedby`, and tabs that say "has a problem" to screen readers. The Save bar is hidden on the Manual tab and now has the
+  page's own grey; the error red is darker for AA contrast.
+- Library page: skip link, `main` landmark with a label, decorative icons hidden from screen readers, high-contrast (forced colours)
+  rules. An automated axe-core run (WCAG 2.2 A and AA) on the listing, a detail page and the console reports no violations.
+
+### Changed
+- Library page restyled as a black theme (near-black surfaces, one gold accent, dark category chips and banners, dark form controls),
+  all from the `--dept-lib-*` tokens at the top of `site.css`; text drawn on a gold fill uses `--dept-lib-on-primary`. The sticky
+  bar shows the title written in the top area (the h1), not the tag.
 - A Manual tab in the Setup console: the add-on's `README.md` (capabilities, the five set-up steps, pictures and README in the DAM,
   owner/status/tags, editing the top and footer, `?sections=`, publish, troubleshooting), turned into HTML on the server by CommonMark
   (raw HTML escaped, unsafe links removed) through a new `manual` selector of the console API. CommonMark 0.21.0 (BSD 2-Clause,
@@ -13,7 +24,6 @@ per repository and is published next to every release.
 - The tag above the title of the library page ("Component Library") is back as an authorable Title (smallest heading) in the top area,
   written once by the refresh (a top area from before gets it once; an author can change or remove it).
 
-### Changed
 - The top of the library page is about a third shorter (the page title's default margin was adding space; the numbers are on one line).
 - Library page, authorable top and footer (owner feedback): the top of the page is now a Title and a Text that authors edit in the page
   editor, with the generated numbers (components, categories, last refreshed) in a band under it; the footer is an editable area

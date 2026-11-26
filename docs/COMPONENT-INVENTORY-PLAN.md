@@ -331,6 +331,12 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   `seedVersion`; a top area without it (written before the tag existed) gets the tag once, and is then left alone.
 - **The manual.** `core/src/main/resources/.../console/README.md` is shown in the console's Manual tab. The `manual` selector returns it
   as HTML from CommonMark (`ConsoleManual`; raw HTML escaped, unsafe URLs removed; embedded in the bundle at build time).
+- **Theme and accessibility (2026-11-26, owner).** The library page is a black theme with one gold accent; everything is a `--dept-lib-*`
+  token (surfaces, text, accent, `--dept-lib-on-primary` for text on gold, `--dept-lib-hero-gradient`, focus ring, scrim, dark category
+  chips). The unfinished dark block removed on 2026-11-26 earlier was replaced by this single theme (no light variant, no toggle; a
+  toggle is possible by overriding the tokens). Skip link, `main` landmark, visible focus rings, reduced motion and forced-colours
+  rules; axe-core (WCAG 2.2 A/AA) found no violations on the listing, a detail page and the console (contrast on gradients and
+  duplicate ids in Granite's own markup are reported as "needs review", not violations).
 - **Publish.** The page content is ordinary page content: after an author edits the top or the footer, the page is activated in
   Sites like any page (the refresh publishes the page only when it was never activated).
 - **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has

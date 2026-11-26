@@ -210,7 +210,7 @@
         if (KNOWN_BADGES[slug]) return "";
         var hash = 0;
         for (var i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) % 360;
-        return ' style="background:hsl(' + hash + ',70%,92%);color:hsl(' + hash + ',50%,26%)"';
+        return ' style="background:hsl(' + hash + ',38%,20%);color:hsl(' + hash + ',75%,80%)"';
     }
 
     function getSuffix() {
@@ -424,27 +424,27 @@
         var fieldNames = (comp.dialogFields || []).map(function (f) { return (f.label || "") + " " + String(f.name || "").replace(/^\.\//, ""); }).join(", ");
         var tagsList = (comp.tags || []).join(", ");
         var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-owner="' + esc(comp.owner) + '" data-status="' + esc(comp.status) + '" data-quality="' + esc(comp.qualityScore == null ? "" : comp.qualityScore) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
-        html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
+        html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
         html += '<a class="dept-lib-card__link" href="' + esc(href) + '">';
-        html += '<div class="dept-lib-card__arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
+        html += '<div class="dept-lib-card__arrow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
         if (hasThumbnail) {
             html += '<div class="dept-lib-card__preview dept-lib-card__preview--has-thumb"><img class="dept-lib-card__thumb" src="' + esc(comp.thumbnailPath) + '" alt="' + esc(comp.title) + '" width="400" height="225" loading="lazy"/></div>';
         } else {
-            html += '<div class="dept-lib-card__preview"><div class="dept-lib-card__preview-pattern"></div><div class="dept-lib-card__preview-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div></div>';
+            html += '<div class="dept-lib-card__preview"><div class="dept-lib-card__preview-pattern"></div><div class="dept-lib-card__preview-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div></div>';
         }
         html += '<div class="dept-lib-card__body">';
         html += '<div class="dept-lib-card__header"><h3 class="dept-lib-card__title">' + esc(comp.title) + '</h3><span class="dept-lib-card__badge ' + badgeClass(comp.group) + '"' + badgeStyle(comp.group) + '>' + esc(subLabel(sub)) + "</span></div>";
         html += '<p class="dept-lib-card__desc">' + esc(comp.description || fallbackDescription(comp, category, sub)) + "</p>";
         html += '<div class="dept-lib-card__meta">';
-        html += '<span class="dept-lib-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>' + esc(category) + " \u203a " + esc(subLabel(sub)) + "</span>";
+        html += '<span class="dept-lib-card__meta-item"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>' + esc(category) + " \u203a " + esc(subLabel(sub)) + "</span>";
         var uc = comp.usageCount || 0;
-        html += '<span class="dept-lib-card__meta-item dept-lib-usage' + (uc > 0 ? "" : " dept-lib-usage--none") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + (uc > 0 ? (uc + (uc === 1 ? " page" : " pages")) : "Unused") + "</span>";
+        html += '<span class="dept-lib-card__meta-item dept-lib-usage' + (uc > 0 ? "" : " dept-lib-usage--none") + '"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + (uc > 0 ? (uc + (uc === 1 ? " page" : " pages")) : "Unused") + "</span>";
         var reuse = reuseCounts[String(comp.name || "").split("/").pop()] || 1;
         if (reuse > 1) {
-            html += '<span class="dept-lib-card__meta-item dept-lib-reuse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Also in ' + reuse + ' categories</span>';
+            html += '<span class="dept-lib-card__meta-item dept-lib-reuse"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Also in ' + reuse + ' categories</span>';
         }
         if (comp.layoutCount > 0) {
-            html += '<span class="dept-lib-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' + comp.layoutCount + ' example' + (comp.layoutCount > 1 ? 's' : '') + '</span>';
+            html += '<span class="dept-lib-card__meta-item"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' + comp.layoutCount + ' example' + (comp.layoutCount > 1 ? 's' : '') + '</span>';
         }
         html += "</div></div></a></div>";
         return html;
@@ -630,7 +630,7 @@
             }
             html += "</section>";
         }
-        html += '<div class="dept-lib-empty" style="display:none;"><svg class="dept-lib-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg><h3 class="dept-lib-empty__title">No components found</h3><p class="dept-lib-empty__desc">Try adjusting your search or filter criteria.</p></div>';
+        html += '<div class="dept-lib-empty" style="display:none;"><svg aria-hidden="true" focusable="false" class="dept-lib-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg><h3 class="dept-lib-empty__title">No components found</h3><p class="dept-lib-empty__desc">Try adjusting your search or filter criteria.</p></div>';
         main.innerHTML = html;
     }
 
@@ -927,7 +927,7 @@
 
         html += '<nav class="dept-lib-detail__breadcrumb">';
         html += '<a href="' + pagePath + '.html' + sectionsQuery() + '">Component Library</a>';
-        html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>';
+        html += '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>';
         html += "<span>" + esc(comp.title) + "</span>";
         html += "</nav>";
 
@@ -939,7 +939,7 @@
 
         if (comp.deprecated || String(comp.status || "").toLowerCase() === "deprecated") {
             html += '<div class="dept-lib-deprecation-banner" role="alert">';
-            html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+            html += '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
             html += '<div class="dept-lib-deprecation-banner__text"><strong>Deprecated</strong>';
             html += '<span>' + esc(comp.deprecationNote || "This component is deprecated and should not be used in new pages.") + '</span>';
             html += '</div></div>';
@@ -1040,7 +1040,7 @@
                 var isLast = ci2 === superChain.length - 1;
                 html += '<div class="dept-lib-dep-chain__node' + (isLast ? ' dept-lib-dep-chain__node--current' : '') + '"><code>' + esc(superChain[ci2]) + '</code></div>';
                 if (!isLast) {
-                    html += '<svg class="dept-lib-dep-chain__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+                    html += '<svg aria-hidden="true" focusable="false" class="dept-lib-dep-chain__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
                 }
             }
             html += '</div></div>';
@@ -1065,13 +1065,13 @@
         html += '<div class="dept-lib-carousel__head"><h3 class="dept-lib-carousel__title">Preview</h3>' +
             '<span class="dept-lib-carousel__counter"><b class="dept-lib-carousel__index">1</b> / ' + imgs.length + "</span></div>";
         html += '<div class="dept-lib-carousel__viewport">';
-        if (many) html += '<button type="button" class="dept-lib-carousel__nav dept-lib-carousel__nav--prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>';
+        if (many) html += '<button type="button" class="dept-lib-carousel__nav dept-lib-carousel__nav--prev" aria-label="Previous"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>';
         html += '<div class="dept-lib-carousel__stage">';
         for (var i = 0; i < imgs.length; i++) {
             html += '<img class="dept-lib-carousel__img' + (i === 0 ? " is-active" : "") + '" role="button" tabindex="0" src="' + esc(imgs[i].path) + '" alt="' + esc(imgs[i].name) + '" data-name="' + esc(imgs[i].name) + '" data-type="' + esc(imgs[i].type || "") + '" data-unpublished="' + (imgs[i].unpublished ? "1" : "") + '" loading="lazy"/>';
         }
         html += "</div>";
-        if (many) html += '<button type="button" class="dept-lib-carousel__nav dept-lib-carousel__nav--next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>';
+        if (many) html += '<button type="button" class="dept-lib-carousel__nav dept-lib-carousel__nav--next" aria-label="Next"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>';
         html += "</div>";
         var firstType = imgs[0].type || "";
         html += '<div class="dept-lib-carousel__caption">' + (imgs[0].unpublished ? unpublishedBadge() + ' ' : '') + (firstType ? '<span class="dept-lib-carousel__badge dept-lib-carousel__badge--' + firstType + '">' + firstType.charAt(0).toUpperCase() + firstType.slice(1) + '</span> ' : '') + esc(imgs[0].name) + "</div>";
@@ -1134,7 +1134,7 @@
             '<h3 class="dept-lib-usage-card__title">Where it’s used <span class="dept-lib-usage-card__count">' + count + "</span></h3>";
         if (count > 0) {
             html += '<button type="button" class="dept-lib-usage-card__view" data-usage-open>' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' +
+                '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' +
                 "View all pages</button>";
         }
         html += "</div>";
@@ -1440,7 +1440,7 @@
     function bindTopbar() {
         var bar = document.getElementById("dept-lib-topbar");
         // the bar shows the title the authors wrote at the top of the page
-        var authored = document.querySelector(".dept-lib-slot--hero .cmp-title__text");
+        var authored = document.querySelector(".dept-lib-slot--hero h1.cmp-title__text");
         var barTitle = bar ? bar.querySelector(".dept-lib-topbar__title") : null;
         if (authored && barTitle && authored.textContent.trim()) barTitle.textContent = authored.textContent.trim();
         if (!bar) return;
@@ -1462,7 +1462,7 @@
         var toolbar = document.getElementById("dept-lib-toolbar");
         if (toolbar) toolbar.style.display = "none";
         if (main) {
-            main.innerHTML = '<div class="dept-lib-empty"><svg class="dept-lib-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><h3 class="dept-lib-empty__title">The component library is not available</h3><p class="dept-lib-empty__desc">' + esc(message) + "</p></div>";
+            main.innerHTML = '<div class="dept-lib-empty"><svg aria-hidden="true" focusable="false" class="dept-lib-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><h3 class="dept-lib-empty__title">The component library is not available</h3><p class="dept-lib-empty__desc">' + esc(message) + "</p></div>";
         }
     }
 
