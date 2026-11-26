@@ -1,4 +1,10 @@
-.dept-setup { max-width: 60rem; }
+/* The page shell gives the content no side margin: keep the form in a centred, padded column that fits narrow windows. */
+.dept-setup { box-sizing: border-box; width: 100%; max-width: 62rem; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+.dept-setup coral-multifield { max-width: 100%; }
+.dept-setup .coral-Form-fieldwrapper { margin-bottom: 1.25rem; }
+.dept-setup h2 { margin: 2.5rem 0 1rem; padding-bottom: .5rem; border-bottom: 1px solid #d9d9d9; }
+.dept-setup form h2:first-child { margin-top: 0; }
+@media (max-width: 40rem) { .dept-setup { padding: 1rem; } }
 .dept-section { margin: 0 0 2rem; }
 .dept-section h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
 .dept-field { margin: 0 0 1rem; }
@@ -12,7 +18,8 @@
 .dept-table { width: 100%; border-collapse: collapse; }
 .dept-table th, .dept-table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #d9d9d9; }
 .dept-preview { list-style: none; margin: .5rem 0 0; padding: 0; }
-.dept-actions { display: flex; align-items: center; gap: 1rem; }
+.dept-actions { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
+.dept-setup .dept-warning { margin: 1rem 0 0; }
 .dept-status--error { color: #d7373f; }
 .dept-issues { margin: 1rem 0 0; color: #d7373f; }
 @media (max-width: 40rem) { .dept-table th, .dept-table td { display: block; } }

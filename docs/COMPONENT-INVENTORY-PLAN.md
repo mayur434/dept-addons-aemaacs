@@ -231,7 +231,7 @@ read are chosen in the console from what the instance holds:
 - **Roots per project:** three multi-select path pickers (Granite `pathfield`, `multiple`), reading `/content`, `/content/dam`
   and `/conf` of the instance. Several paths per kind. Left empty, a kind uses the naming convention for the project
   (`/content/<app>`, `/content/dam/<app>`, `/conf/<app>`), so the console never needs typed paths.
-- **Granite does the form:** fields, saved values (the page is opened with the settings node as its suffix) and pickers are
+- **Granite does the form:** fields, saved values (the form's `dataPath` is the settings node; Granite fills each field from the property of the same name and the projects multifield from the child nodes) and pickers are
   standard components; `console.js` only turns the form into one JSON request and previews the schedule.
 - `.hidden` components are always left out; the list in the console adds further groups.
 

@@ -6,6 +6,10 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Component Library Setup console, found with a browser test on a local Author: the form is now filled from the saved settings (Granite
+  only reads a form's `dataPath`, not the page suffix, which the earlier version relied on, so every saved value was missing from the form);
+  the content sits in a centred, padded column instead of against the left edge; the projects of a saved form are read correctly (Granite
+  names the fields `./projects/<item>/./name`); the Run and Stop buttons use Coral; the run history no longer prints "undefined".
 - One library instead of a manifest with hash-named files (owner request): the run writes `library.json` (settings, project state and every
   component with its dialog fields) and one `usage-<project>.json` per project, each overwritten in place, the usage files first and the
   library last. Removed: the manifest, `manifest.previous.json`, the hash-named catalog and detail shards, and the retention of a previous

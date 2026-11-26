@@ -1,6 +1,6 @@
 /*
  * Component Library Setup console. The form itself is a standard Granite form (see the console page): Granite renders the
- * fields, shows the saved settings and reads the repository for the project list and the path pickers. This script does
+ * fields, fills them from the saved settings (the form's dataPath) and reads the repository for the project list and the path pickers. This script does
  * four small things: turns the form into one JSON request to /apps/dept-addons/consoles/api, previews the refresh
  * schedule, runs and stops a refresh, and shows the last runs. Everything the server sends is inserted as text.
  */
@@ -8,7 +8,6 @@
     "use strict";
 
     var API = "/apps/dept-addons/consoles/api";
-    var SETTINGS = "/conf/dept-addons/component-inventory/settings";
     var form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl;
     var state = { canWrite: false, active: null };
 
@@ -17,6 +16,18 @@
         Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
         if (text !== undefined) { node.textContent = text; }
         return node;
+    }
+
+    /** A Coral button (the platform's own look); a plain button when Coral is not there. */
+    function button(id, label, variant) {
+        if (window.Coral && window.Coral.Button) {
+            var b = new window.Coral.Button();
+            b.id = id;
+            b.variant = variant;
+            b.label.textContent = label;
+            return b;
+        }
+        return el("button", { type: "button", id: id }, label);
     }
 
     function get(url) {
@@ -53,7 +64,8 @@
         var one = function (n) { return fd.has(n) ? String(fd.get(n)) : ""; };
         var projects = [], byId = {};
         fd.forEach(function (value, key) {
-            var m = /^\.\/projects\/([^\/]+)\/(name|contentRoots|damRoots|confRoots)$/.exec(key);
+            // Granite names a composite field ./projects/<item>/<field name>, and the field name here starts with ./ itself
+            var m = /^\.\/projects\/([^\/]+)\/(?:\.\/)?(name|contentRoots|damRoots|confRoots)$/.exec(key);
             if (!m) { return; }
             if (!byId[m[1]]) {
                 byId[m[1]] = { name: "", contentRoots: [], damRoots: [], confRoots: [] };
@@ -173,7 +185,7 @@
             li.appendChild(head);
             li.appendChild(el("div", { "class": "dept-help" }, r.message || ""));
             if (r.state === "SUCCEEDED") {
-                li.appendChild(el("div", { "class": "dept-help" }, r.components + " components, " + r.pagesCounted + " pages counted" + (r.published ? ", published" : "")));
+                li.appendChild(el("div", { "class": "dept-help" }, r.published ? "Queued for publishing" : "Not published"));
             }
             (r.projects || []).forEach(function (p) {
                 if (p.state !== "OK") {
@@ -216,8 +228,8 @@
     }
 
     function buildRefreshSection() {
-        runButton = el("button", { type: "button", id: "dept-run", "class": "coral3-Button" }, "Run now");
-        stopButton = el("button", { type: "button", id: "dept-stop", "class": "coral3-Button" }, "Stop");
+        runButton = button("dept-run", "Run now", "primary");
+        stopButton = button("dept-stop", "Stop", "secondary");
         stopButton.hidden = true;
         runStatusEl = el("span", { id: "dept-run-status", role: "status", "class": "dept-status" });
         runsEl = el("div", { id: "dept-runs" });
@@ -236,11 +248,6 @@
     function start() {
         form = document.getElementById("dept-setup-form");
         if (!form) { return; }
-        // The saved settings are shown by Granite from the page's suffix; make sure the page was opened with it.
-        if (window.location.pathname.indexOf(SETTINGS) < 0) {
-            window.location.replace(window.location.pathname + SETTINGS + window.location.search);
-            return;
-        }
         statusEl = document.getElementById("dept-status");
         issuesEl = document.getElementById("dept-issues");
         previewEl = document.getElementById("dept-preview");

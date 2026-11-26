@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Component Library Setup. A standard Granite form: the fields are Granite components, the saved settings are shown by
-  Granite itself (the page is opened with the settings node as its suffix, see the tile in the Tools menu), and the project
-  list and the path pickers read the repository of this instance. console.js only turns the form into one JSON request.
+  Granite itself (the form's dataPath is the settings node: Granite fills each field from the property of the same name, and
+  the projects multifield from the child nodes), and the project list and the path pickers read the repository of this
+  instance. console.js only turns the form into one JSON request.
 -->
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
     jcr:primaryType="nt:unstructured"
@@ -35,6 +36,7 @@
             <form
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="granite/ui/components/coral/foundation/form"
+                dataPath="/conf/dept-addons/component-inventory/settings"
                 granite:id="dept-setup-form"
                 style="vertical">
                 <items jcr:primaryType="nt:unstructured">
