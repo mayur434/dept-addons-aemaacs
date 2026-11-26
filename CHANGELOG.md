@@ -20,7 +20,13 @@ per repository and is published next to every release.
   written once by the refresh (a top area from before gets it once; an author can change or remove it).
 
 ### Changed
-- Library page restyled as a black theme (near-black surfaces, one gold accent, dark category chips and banners, dark form controls),
+- Library page restyled again (owner feedback: the black theme was not right): light, premium and decent. The DEPT brand (default) is warm
+  white, charcoal and a restrained bronze/gold; a second brand, Client (cool white, navy, teal), is a small client library
+  (`dept-addons.site.brand-client`) that only overrides colour values. Authors pick the brand in Page Properties, tab Library brand
+  (`brandTheme` on the page), and publish the page; a project can add its own brand the same way. Colours, the title area, the numbers
+  band, the sticky bar and the detail header all come from `--dept-lib-*` tokens. axe-core finds no WCAG 2.2 A/AA violations in
+  either brand.
+- (Superseded by the light brands above.) Library page restyled as a black theme (near-black surfaces, one gold accent, dark category chips and banners, dark form controls),
   all from the `--dept-lib-*` tokens at the top of `site.css`; text drawn on a gold fill uses `--dept-lib-on-primary`. The sticky
   bar shows the title written in the top area (the h1), not the tag.
 - The top of the library page is about a third shorter (the page title's default margin was adding space; the numbers are on one line).

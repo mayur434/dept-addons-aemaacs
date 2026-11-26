@@ -331,12 +331,15 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   `seedVersion`; a top area without it (written before the tag existed) gets the tag once, and is then left alone.
 - **The manual.** `core/src/main/resources/.../console/README.md` is shown in the console's Manual tab. The `manual` selector returns it
   as HTML from CommonMark (`ConsoleManual`; raw HTML escaped, unsafe URLs removed; embedded in the bundle at build time).
-- **Theme and accessibility (2026-11-26, owner).** The library page is a black theme with one gold accent; everything is a `--dept-lib-*`
-  token (surfaces, text, accent, `--dept-lib-on-primary` for text on gold, `--dept-lib-hero-gradient`, focus ring, scrim, dark category
-  chips). The unfinished dark block removed on 2026-11-26 earlier was replaced by this single theme (no light variant, no toggle; a
-  toggle is possible by overriding the tokens). Skip link, `main` landmark, visible focus rings, reduced motion and forced-colours
-  rules; axe-core (WCAG 2.2 A/AA) found no violations on the listing, a detail page and the console (contrast on gradients and
-  duplicate ids in Granite's own markup are reported as "needs review", not violations).
+- **Brands, theme and accessibility (2026-11-26, owner).** A black theme was tried and rejected; the library is light and premium with two
+  brands. DEPT (default, in `clientlibs/site`): warm white, charcoal, bronze text/fills (`--dept-lib-primary`, AA on white) and gold for
+  ornament only (`--dept-lib-gold`). Client (`clientlibs/site-brand-client`, category `dept-addons.site.brand-client`): cool white, navy,
+  teal; it only overrides tokens and loads after the first. The choice is the page property `brandTheme` (Page Properties, tab Library
+  brand, a Granite dialog merged into the Core Components page dialog), read in `customheaderlibs.html`, so authors choose it and it needs
+  no refresh (activate the page). A project adds its own brand by copying the client folder. Everything comes from `--dept-lib-*` tokens
+  (surfaces, text, accent, `--dept-lib-on-primary`, hero/stats/topbar tokens, code background, focus ring, scrim). Skip link, `main`
+  landmark, focus rings, reduced motion and forced-colours rules; axe-core (WCAG 2.2 A/AA) finds no violations on the listing, a detail
+  page and the console in either brand (contrast on gradients and duplicate ids in Granite's own markup are "needs review").
 - **Publish.** The page content is ordinary page content: after an author edits the top or the footer, the page is activated in
   Sites like any page (the refresh publishes the page only when it was never activated).
 - **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has

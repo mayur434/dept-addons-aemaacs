@@ -9,6 +9,7 @@ The Component Library is a web page that shows the components of your projects, 
 - **A page for each component** with three sections: **Business** (what it is for, status, where it is used), **Authors** (the options in the component dialog) and **Tech** (technical name, what it is built on, code samples).
 - **Pictures and a README for each component**, shown on its page. You add them in Assets (see "Add pictures and a README").
 - **A top and a footer that you write yourself** in the page editor. Changing them needs no refresh.
+- **Two brands (looks).** A light DEPT look (warm white, charcoal and gold) and a Client look (cool white, navy and teal). Choose one per library page.
 - **An automatic refresh** that keeps the list up to date, and an optional **publish** to the Publish servers.
 
 ## Set it up in 5 steps
@@ -52,6 +53,10 @@ Set these properties on the component's own node in `/apps` (next to `jcr:title`
 ## Change the top and the footer
 
 Open the library page in the Sites page editor. Click the top or the footer, then edit the Title or Text, or add one. Nothing else on the page can be changed. After editing, publish the page like any page.
+
+## Choose the brand
+
+In Sites, select the library page and open **Properties**, then the **Library brand** tab. Choose **DEPT** or **Client**, save, and publish the page. A project can add its own colours with its own client library.
 
 ## Show only some sections
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The second brand of the library page: cool white, navy and teal. It only overrides colour values of the DEPT brand in
+  clientlibs/site, so it must load after it. It is included when the page property brandTheme is "client" (Page Properties,
+  tab Library brand). A project can copy this folder under its own name and change the values to add its own brand.
+-->
+<jcr:root xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
+    jcr:primaryType="cq:ClientLibraryFolder"
+    categories="[dept-addons.site.brand-client]"/>

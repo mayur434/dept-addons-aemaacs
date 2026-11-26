@@ -210,7 +210,7 @@
         if (KNOWN_BADGES[slug]) return "";
         var hash = 0;
         for (var i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) % 360;
-        return ' style="background:hsl(' + hash + ',38%,20%);color:hsl(' + hash + ',75%,80%)"';
+        return ' style="background:hsl(' + hash + ',45%,92%);color:hsl(' + hash + ',55%,24%)"';
     }
 
     function getSuffix() {

@@ -1,0 +1,48 @@
+/* Client brand: cool white, navy and teal. Overrides the colour tokens of the DEPT brand (see clientlibs/site). */
+:root {
+    --dept-lib-primary: #0b6b78;
+    --dept-lib-primary-light: #0f8a99;
+    --dept-lib-primary-dark: #14213d;
+    --dept-lib-primary-deeper: #14213d;
+    --dept-lib-on-primary: #ffffff;
+
+    --dept-lib-accent: #0b6b78;
+    --dept-lib-accent-hover: #095560;
+    --dept-lib-gold: #22b8b0;
+    --dept-lib-gold-hover: #1a9a94;
+    --dept-lib-sky: #22b8b0;
+
+    --dept-lib-bg: #f5f8fb;
+    --dept-lib-surface: #ffffff;
+    --dept-lib-surface-alt: #eef3f8;
+    --dept-lib-surface-hover: #e3ebf4;
+    --dept-lib-surface-warm: #e6f5f4;
+
+    --dept-lib-border: #d5dde8;
+    --dept-lib-border-light: #e5eaf2;
+
+    --dept-lib-text: #14213d;
+    --dept-lib-text-secondary: #44526b;
+    --dept-lib-text-muted: #5f6d86;
+
+    --dept-lib-hero-gradient: linear-gradient(180deg, #ffffff 0%, #e8f0f8 100%);
+    --dept-lib-hero-text: #14213d;
+    --dept-lib-hero-text-soft: #44526b;
+    --dept-lib-hero-badge-bg: #ffffff;
+    --dept-lib-hero-badge-border: #9fd3d0;
+    --dept-lib-hero-glow: rgba(34,184,176,.2);
+    --dept-lib-stats-bg: #ffffff;
+    --dept-lib-stats-value: #0b6b78;
+    --dept-lib-topbar-bg: rgba(255,255,255,.94);
+    --dept-lib-code-bg: #14213d;
+    --dept-lib-focus-ring: rgba(11,107,120,.3);
+    --dept-lib-scrim: rgba(20,33,61,.55);
+
+    --dept-lib-shadow-sm: 0 1px 3px rgba(20,33,61,.07), 0 1px 2px rgba(20,33,61,.04);
+    --dept-lib-shadow-md: 0 6px 18px rgba(20,33,61,.09), 0 2px 4px rgba(20,33,61,.04);
+    --dept-lib-shadow-lg: 0 0 30px 5px rgba(20,33,61,.1);
+    --dept-lib-shadow-xl: 0 24px 56px rgba(20,33,61,.16), 0 8px 16px rgba(20,33,61,.06);
+
+    --dept-lib-badge-commerce: #dff3f1;
+    --dept-lib-badge-commerce-text: #0d5f69;
+}
