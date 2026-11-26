@@ -35,6 +35,8 @@ class LibraryPageTest {
         assertTrue(LibraryPage.seed(context.resourceResolver(), content, "What we build with."));
         assertEquals("dept-addons/components/title", at("hero/title").getValueMap().get("sling:resourceType", String.class));
         assertNull(at("hero/title").getValueMap().get("jcr:title", String.class), "the title follows the page title until an author types one");
+        assertEquals("h6", at("hero/badge").getValueMap().get("type", String.class));
+        assertEquals("Component Library", at("hero/badge").getValueMap().get("jcr:title", String.class));
         assertEquals("<p>What we build with.</p>", at("hero/text").getValueMap().get("text", String.class));
         assertEquals("<p>" + LibraryPage.DEFAULT_FOOTER + "</p>", at("footer/text").getValueMap().get("text", String.class));
     }
@@ -72,5 +74,20 @@ class LibraryPageTest {
     void aPageWithoutARootIsLeftAlone() throws Exception {
         context.create().resource("/content/dept-addons/other/jcr:content");
         assertFalse(LibraryPage.seed(context.resourceResolver(), context.resourceResolver().getResource("/content/dept-addons/other/jcr:content"), "x"));
+    }
+
+    @Test
+    void aTopAreaFromBeforeTheTagExistedGetsTheTagOnce() throws Exception {
+        context.create().resource("/content/dept-addons/component-library/jcr:content/root/hero", "sling:resourceType", "dept-addons/components/container");
+        context.create().resource("/content/dept-addons/component-library/jcr:content/root/hero/title", "jcr:title", "Mine");
+        assertTrue(LibraryPage.seed(context.resourceResolver(), content, ""));
+        assertEquals("Component Library", at("hero/badge").getValueMap().get("jcr:title", String.class));
+        assertEquals("Mine", at("hero/title").getValueMap().get("jcr:title", String.class), "the author's title is untouched");
+        assertEquals(Integer.valueOf(LibraryPage.SEED_VERSION), at("hero").getValueMap().get("seedVersion", Integer.class));
+
+        context.resourceResolver().delete(at("hero/badge"));
+        context.resourceResolver().commit();
+        assertFalse(LibraryPage.seed(context.resourceResolver(), content, ""));
+        assertNull(at("hero/badge"), "a tag an author removed does not come back");
     }
 }

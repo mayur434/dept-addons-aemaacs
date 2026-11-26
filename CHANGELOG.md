@@ -5,7 +5,16 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Added
+- A Manual tab in the Setup console: the add-on's `README.md` (capabilities, the five set-up steps, pictures and README in the DAM,
+  owner/status/tags, editing the top and footer, `?sections=`, publish, troubleshooting), turned into HTML on the server by CommonMark
+  (raw HTML escaped, unsafe links removed) through a new `manual` selector of the console API. CommonMark 0.21.0 (BSD 2-Clause,
+  no dependencies) is unpacked into the core bundle at build time, like Quartz.
+- The tag above the title of the library page ("Component Library") is back as an authorable Title (smallest heading) in the top area,
+  written once by the refresh (a top area from before gets it once; an author can change or remove it).
+
 ### Changed
+- The top of the library page is about a third shorter (the page title's default margin was adding space; the numbers are on one line).
 - Library page, authorable top and footer (owner feedback): the top of the page is now a Title and a Text that authors edit in the page
   editor, with the generated numbers (components, categories, last refreshed) in a band under it; the footer is an editable area
   too. Both areas are template containers (`hero`, `footer`) with their own policies; the library itself stays fixed, so the page

@@ -6,6 +6,8 @@ import com.day.cq.wcm.api.WCMException;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import java.util.HashMap;
 import java.util.Map;
+import javax.jcr.Node;
+import javax.jcr.RepositoryException;
 import org.apache.sling.api.resource.ModifiableValueMap;
 import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.Resource;
@@ -23,6 +25,12 @@ public final class LibraryPage {
     /** The footer text of a new library page; authors replace it in the page editor. */
     public static final String DEFAULT_FOOTER = "Generated from the components in the repository. "
             + "Authors: add a README.md and images beside each component in the DAM to document it.";
+
+    /** The tag above the title of a new library page; authors change or remove it in the page editor. */
+    public static final String DEFAULT_BADGE = "Component Library";
+
+    /** Version of what {@link #seed} writes. A top area written by an older version gets what is new once, then is left alone. */
+    static final int SEED_VERSION = 2;
 
     private static final String CONTAINER = "dept-addons/components/container";
     private static final String TITLE = "dept-addons/components/title";
@@ -58,8 +66,10 @@ public final class LibraryPage {
     }
 
     /**
-     * Writes the top area (a title that follows the page title until an author types another, and the description as text) and
-     * the footer area under the page's root, each only when it does not exist yet. Returns whether anything was written.
+     * Writes the top area (a tag, a title that follows the page title until an author types another, and the description as
+     * text) and the footer area under the page's root, each only when it does not exist yet. A top area written before the tag
+     * existed gets the tag once. Everything else an author has edited or removed stays as it is. Returns whether anything was
+     * written.
      */
     static boolean seed(ResourceResolver resolver, Resource pageContent, String description) throws PersistenceException {
         Resource root = pageContent == null ? null : pageContent.getChild("root");
@@ -67,14 +77,40 @@ public final class LibraryPage {
             return false;
         }
         boolean wrote = false;
-        if (root.getChild("hero") == null) {
-            Resource hero = resolver.create(root, "hero", container());
+        Resource hero = root.getChild("hero");
+        if (hero == null) {
+            Map<String, Object> props = container();
+            props.put("seedVersion", Integer.valueOf(SEED_VERSION));
+            hero = resolver.create(root, "hero", props);
+            resolver.create(hero, "badge", badge());
             Map<String, Object> title = new HashMap<String, Object>();
             title.put("sling:resourceType", TITLE);
             title.put("type", "h1");
             resolver.create(hero, "title", withType(title));
             if (description != null && !description.trim().isEmpty()) {
                 resolver.create(hero, "text", richText(description));
+            }
+            wrote = true;
+        } else if (hero.getValueMap().get("seedVersion", 0) < SEED_VERSION) {
+            String first = null;
+            for (Resource child : hero.getChildren()) {
+                first = child.getName();
+                break;
+            }
+            if (hero.getChild("badge") == null) {
+                resolver.create(hero, "badge", badge());
+                Node node = hero.adaptTo(Node.class);
+                if (node != null && first != null) {
+                    try {
+                        node.orderBefore("badge", first);
+                    } catch (RepositoryException e) {
+                        throw new PersistenceException("Could not place the tag first", e);
+                    }
+                }
+            }
+            ModifiableValueMap map = hero.adaptTo(ModifiableValueMap.class);
+            if (map != null) {
+                map.put("seedVersion", Integer.valueOf(SEED_VERSION));
             }
             wrote = true;
         }
@@ -87,6 +123,15 @@ public final class LibraryPage {
             resolver.commit();
         }
         return wrote;
+    }
+
+    private static Map<String, Object> badge() {
+        Map<String, Object> m = new HashMap<String, Object>();
+        m.put("jcr:primaryType", "nt:unstructured");
+        m.put("sling:resourceType", TITLE);
+        m.put("type", "h6");
+        m.put("jcr:title", DEFAULT_BADGE);
+        return m;
     }
 
     private static Map<String, Object> container() {

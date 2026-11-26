@@ -6,8 +6,9 @@
  *   - validates the form against the server while it is edited (shape, and folders that must exist), shows each problem on its
  *     own field, marks the tab that holds it, and does not save while there is one;
  *   - when a project is chosen, fills in its page, asset and configuration folders and says which exist;
- *   - previews the refresh schedule, runs and stops a refresh, and shows the last runs.
- * Everything the server sends is inserted as text.
+ *   - previews the refresh schedule, runs and stops a refresh, and shows the last runs;
+ *   - shows the manual (a Markdown file of the add-on, turned into HTML on the server by CommonMark, which escapes raw HTML).
+ * Everything the server sends is inserted as text, except the manual's HTML.
  */
 (function (window, document) {
     "use strict";
@@ -61,7 +62,8 @@
         "Which projects are shown. Pick a project and its folders are filled in for you.",
         "Which components are shown and which are hidden.",
         "What is shown on the page of each component.",
-        "When the library is refreshed, and whether it is sent to the Publish servers."
+        "When the library is refreshed, and whether it is sent to the Publish servers.",
+        "A short guide: what the library can do and how to set it up."
     ];
 
     /** A Coral button (the platform's own look); a plain button when Coral is not there. */
@@ -574,6 +576,17 @@
         stopButton.addEventListener("click", stopRun);
     }
 
+    // ---------------------------------------------------------------------- manual
+
+    function loadManual() {
+        var box = document.getElementById("dept-manual");
+        if (!box) { return; }
+        get(API + ".manual.json").then(function (r) {
+            var html = r.body && r.body.html;
+            if (html) { box.innerHTML = html; } else { box.textContent = "The manual could not be loaded."; }
+        }).catch(function () { box.textContent = "The manual could not be loaded."; });
+    }
+
     // --------------------------------------------------------------------- start
 
     function start() {
@@ -586,6 +599,7 @@
         saveButton = document.getElementById("dept-save");
         tabview = document.getElementById("dept-tabs");
         buildRefreshSection();
+        loadManual();
         form.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); }, true);
         saveButton.addEventListener("click", save);
         state.saveWrap = wrapForTip(saveButton);

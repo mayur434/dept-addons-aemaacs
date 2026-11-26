@@ -42,6 +42,20 @@
               <excludeTransitive>true</excludeTransitive>
             </configuration>
           </execution>
+          <execution>
+            <id>embed-commonmark</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>unpack-dependencies</goal>
+            </goals>
+            <configuration>
+              <includeGroupIds>org.commonmark</includeGroupIds>
+              <includeArtifactIds>commonmark</includeArtifactIds>
+              <includes>org/commonmark/**</includes>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <excludeTransitive>true</excludeTransitive>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
       <plugin>
@@ -187,6 +201,17 @@ Import-Package: \
       <exclusions>
         <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
       </exclusions>
+    </dependency>
+    <!--
+      The manual shown in the console is a Markdown file, turned into HTML on the server by CommonMark (BSD 2-Clause licence,
+      java.util only, no dependencies) instead of a hand-written parser. Like Quartz it is unpacked into this bundle at build
+      time (see maven-dependency-plugin above), because neither AEM platform exports it. Provided scope: nothing else is shipped.
+    -->
+    <dependency>
+      <groupId>org.commonmark</groupId>
+      <artifactId>commonmark</artifactId>
+      <version>0.21.0</version>
+      <scope>provided</scope>
     </dependency>
   </dependencies>
 </project>

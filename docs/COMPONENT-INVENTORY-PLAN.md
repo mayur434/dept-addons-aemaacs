@@ -327,6 +327,10 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   the description from the console when it is not empty) and `footer` (a default Text) only when those nodes do not exist. It never
   changes them again, so nothing an author edits or deletes is brought back, and a refresh is not needed to change them. The
   console's page title and description are used only at creation (the labels say "first time only").
+- **The tag.** `hero` also holds a `badge`, a Title set to h6 (the smallest heading), styled as the pill above the title. `hero` carries
+  `seedVersion`; a top area without it (written before the tag existed) gets the tag once, and is then left alone.
+- **The manual.** `core/src/main/resources/.../console/README.md` is shown in the console's Manual tab. The `manual` selector returns it
+  as HTML from CommonMark (`ConsoleManual`; raw HTML escaped, unsafe URLs removed; embedded in the bundle at build time).
 - **Publish.** The page content is ordinary page content: after an author edits the top or the footer, the page is activated in
   Sites like any page (the refresh publishes the page only when it was never activated).
 - **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has

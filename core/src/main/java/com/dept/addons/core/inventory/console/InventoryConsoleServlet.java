@@ -69,6 +69,7 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=run",
         "sling.servlet.selectors=stop",
         "sling.servlet.selectors=status",
+        "sling.servlet.selectors=manual",
         "sling.servlet.extensions=json"
 })
 public class InventoryConsoleServlet extends SlingAllMethodsServlet {
@@ -93,6 +94,10 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             status(response);
         } else if ("resolve".equals(selector)) {
             resolve(request, response);
+        } else if ("manual".equals(selector)) {
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("html", ConsoleManual.html());
+            write(response, 200, body);
         } else {
             write(response, 404, error("Unknown request"));
         }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Component Library Setup. A standard Granite form in five tabs: the fields are Granite components, the saved settings are shown
+  Component Library Setup. A standard Granite form in six tabs (the last, Manual, shows the add-on's README.md and holds no fields): the fields are Granite components, the saved settings are shown
   by Granite itself (the form's dataPath is the settings node: Granite fills each field from the property of the same name, and
   the projects multifield from the child nodes), and the project list and the path pickers read the repository of this
   instance. console.js turns the form into one JSON request, validates it against the server while it is edited (shape and
@@ -345,6 +345,20 @@
                                         granite:id="dept-refresh"/>
                                 </items>
                             </publishing>
+
+                            <!-- 6. MANUAL -->
+                            <manual
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="Manual"
+                                sling:resourceType="granite/ui/components/coral/foundation/container">
+                                <items jcr:primaryType="nt:unstructured">
+                                    <body
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-manual"
+                                        granite:id="dept-manual"/>
+                                </items>
+                            </manual>
                         </items>
                     </tabs>
                 </items>
