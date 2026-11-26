@@ -311,6 +311,31 @@ page loads and no Dispatcher rule is needed.
 - **Not verified on an instance:** the page rendering on real Author and Publish, anonymous read access to the snapshot and DAM
   folders on Publish, the template type `/libs/settings/wcm/template-types/empty-page`, the policy dialog.
 
+## 10f-2. The library page: authored top and footer, frozen structure (changed 2026-11-26, owner)
+
+Owner: the top section is generated and authorable, authoring comes first (changing a title must not need a refresh), the footer
+goes into the template, and the page is frozen. The quality dashboard strip and the hover tooltips are removed from the site.
+
+- **Structure of the page** (template `structure`): `root` > `hero` (editable container), `library` (fixed), `footer` (editable
+  container). Authors can change nothing else, so the page is frozen. `hero` and `footer` have their own policies (`policy_hero`,
+  `policy_footer`: allowed components Title and Text, default CSS classes `dept-lib-slot dept-lib-slot--hero|footer` for the look).
+- **Generated + authorable top.** The hero is a Title and a Text in the page editor. The generated part is the band under it
+  (components, categories, last refreshed), drawn by the `library` component. The detail view keeps the title and hides the text
+  and the band. The Title follows the page title until an author types another one (Core Components behaviour); the sticky bar
+  shows the title written in the hero.
+- **Written once.** `LibraryPage.ensure` creates the page when missing and calls `seed`, which writes `hero` (a Title; a Text with
+  the description from the console when it is not empty) and `footer` (a default Text) only when those nodes do not exist. It never
+  changes them again, so nothing an author edits or deletes is brought back, and a refresh is not needed to change them. The
+  console's page title and description are used only at creation (the labels say "first time only").
+- **Publish.** The page content is ordinary page content: after an author edits the top or the footer, the page is activated in
+  Sites like any page (the refresh publishes the page only when it was never activated).
+- **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has
+  the template keeps the old structure (a `container` instead of `hero` and `footer`) until the explicit "Update template" action
+  (section 11, not built). On the owner's local Author the template and policies were removed and reinstalled once (backups in the
+  session scratchpad).
+- **Removed.** The quality strip (Avg quality, Documented, Governed, Authorable) and `averageQualityScore` in the page data; all
+  `data-tip` tooltips and "?" marks on the library page. The per-component quality score, the Quality filter and the detail row stay.
+
 ## 11. Decisions since confirmation, and what is still open
 
 **Decided 2026-11-22 (owner):**

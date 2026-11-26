@@ -6,6 +6,17 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Library page, authorable top and footer (owner feedback): the top of the page is now a Title and a Text that authors edit in the page
+  editor, with the generated numbers (components, categories, last refreshed) in a band under it; the footer is an editable area
+  too. Both areas are template containers (`hero`, `footer`) with their own policies; the library itself stays fixed, so the page
+  structure is frozen. The refresh writes the two areas once, when they are missing (`LibraryPage.seed`), and never again, so changing
+  a title or a footer text needs no refresh; the Title follows the page title until an author types another. The console's page
+  title and description are used only when the page is first created.
+- Removed the quality dashboard strip (Avg quality, Documented, Governed, Authorable) from the library page, and the average quality
+  figure from the page data. The per-component quality (the Quality filter and the Quality row of the detail page) is unchanged.
+- Removed the hover tooltips and "?" marks from the library page. The Setup console keeps its tooltips.
+- Existing installs keep their old template (the content package merges and never overwrites a template or policies): see the
+  "Update template" action in the plan.
 - Component Library Setup console, second pass (owner feedback): the Save bar moved from the top to the bottom edge of the window
   (sticky, full width, with the status next to it and a tooltip that says why Save is off); every label, hint, tab, button and
   message rewritten in plain English; the (i) hint now sits right after each label and every field, checkbox, tab and button has

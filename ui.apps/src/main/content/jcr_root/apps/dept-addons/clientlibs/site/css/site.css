@@ -84,16 +84,21 @@ body { margin: 0; background: var(--dept-lib-surface); }
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---------- HERO SECTION ---------- */
-.dept-lib-hero {
+/* ---------- AUTHORED AREAS: the top and the footer of the page (containers of the template, edited in the page editor) ---------- */
+.dept-lib-slot { font-family: var(--dept-lib-font); -webkit-font-smoothing: antialiased; }
+.dept-lib-slot .aem-Grid { max-width: var(--dept-lib-max-width); margin: 0 auto; }
+.dept-lib-slot .aem-GridColumn { float: none; width: 100%; }
+.dept-lib-slot .cmp-title, .dept-lib-slot .cmp-text, .dept-lib-slot .cmp-text p { margin: 0; }
+
+/* the top: the page's title and text on the brand gradient */
+.dept-lib-slot--hero {
     background: linear-gradient(135deg, var(--dept-lib-primary-dark) 0%, var(--dept-lib-primary) 40%, var(--dept-lib-primary-light) 100%);
     color: #fff;
-    padding: 36px 40px 30px;
+    padding: 40px 40px 28px;
     position: relative;
     overflow: hidden;
-    border-bottom: 3px solid var(--dept-lib-gold);
 }
-.dept-lib-hero::before {
+.dept-lib-slot--hero::before {
     content: '';
     position: absolute;
     top: -50%;
@@ -102,83 +107,84 @@ body { margin: 0; background: var(--dept-lib-surface); }
     height: 600px;
     background: radial-gradient(circle, rgba(255,215,0,.12) 0%, transparent 70%);
     border-radius: 50%;
+    pointer-events: none;
 }
-.dept-lib-hero::after {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    left: -10%;
-    width: 400px;
-    height: 400px;
-    background: radial-gradient(circle, rgba(76,173,233,.1) 0%, transparent 70%);
-    border-radius: 50%;
-}
-.dept-lib-hero__inner {
-    max-width: var(--dept-lib-max-width);
-    margin: 0 auto;
-    position: relative;
-    z-index: 1;
-}
-.dept-lib-hero__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255,255,255,.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,.15);
-    padding: 6px 16px;
-    border-radius: 100px;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: .5px;
-    text-transform: uppercase;
-    margin-bottom: 14px;
-}
-.dept-lib-hero__badge svg {
-    width: 14px; height: 14px;
-}
-.dept-lib-hero__title {
+.dept-lib-slot--hero > .aem-Grid { position: relative; z-index: 1; }
+.dept-lib-slot--hero .cmp-title__text {
+    display: block;
     font-size: 34px;
     font-weight: 800;
     line-height: 1.1;
-    margin: 0 0 10px;
     letter-spacing: -1px;
+    color: #fff;
 }
-.dept-lib-hero__title span {
-    background: linear-gradient(135deg, var(--dept-lib-gold), #FFE65E);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-.dept-lib-hero__desc {
+.dept-lib-slot--hero .cmp-text {
     font-size: 15px;
     font-weight: 300;
-    opacity: .85;
-    max-width: 640px;
-    margin: 0 0 20px;
     line-height: 1.6;
+    max-width: 640px;
+    margin-top: 10px;
+    color: rgba(255,255,255,.88);
 }
-.dept-lib-hero__stats {
+.dept-lib-slot--hero .cmp-text a { color: var(--dept-lib-gold); }
+.dept-lib-slot--hero .cmp-title + .cmp-text, .dept-lib-slot--hero .aem-GridColumn + .aem-GridColumn { margin-top: 10px; }
+
+/* the footer: a rule, a gold bar and centred muted text */
+.dept-lib-slot--footer {
+    max-width: var(--dept-lib-max-width);
+    margin: 0 auto;
+    padding: 32px 40px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--dept-lib-text-muted);
+    border-top: 2px solid var(--dept-lib-primary);
+}
+.dept-lib-slot--footer::before {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 3px;
+    background: var(--dept-lib-gold);
+    margin: 0 auto 16px;
+    border-radius: 2px;
+}
+.dept-lib-slot--footer .cmp-title__text { font-size: 15px; font-weight: 700; color: var(--dept-lib-text); }
+.dept-lib-slot--footer .aem-Grid { max-width: none; }
+
+/* ---------- GENERATED NUMBERS (under the authored top) ---------- */
+.dept-lib-stats {
+    background: var(--dept-lib-primary-dark);
+    color: #fff;
+    padding: 14px 40px;
+    border-bottom: 3px solid var(--dept-lib-gold);
+}
+.dept-lib-stats__inner {
+    max-width: var(--dept-lib-max-width);
+    margin: 0 auto;
     display: flex;
     gap: 36px;
     flex-wrap: wrap;
 }
-.dept-lib-hero__stat {
-    text-align: center;
-}
-.dept-lib-hero__stat-value {
+.dept-lib-stats__item { text-align: left; }
+.dept-lib-stats__value {
     display: block;
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 700;
     line-height: 1.2;
     color: var(--dept-lib-gold);
 }
-.dept-lib-hero__stat-label {
-    font-size: 13px;
-    opacity: .6;
+.dept-lib-stats__label {
+    font-size: 12px;
+    opacity: .65;
     text-transform: uppercase;
     letter-spacing: .5px;
 }
+
+/* the detail page keeps the title and drops the text and the numbers */
+.dept-lib-is-detail .dept-lib-slot--hero { padding: 32px 40px 24px; border-bottom: 3px solid var(--dept-lib-gold); }
+.dept-lib-is-detail .dept-lib-slot--hero .cmp-title__text { font-size: 28px; }
+.dept-lib-is-detail .dept-lib-slot--hero .cmp-text { display: none; }
+.dept-lib-is-detail .dept-lib-stats { display: none; }
 
 /* ---------- STICKY BRAND BAR (title only; fades in on scroll) ---------- */
 .dept-lib-topbar {
@@ -882,38 +888,14 @@ body { margin: 0; background: var(--dept-lib-surface); }
     font-size: 14px;
 }
 
-/* ---------- FOOTER ---------- */
-.dept-lib-footer {
-    max-width: var(--dept-lib-max-width);
-    margin: 0 auto;
-    padding: 32px 40px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--dept-lib-text-muted);
-    border-top: 2px solid var(--dept-lib-primary);
-}
-.dept-lib-footer::before {
-    content: '';
-    display: block;
-    width: 60px;
-    height: 3px;
-    background: var(--dept-lib-gold);
-    margin: 0 auto 16px;
-    border-radius: 2px;
-}
-
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 768px) {
-    .dept-lib-hero {
-        padding: 26px 18px 22px;
-    }
-    .dept-lib-hero__badge { margin-bottom: 12px; }
-    .dept-lib-hero__title {
-        font-size: 26px;
-    }
-    .dept-lib-hero__desc { font-size: 14px; margin: 0 0 16px; }
-    .dept-lib-hero__stats { gap: 24px; }
-    .dept-lib-hero__stat-value { font-size: 22px; }
+    .dept-lib-slot--hero { padding: 26px 18px 20px; }
+    .dept-lib-slot--hero .cmp-title__text { font-size: 26px; }
+    .dept-lib-slot--hero .cmp-text { font-size: 14px; }
+    .dept-lib-slot--footer { padding: 24px 18px; }
+    .dept-lib-stats { padding: 12px 18px; }
+    .dept-lib-stats__inner { gap: 24px; }
 
     /* Sticky brand bar */
     .dept-lib-topbar { height: 46px; padding: 0 18px; }
@@ -1269,28 +1251,8 @@ body { margin: 0; background: var(--dept-lib-surface); }
     to { transform: rotate(360deg); }
 }
 
-/* ---------- COMPACT HERO (detail view) ---------- */
-.dept-lib-hero--compact {
-    padding: 40px 40px 30px;
-}
-.dept-lib-hero--compact .dept-lib-hero__title {
-    font-size: 28px;
-}
-.dept-lib-hero--compact .dept-lib-hero__desc,
-.dept-lib-hero--compact .dept-lib-hero__stats {
-    display: none;
-}
-@media (max-width: 768px) {
-    .dept-lib-hero--compact {
-        padding: 24px 20px 20px;
-    }
-    .dept-lib-hero--compact .dept-lib-hero__title {
-        font-size: 22px;
-    }
-}
-
 /* ============================================================
-   Facets, quality metrics, and detail relationships
+   Facets and detail relationships
    ============================================================ */
 .dept-lib-facets {
     max-width: var(--dept-lib-max-width);
@@ -1352,39 +1314,6 @@ body { margin: 0; background: var(--dept-lib-surface); }
 .dept-lib-facet__reset:hover {
     background: var(--dept-lib-surface-hover);
     color: var(--dept-lib-text);
-}
-
-.dept-lib-metrics {
-    max-width: var(--dept-lib-max-width);
-    margin-left: auto;
-    margin-right: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 14px;
-}
-.dept-lib-metric {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 16px;
-    background: var(--dept-lib-surface-alt);
-    border: 1px solid var(--dept-lib-border-light);
-    border-radius: var(--dept-lib-radius);
-    min-width: 110px;
-}
-.dept-lib-metric__value {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--dept-lib-primary);
-    line-height: 1.1;
-}
-.dept-lib-metric__label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--dept-lib-text-muted);
 }
 
 .dept-lib-relations {
@@ -1723,43 +1652,4 @@ body { margin: 0; background: var(--dept-lib-surface); }
     vertical-align: middle;
 }
 
-/* ---------- Tooltips: any element with data-tip (hover and keyboard focus) ---------- */
-[data-tip] { position: relative; }
-[data-tip]:hover::after,
-[data-tip]:focus-visible::after,
-[data-tip]:focus-within::after {
-    content: attr(data-tip);
-    position: absolute;
-    z-index: 1000;
-    left: 0;
-    bottom: calc(100% + 8px);
-    width: max-content;
-    max-width: 280px;
-    padding: 8px 12px;
-    border-radius: var(--dept-lib-radius-sm);
-    background: #1b2430;
-    color: #fff;
-    font: 400 12px/1.45 var(--dept-lib-font);
-    letter-spacing: 0;
-    text-transform: none;
-    text-align: left;
-    white-space: normal;
-    box-shadow: var(--dept-lib-shadow-lg);
-    pointer-events: none;
-}
-[data-tip-end]:hover::after,
-[data-tip-end]:focus-visible::after,
-[data-tip-end]:focus-within::after { left: auto; right: 0; }
-[data-tip-below]:hover::after,
-[data-tip-below]:focus-visible::after,
-[data-tip-below]:focus-within::after { bottom: auto; top: calc(100% + 8px); }
-/* a small "?" marker for help that is not attached to an existing control */
-.dept-lib-help {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 16px; height: 16px; margin-left: 6px;
-    border-radius: 50%; border: 1px solid var(--dept-lib-text-muted);
-    color: var(--dept-lib-text-muted); font: 600 11px/1 var(--dept-lib-font);
-    cursor: help; vertical-align: middle; text-transform: none; letter-spacing: 0;
-}
-.dept-lib-help:hover, .dept-lib-help:focus-visible { color: var(--dept-lib-primary); border-color: var(--dept-lib-primary); outline: none; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }

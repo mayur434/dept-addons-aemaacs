@@ -228,13 +228,11 @@ class LibraryBootstrapTest {
     }
 
     @Test
-    void averageQualityAndGenerationTime() {
+    void generationTime() {
         SnapshotData.Component a = row("acme", "a", "A");
-        a.qualityScore = 100;
         SnapshotData.Component b = row("acme", "b", "B");
-        b.qualityScore = 51;
         Map<String, Object> boot = LibraryBootstrap.build(data(a, b), new FakeAssets(), r -> usage(), null, false);
-        assertEquals(76, boot.get("averageQualityScore"));
+        assertTrue(!boot.containsKey("averageQualityScore"));
         assertEquals(1_795_341_600_000L, boot.get("generatedAt"));
         assertEquals(0L, LibraryBootstrap.parseMillis("not a date"));
         assertEquals(0L, LibraryBootstrap.parseMillis(null));

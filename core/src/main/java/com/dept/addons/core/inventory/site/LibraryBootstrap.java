@@ -39,7 +39,6 @@ public final class LibraryBootstrap {
         Set<String> sections = sections(data);
         List<Object> components = new ArrayList<Object>();
         Map<String, Integer> categories = new TreeMap<String, Integer>();
-        int qualityTotal = 0;
         for (SnapshotData.Component row : data.components) {
             String id = row.project + "/" + row.name;
             boolean isSelected = id.equals(selected);
@@ -48,14 +47,12 @@ public final class LibraryBootstrap {
             String category = String.valueOf(c.get("category"));
             Integer n = categories.get(category);
             categories.put(category, n == null ? 1 : n + 1);
-            qualityTotal += row.qualityScore;
         }
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("generatedAt", Long.valueOf(parseMillis(data.document.generatedAt)));
         out.put("sections", new ArrayList<Object>(sections));
         out.put("total", Integer.valueOf(components.size()));
         out.put("author", Boolean.valueOf(author));
-        out.put("averageQualityScore", Integer.valueOf(components.isEmpty() ? 0 : Math.round((float) qualityTotal / components.size())));
         out.put("categories", categories);
         out.put("components", components);
         out.put("whereUsed", data.library().whereUsed);

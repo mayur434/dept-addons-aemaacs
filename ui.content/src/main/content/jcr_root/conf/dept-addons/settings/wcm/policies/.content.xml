@@ -18,14 +18,26 @@
                 </policy>
             </page>
             <container jcr:primaryType="nt:unstructured">
-                <policy_content
-                    jcr:description="What authors may add above the library: the components of the DEPT Addons group."
+                <!-- The top area: only a title and a text, styled as the hero of the page. -->
+                <policy_hero
+                    cq:styleDefaultClasses="dept-lib-slot dept-lib-slot--hero"
+                    jcr:description="What authors may put at the top of the library page."
                     jcr:primaryType="nt:unstructured"
-                    jcr:title="Library page content"
+                    jcr:title="Library page top"
                     sling:resourceType="wcm/core/components/policy/policy"
-                    components="[group:DEPT Addons]">
+                    components="[/apps/dept-addons/components/title,/apps/dept-addons/components/text]">
                     <jcr:content jcr:primaryType="nt:unstructured"/>
-                </policy_content>
+                </policy_hero>
+                <!-- The bottom area: a text or a title, styled as the footer of the page. -->
+                <policy_footer
+                    cq:styleDefaultClasses="dept-lib-slot dept-lib-slot--footer"
+                    jcr:description="What authors may put at the bottom of the library page."
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Library page footer"
+                    sling:resourceType="wcm/core/components/policy/policy"
+                    components="[/apps/dept-addons/components/title,/apps/dept-addons/components/text]">
+                    <jcr:content jcr:primaryType="nt:unstructured"/>
+                </policy_footer>
             </container>
             <title jcr:primaryType="nt:unstructured">
                 <policy_default

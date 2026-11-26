@@ -68,20 +68,20 @@
                                         jcr:primaryType="nt:unstructured"
                                         sling:resourceType="granite/ui/components/coral/foundation/text"
                                         granite:class="dept-help"
-                                        text="This is the web page where people browse your components. We create it in Sites for you."/>
+                                        text="This is the web page where people browse your components. We create it in Sites once. After that the page is yours: change its title, text and footer in the page editor, and no refresh is needed."/>
                                     <title
                                         jcr:primaryType="nt:unstructured"
                                         sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
-                                        fieldDescription="The big heading at the top of the library page. Up to 120 characters."
-                                        fieldLabel="Page title"
+                                        fieldDescription="The heading at the top of the library page. It is used only when the page is first created. Later, change it on the page itself. Up to 120 characters."
+                                        fieldLabel="Page title (first time only)"
                                         name="./title"
                                         required="{Boolean}true"
                                         value="Component Library"/>
                                     <description
                                         jcr:primaryType="nt:unstructured"
                                         sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
-                                        fieldDescription="One or two lines shown under the title. You can leave this empty. Up to 1000 characters."
-                                        fieldLabel="Short description"
+                                        fieldDescription="One or two lines shown under the title. It is used only when the page is first created. Later, change it on the page itself. You can leave it empty. Up to 1000 characters."
+                                        fieldLabel="Short description (first time only)"
                                         name="./description"/>
                                     <pageParentPath
                                         jcr:primaryType="nt:unstructured"
