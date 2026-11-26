@@ -119,7 +119,7 @@ public final class LibraryBootstrap {
         c.put("dialogInherited", Boolean.valueOf(detail.dialogInherited));
         c.put("hasEditConfig", Boolean.valueOf(detail.hasEditConfig));
         c.put("hasDesignDialog", Boolean.valueOf(detail.hasDesignDialog));
-        c.put("dialogFields", authors ? fields(detail) : new ArrayList<Object>());
+        c.put("dialogFields", authors ? fields(detail, selected) : new ArrayList<Object>());
         c.put("owner", row.owner);
         c.put("status", row.status);
         c.put("version", detail.version);
@@ -152,6 +152,18 @@ public final class LibraryBootstrap {
                 layouts.add(m);
             }
             c.put("layouts", layouts);
+            SnapshotData.Tech def = row.tech == null ? new SnapshotData.Tech() : row.tech;
+            if (business) {
+                c.put("facts", facts(def));
+            }
+            if (authors) {
+                c.put("dialogFromTitle", titleOf(def, def.dialogFrom));
+                c.put("designDialogFromTitle", titleOf(def, def.designDialogFrom));
+                c.put("designFields", fieldList(def.designFields, true));
+            }
+            if (tech) {
+                c.put("technical", technical(def));
+            }
             List<Object> pages = new ArrayList<Object>();
             for (SnapshotData.PageUse p : business ? usage.of(row).pages : new ArrayList<SnapshotData.PageUse>()) {
                 Map<String, Object> m = new LinkedHashMap<String, Object>();
@@ -171,10 +183,15 @@ public final class LibraryBootstrap {
         return c;
     }
 
-    private static List<Object> fields(SnapshotData.Component detail) {
+    private static List<Object> fields(SnapshotData.Component detail, boolean withExtras) {
+        return fieldList(detail.dialog, withExtras);
+    }
+
+    /** The dialog fields; the tab, help text and choices only for the component being viewed, so the listing stays small. */
+    private static List<Object> fieldList(List<SnapshotData.Field> list, boolean withExtras) {
         List<Object> out = new ArrayList<Object>();
         Set<String> seen = new HashSet<String>();
-        for (SnapshotData.Field f : detail.dialog) {
+        for (SnapshotData.Field f : list) {
             if (!seen.add(f.name)) {
                 continue;
             }
@@ -183,7 +200,92 @@ public final class LibraryBootstrap {
             m.put("label", f.label);
             m.put("resourceType", f.type);
             m.put("required", Boolean.valueOf(f.required));
+            if (withExtras) {
+                m.put("tab", f.tab);
+                m.put("description", f.description);
+                m.put("detail", f.detail);
+            }
             out.add(m);
+        }
+        return out;
+    }
+
+    /** The title of the chain component with this resource type; empty when there is none. */
+    private static String titleOf(SnapshotData.Tech tech, String resourceType) {
+        if (resourceType == null || resourceType.isEmpty()) {
+            return "";
+        }
+        for (SnapshotData.ChainNode n : tech.chain) {
+            if (resourceType.equals(n.resourceType)) {
+                return n.title;
+            }
+        }
+        return "";
+    }
+
+    /** What a business user wants to know about placement and editing; no resource types or paths. */
+    private static Map<String, Object> facts(SnapshotData.Tech tech) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("allowedParents", tech.allowedParents);
+        m.put("allowedChildren", tech.allowedChildren);
+        m.put("inplaceEditing", Boolean.valueOf(tech.inplaceEditing));
+        if (tech.chain.size() > 1) {
+            SnapshotData.ChainNode base = tech.chain.get(1);
+            m.put("builtOn", base.title);
+            m.put("builtOnOrigin", base.origin);
+            m.put("builtOnOriginName", base.originName);
+        }
+        m.put("chainLength", Integer.valueOf(tech.chain.size()));
+        return m;
+    }
+
+    private static Map<String, Object> technical(SnapshotData.Tech tech) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        List<Object> chain = new ArrayList<Object>();
+        for (SnapshotData.ChainNode n : tech.chain) {
+            Map<String, Object> o = new LinkedHashMap<String, Object>();
+            o.put("resourceType", n.resourceType);
+            o.put("title", n.title);
+            o.put("description", n.description);
+            o.put("origin", n.origin);
+            o.put("originName", n.originName);
+            o.put("group", n.group);
+            o.put("container", Boolean.valueOf(n.container));
+            o.put("ownDialog", Boolean.valueOf(n.ownDialog));
+            o.put("ownDesignDialog", Boolean.valueOf(n.ownDesignDialog));
+            o.put("ownEditConfig", Boolean.valueOf(n.ownEditConfig));
+            o.put("scripts", n.scripts);
+            o.put("clientLibraries", n.clientLibraries);
+            o.put("unresolvedSuperType", n.unresolvedSuperType);
+            chain.add(o);
+        }
+        m.put("chain", chain);
+        m.put("htmlTag", tech.htmlTag);
+        m.put("cellName", tech.cellName);
+        m.put("noDecoration", Boolean.valueOf(tech.noDecoration));
+        m.put("dialogFrom", tech.dialogFrom);
+        m.put("designDialogFrom", tech.designDialogFrom);
+        m.put("editConfig", pairs(tech.editConfig));
+        m.put("properties", pairs(tech.properties));
+        List<Object> parts = new ArrayList<Object>();
+        for (SnapshotData.Part p : tech.parts) {
+            Map<String, Object> o = new LinkedHashMap<String, Object>();
+            o.put("name", p.name);
+            o.put("kind", p.kind);
+            o.put("detail", p.detail);
+            parts.add(o);
+        }
+        m.put("parts", parts);
+        return m;
+    }
+
+    private static List<Object> pairs(List<SnapshotData.NameValue> list) {
+        List<Object> out = new ArrayList<Object>();
+        for (SnapshotData.NameValue p : list) {
+            Map<String, Object> o = new LinkedHashMap<String, Object>();
+            o.put("name", p.name);
+            o.put("value", p.value);
+            out.add(o);
         }
         return out;
     }

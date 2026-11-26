@@ -184,6 +184,79 @@ class LibraryBootstrapTest {
         assertEquals(3, comp(noBusiness, 0).get("usageCount"), "the count stays: the listing sorts and filters by it");
     }
 
+    private static SnapshotData.Component withTech(SnapshotData.Component row) {
+        SnapshotData.ChainNode self = new SnapshotData.ChainNode();
+        self.resourceType = "acme/components/content/hero";
+        self.title = "Hero";
+        self.origin = "project";
+        self.originName = "acme";
+        SnapshotData.ChainNode base = new SnapshotData.ChainNode();
+        base.resourceType = "core/wcm/components/teaser/v2/teaser";
+        base.title = "Teaser";
+        base.origin = "core";
+        base.ownDialog = true;
+        row.tech.chain.add(self);
+        row.tech.chain.add(base);
+        row.tech.allowedParents.add("*/parsys");
+        row.tech.inplaceEditing = true;
+        row.tech.htmlTag = "section.hero";
+        row.tech.dialogFrom = "core/wcm/components/teaser/v2/teaser";
+        SnapshotData.NameValue p = new SnapshotData.NameValue();
+        p.name = "cq:noDecoration";
+        p.value = "true";
+        row.tech.properties.add(p);
+        SnapshotData.Field f = new SnapshotData.Field();
+        f.name = "./sizes";
+        f.label = "Sizes";
+        f.tab = "Styles";
+        f.description = "Allowed sizes";
+        row.tech.designFields.add(f);
+        row.dialog.get(0).tab = "Content";
+        row.dialog.get(0).description = "The headline";
+        return row;
+    }
+
+    @Test
+    void theTechnicalDetailIsOnlyForTheComponentBeingViewedAndFollowsTheSections() {
+        Map<String, Object> all = LibraryBootstrap.build(data(withTech(row("acme", "content/hero", "Hero")), row("acme", "content/text", "Text")), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        Map<String, Object> hero = comp(all, 0);
+        Map<?, ?> technical = (Map<?, ?>) hero.get("technical");
+        assertEquals(2, ((List<?>) technical.get("chain")).size());
+        assertEquals("section.hero", technical.get("htmlTag"));
+        Map<?, ?> facts = (Map<?, ?>) hero.get("facts");
+        assertEquals("Teaser", facts.get("builtOn"));
+        assertEquals("core", facts.get("builtOnOrigin"));
+        assertEquals(Boolean.TRUE, facts.get("inplaceEditing"));
+        assertEquals("Teaser", hero.get("dialogFromTitle"));
+        assertEquals(1, ((List<?>) hero.get("designFields")).size());
+        Map<?, ?> field = (Map<?, ?>) ((List<?>) hero.get("dialogFields")).get(0);
+        assertEquals("Content", field.get("tab"));
+        assertEquals("The headline", field.get("description"));
+        Map<String, Object> other = comp(all, 1);
+        assertFalse(other.containsKey("technical") || other.containsKey("facts") || other.containsKey("designFields"), "the listing carries none of it");
+        assertFalse(((Map<?, ?>) ((List<?>) other.get("dialogFields")).get(0)).containsKey("tab"));
+
+        Map<String, Object> noTech = LibraryBootstrap.build(data(Arrays.asList("business", "authors"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertFalse(comp(noTech, 0).containsKey("technical"), "the technical data is part of the tech section");
+        assertTrue(comp(noTech, 0).containsKey("facts") && comp(noTech, 0).containsKey("designFields"));
+        Map<String, Object> noAuthors = LibraryBootstrap.build(data(Arrays.asList("business", "tech"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertFalse(comp(noAuthors, 0).containsKey("designFields") || comp(noAuthors, 0).containsKey("dialogFromTitle"));
+        Map<String, Object> noBusiness = LibraryBootstrap.build(data(Arrays.asList("authors", "tech"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
+                r -> usage("/x"), "acme/content/hero", false);
+        assertFalse(comp(noBusiness, 0).containsKey("facts"));
+    }
+
+    @Test
+    void aLibraryWrittenBeforeTheTechnicalDetailStillReads() {
+        SnapshotData.Component old = row("acme", "content/hero", "Hero");
+        old.tech = null; // what Gson leaves when the file has no such object is the default, but be safe against null too
+        Map<String, Object> boot = LibraryBootstrap.build(data(old), new FakeAssets(), r -> usage("/x"), "acme/content/hero", false);
+        assertEquals(0, ((List<?>) ((Map<?, ?>) comp(boot, 0).get("technical")).get("chain")).size());
+    }
+
     @Test
     void sectionsAreListedInAFixedOrderAndUnknownNamesAreIgnored() {
         Map<String, Object> boot = LibraryBootstrap.build(data(Arrays.asList("tech", "nonsense", "business"), row("acme", "content/hero", "Hero")), new FakeAssets(),

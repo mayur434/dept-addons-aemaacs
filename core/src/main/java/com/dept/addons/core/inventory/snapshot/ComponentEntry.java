@@ -45,6 +45,8 @@ public final class ComponentEntry {
     /** Pages that use the component, as selected by the where-used mode; the total may exceed the pages listed. */
     public final int usageCount;
     public final List<PageRef> pages;
+    /** What the component's own definition says: the chain it is built on, editor behaviour, parts, properties, design dialog. */
+    public final ComponentTech tech;
 
     private ComponentEntry(Builder b) {
         this.project = b.project;
@@ -75,6 +77,7 @@ public final class ComponentEntry {
         this.qualityMissing = Collections.unmodifiableList(new ArrayList<String>(b.qualityMissing));
         this.usageCount = b.usageCount;
         this.pages = Collections.unmodifiableList(new ArrayList<PageRef>(b.pages));
+        this.tech = b.tech;
     }
 
     public Builder toBuilder() {
@@ -104,6 +107,7 @@ public final class ComponentEntry {
         b.qualityMissing = qualityMissing;
         b.usageCount = usageCount;
         b.pages = pages;
+        b.tech = tech;
         return b;
     }
 
@@ -141,6 +145,7 @@ public final class ComponentEntry {
         private List<String> qualityMissing = new ArrayList<String>();
         private int usageCount;
         private List<PageRef> pages = new ArrayList<PageRef>();
+        private ComponentTech tech = ComponentTech.NONE;
 
         private Builder(String project, String name, String resourceType) {
             this.project = project;
@@ -179,6 +184,8 @@ public final class ComponentEntry {
             return this;
         }
         public Builder usage(int total, List<PageRef> pages) { this.usageCount = total; this.pages = pages; return this; }
+
+        public Builder tech(ComponentTech v) { this.tech = v == null ? ComponentTech.NONE : v; return this; }
 
         public ComponentEntry build() {
             return new ComponentEntry(this);

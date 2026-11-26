@@ -89,7 +89,7 @@ public final class ComponentScanner {
         String status = props.get(cfg.statusProperty, "");
         String version = props.get(cfg.versionProperty, "");
 
-        DialogReader.Found dialog = DialogReader.find(c);
+        DialogReader.Found dialog = DialogReader.find(resolver, c);
         boolean hasDialog = dialog != null;
         List<DialogField> fields = hasDialog ? DialogReader.fields(dialog.dialog, budget) : new ArrayList<DialogField>();
 
@@ -134,6 +134,7 @@ public final class ComponentScanner {
                 .governance(owner, status, version, tags(props, cfg.tagsProperty))
                 .dates(created, updated)
                 .quality(readme, q.score, q.grade, q.missing)
+                .tech(TechnicalReader.read(resolver, c, project.name, dialog, budget))
                 .build();
     }
 

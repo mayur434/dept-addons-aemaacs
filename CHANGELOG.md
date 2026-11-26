@@ -6,6 +6,19 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Component page, more technical depth from the component's own definition (library schema 1.1, additive):
+  - Tech: component facts (where the dialog, design dialog, edit behaviour, script and client libraries are defined: here or inherited
+    from which component), the full inheritance chain with title, origin (your project, another app, Core Components, AEM platform),
+    description and what each level defines, an unresolved super type shown as a warning, editor behaviour (edit config, in-place
+    editing, listeners, drop targets), the parts the component is made of (scripts, client libraries, dialogs, nested components) and
+    all other component properties (users and edit dates are never read).
+  - Authors: dialog fields grouped by tab with type, help text and choices or limits; where an inherited dialog comes from; the design
+    dialog options template authors can set.
+  - Business: a "Good to know" card (what it is built on, can it hold components, edit in place, template settings, where it can be added).
+  - The technical data is carried only for the component being viewed and follows the console's section choice; the listing is unchanged.
+- Fixed: the inheritance chain used to show only the super types the library itself contained, so a project component built on a Core
+  Component showed one line. It is now read from the AEM Component API through the whole chain. "Dialog inherited" was also always
+  false because `Component.getLocalResource` follows the super type; ownership is now read from the component's own node.
 - Console: "Unsaved changes" marker and a leave-page warning, Ctrl+S / Cmd+S to save, an "Open the library" link (visitor view, new tab)
   once a refresh has run, a labelled region and announced status for the bar, field problems linked to their field with
   `aria-describedby`, and tabs that say "has a problem" to screen readers. The Save bar is hidden on the Manual tab and now has the

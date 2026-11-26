@@ -27,7 +27,7 @@ import java.util.TreeMap;
  */
 public final class SnapshotBuilder {
 
-    public static final String SCHEMA_VERSION = "1.0";
+    public static final String SCHEMA_VERSION = "1.1";
     static final int HASH_LENGTH = 16;
 
     private SnapshotBuilder() {
@@ -171,10 +171,82 @@ public final class SnapshotBuilder {
             o.put("label", Redactor.clean(f.label));
             o.put("type", f.type);
             o.put("required", f.required);
+            o.put("tab", Redactor.clean(f.tab));
+            o.put("description", Redactor.clean(f.description));
+            o.put("detail", Redactor.clean(f.detail));
             fields.add(o);
         }
         d.put("dialog", fields);
+        d.put("tech", tech(c.tech));
         return d;
+    }
+
+    /** What the component's own definition says; every text goes through the redactor, repository paths are resource types. */
+    private static Map<String, Object> tech(ComponentTech t) {
+        Map<String, Object> o = new TreeMap<String, Object>();
+        List<Object> chain = new ArrayList<Object>();
+        for (ComponentTech.ChainNode n : t.chain) {
+            Map<String, Object> m = new TreeMap<String, Object>();
+            m.put("resourceType", n.resourceType);
+            m.put("title", Redactor.clean(n.title));
+            m.put("description", Redactor.clean(n.description));
+            m.put("origin", n.origin);
+            m.put("originName", n.originName);
+            m.put("group", Redactor.clean(n.group));
+            m.put("container", n.container);
+            m.put("ownDialog", n.ownDialog);
+            m.put("ownDesignDialog", n.ownDesignDialog);
+            m.put("ownEditConfig", n.ownEditConfig);
+            m.put("scripts", new ArrayList<Object>(n.scripts));
+            m.put("clientLibraries", new ArrayList<Object>(n.clientLibraries));
+            m.put("unresolvedSuperType", n.unresolvedSuperType);
+            chain.add(m);
+        }
+        o.put("chain", chain);
+        o.put("allowedParents", new ArrayList<Object>(t.allowedParents));
+        o.put("allowedChildren", new ArrayList<Object>(t.allowedChildren));
+        o.put("inplaceEditing", t.inplaceEditing);
+        o.put("htmlTag", Redactor.clean(t.htmlTag));
+        o.put("cellName", Redactor.clean(t.cellName));
+        o.put("noDecoration", t.noDecoration);
+        o.put("dialogFrom", t.dialogFrom);
+        o.put("designDialogFrom", t.designDialogFrom);
+        o.put("editConfig", pairs(t.editConfig));
+        o.put("properties", pairs(t.properties));
+        List<Object> parts = new ArrayList<Object>();
+        for (ComponentTech.Part p : t.parts) {
+            Map<String, Object> m = new TreeMap<String, Object>();
+            m.put("name", p.name);
+            m.put("kind", p.kind);
+            m.put("detail", Redactor.clean(p.detail));
+            parts.add(m);
+        }
+        o.put("parts", parts);
+        List<Object> design = new ArrayList<Object>();
+        for (DialogField f : t.designFields) {
+            Map<String, Object> m = new TreeMap<String, Object>();
+            m.put("name", f.name);
+            m.put("label", Redactor.clean(f.label));
+            m.put("type", f.type);
+            m.put("required", f.required);
+            m.put("tab", Redactor.clean(f.tab));
+            m.put("description", Redactor.clean(f.description));
+            m.put("detail", Redactor.clean(f.detail));
+            design.add(m);
+        }
+        o.put("designFields", design);
+        return o;
+    }
+
+    private static List<Object> pairs(List<ComponentTech.NameValue> list) {
+        List<Object> out = new ArrayList<Object>();
+        for (ComponentTech.NameValue p : list) {
+            Map<String, Object> m = new TreeMap<String, Object>();
+            m.put("name", p.name);
+            m.put("value", Redactor.clean(p.value));
+            out.add(m);
+        }
+        return out;
     }
 
     private static Map<String, Object> page(PageRef p) {

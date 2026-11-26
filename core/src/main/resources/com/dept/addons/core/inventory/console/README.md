@@ -6,7 +6,7 @@ The Component Library is a web page that shows the components of your projects, 
 
 - **A page of component cards.** Each card has a picture, a name, a short description and how many pages use the component.
 - **Search and filters.** Visitors search by name, group, tag or dialog option, filter by category, status, owner or quality, sort the list, and star favourites (kept in their own browser).
-- **A page for each component** with three sections: **Business** (what it is for, status, where it is used), **Authors** (the options in the component dialog) and **Tech** (technical name, what it is built on, code samples).
+- **A page for each component** with three sections: **Business** (what it is for, status, where it is used, how it can be placed and edited), **Authors** (the options in the component dialog, grouped by tab with their help text, and the settings template authors can change) and **Tech** (technical name, the full chain of components it is built on, how it behaves in the editor, the files it is made of, its properties and code samples).
 - **Pictures and a README for each component**, shown on its page. You add them in Assets (see "Add pictures and a README").
 - **A top and a footer that you write yourself** in the page editor. Changing them needs no refresh.
 - **Two brands (looks).** A black-and-white DEPT look (near-black header and footer, light grey page, white cards) and a Client look (cool white, navy and teal). Choose one per library page.

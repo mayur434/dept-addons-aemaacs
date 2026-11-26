@@ -44,6 +44,53 @@ public final class SnapshotData {
         public String label = "";
         public String type = "";
         public boolean required;
+        public String tab = "";
+        public String description = "";
+        public String detail = "";
+    }
+
+    public static final class NameValue {
+        public String name = "";
+        public String value = "";
+    }
+
+    public static final class Part {
+        public String name = "";
+        public String kind = "";
+        public String detail = "";
+    }
+
+    public static final class ChainNode {
+        public String resourceType = "";
+        public String title = "";
+        public String description = "";
+        public String origin = "";
+        public String originName = "";
+        public String group = "";
+        public boolean container;
+        public boolean ownDialog;
+        public boolean ownDesignDialog;
+        public boolean ownEditConfig;
+        public List<String> scripts = new ArrayList<String>();
+        public List<String> clientLibraries = new ArrayList<String>();
+        public String unresolvedSuperType = "";
+    }
+
+    /** What the component's own definition says (library.json schema 1.1 and later). */
+    public static final class Tech {
+        public List<ChainNode> chain = new ArrayList<ChainNode>();
+        public List<String> allowedParents = new ArrayList<String>();
+        public List<String> allowedChildren = new ArrayList<String>();
+        public boolean inplaceEditing;
+        public String htmlTag = "";
+        public String cellName = "";
+        public boolean noDecoration;
+        public String dialogFrom = "";
+        public String designDialogFrom = "";
+        public List<NameValue> editConfig = new ArrayList<NameValue>();
+        public List<NameValue> properties = new ArrayList<NameValue>();
+        public List<Part> parts = new ArrayList<Part>();
+        public List<Field> designFields = new ArrayList<Field>();
     }
 
     /** One component, with everything the listing and its detail page need. */
@@ -76,6 +123,7 @@ public final class SnapshotData {
         public List<String> tags = new ArrayList<String>();
         public List<String> qualityMissing = new ArrayList<String>();
         public List<Field> dialog = new ArrayList<Field>();
+        public Tech tech = new Tech();
     }
 
     public static final class PageUse {

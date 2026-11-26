@@ -994,8 +994,70 @@
         if (updatedLabel) html += infoRow("Last updated", esc(updatedLabel));
         if (createdLabel) html += infoRow("Created", esc(createdLabel));
         html += "</div>";
+        html += factsCard(comp);
         html += usageSection(comp);
         return html + "</div></div>";
+    }
+
+    /* Where a component comes from, in words. */
+    function originLabel(n) {
+        if (!n) return "";
+        if (n.origin === "project") return "Your project" + (n.originName ? " (" + n.originName + ")" : "");
+        if (n.origin === "app") return "App " + (n.originName || "");
+        if (n.origin === "core") return "Core Components";
+        return "AEM platform";
+    }
+
+    function yesNo(v) { return v ? "Yes" : "No"; }
+
+    /* What a business user or designer wants to know about placement and editing; read from the component's own definition. */
+    function factsCard(comp) {
+        var f = comp.facts;
+        if (!f) return "";
+        var html = '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Good to know</h3>';
+        if (f.builtOn) html += infoRow("Built on", esc(f.builtOn) + ' <span class="dept-lib-chain__pill dept-lib-chain__pill--' + esc(f.builtOnOrigin) + '">' + esc(originLabel({ origin: f.builtOnOrigin, originName: f.builtOnOriginName })) + "</span>");
+        else html += infoRow("Built on", "Nothing: it is a base component");
+        html += infoRow("Can hold other components", esc(yesNo(comp.isContainer)));
+        html += infoRow("Edit in place on the page", esc(yesNo(f.inplaceEditing)));
+        html += infoRow("Settings for template authors", esc(comp.hasDesignDialog ? "Yes, in the template editor" : "No"));
+        html += infoRow("Can be added", f.allowedParents && f.allowedParents.length ? "Only inside: " + esc(f.allowedParents.join(", ")) : "Inside any container");
+        if (comp.isContainer) html += infoRow("Allowed inside it", f.allowedChildren && f.allowedChildren.length ? esc(f.allowedChildren.join(", ")) : "Any component the template allows");
+        return html + "</div>";
+    }
+
+    var FIELD_TYPES = { textfield: "Text", textarea: "Long text", select: "Dropdown", checkbox: "Checkbox", pathfield: "Path picker", pathbrowser: "Path picker",
+        numberfield: "Number", richtext: "Rich text", multifield: "Repeatable list", fileupload: "File upload", colorfield: "Colour",
+        datepicker: "Date", "switch": "Switch", radiogroup: "Radio buttons", autocomplete: "Autocomplete", tagfield: "Tags", password: "Password",
+        heading: "Heading", fieldset: "Group", container: "Group", hidden: "Hidden" };
+
+    function friendlyType(t) {
+        var last = String(t || "").split("/").pop();
+        return FIELD_TYPES[last] || last;
+    }
+
+    /* A list of dialog fields, grouped under the title of their dialog tab when the dialog has tabs. */
+    function fieldsList(fields) {
+        var hasTabs = false, i;
+        for (i = 0; i < fields.length; i++) if (fields[i].tab) hasTabs = true;
+        var html = "", current = null;
+        for (i = 0; i < fields.length; i++) {
+            var f = fields[i];
+            var tab = f.tab || "";
+            if (hasTabs && tab !== current) {
+                if (current !== null) html += "</ul>";
+                html += '<h4 class="dept-lib-fields__tab">' + esc(tab || "Other") + '</h4><ul class="dept-lib-fields">';
+                current = tab;
+            } else if (!hasTabs && i === 0) {
+                html += '<ul class="dept-lib-fields">';
+            }
+            html += '<li class="dept-lib-fields__item"><div class="dept-lib-fields__line"><span class="dept-lib-fields__name">' + esc(f.label || f.name || "Option") + "</span>" +
+                (f.resourceType ? '<span class="dept-lib-fields__type">' + esc(friendlyType(f.resourceType)) + "</span>" : "") +
+                (f.required ? '<span class="dept-lib-fields__req">required</span>' : "") +
+                (f.name ? '<code class="dept-lib-fields__code">' + esc(f.name) + "</code>" : "") + "</div>" +
+                (f.description ? '<p class="dept-lib-fields__desc">' + esc(f.description) + "</p>" : "") +
+                (f.detail ? '<p class="dept-lib-fields__meta">' + esc(f.detail) + "</p>" : "") + "</li>";
+        }
+        return fields.length ? html + "</ul>" : "";
     }
 
     function authorsGroup(comp) {
@@ -1005,40 +1067,139 @@
         html += '<div class="dept-lib-audience-group__body">';
         html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Authoring options</h3>';
         if (comp.dialogFields && comp.dialogFields.length > 0) {
-            html += '<ul class="dept-lib-fields">';
-            for (var fi = 0; fi < comp.dialogFields.length; fi++) {
-                var fld = comp.dialogFields[fi];
-                html += '<li class="dept-lib-fields__item"><span class="dept-lib-fields__name">' + esc(fld.label || fld.name || "Option") + "</span>" +
-                    (fld.required ? '<span class="dept-lib-fields__req">required</span>' : "") + "</li>";
+            if (comp.dialogInherited) {
+                html += '<p class="dept-lib-fields__note">These options come from ' + (comp.dialogFromTitle ? "<strong>" + esc(comp.dialogFromTitle) + "</strong>" : "the component this one is built on") + ".</p>";
             }
-            html += "</ul>";
+            html += fieldsList(comp.dialogFields);
         } else {
             html += '<p class="dept-lib-fields__empty">No configurable options \u2014 this component renders as-is.</p>';
         }
-        return html + "</div></div></div>";
+        html += "</div>";
+        if (comp.designFields && comp.designFields.length > 0) {
+            html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Template settings</h3>' +
+                '<p class="dept-lib-fields__note">Template authors set these in the template editor (the component policy)' +
+                (comp.designDialogFromTitle ? ", inherited from <strong>" + esc(comp.designDialogFromTitle) + "</strong>" : "") + ".</p>" + fieldsList(comp.designFields) + "</div>";
+        }
+        return html + "</div></div>";
+    }
+
+    /* Where an aspect of the component is defined: here, or on which component up the chain. */
+    function definedWhere(chain, test) {
+        for (var i = 0; i < chain.length; i++) {
+            var v = test(chain[i]);
+            if (v) return { index: i, node: chain[i], value: v };
+        }
+        return null;
+    }
+
+    function definedLabel(hit, detail) {
+        if (!hit) return "None";
+        var base = hit.index === 0 ? "Defined here" : "Inherited from " + esc(hit.node.title);
+        return base + (detail ? ' <span class="dept-lib-chain__muted">' + esc(detail) + "</span>" : "");
+    }
+
+    function chainSection(comp, t) {
+        var chain = t.chain || [];
+        var html = '<div class="dept-lib-chain"><h3 class="dept-lib-chain__title">Inheritance chain</h3>';
+        if (chain.length === 0) {
+            var legacy = superTypeChainOf(comp);
+            if (legacy.length === 0) return html + '<p class="dept-lib-fields__empty">This component is not built on another component.</p></div>';
+            html += '<p class="dept-lib-fields__note">Refresh the library to see the full chain with details. Known so far:</p><ol class="dept-lib-chain__list">';
+            for (var l = 0; l < legacy.length; l++) html += '<li class="dept-lib-chain__node"><code class="dept-lib-chain__code">' + esc(legacy[l]) + "</code></li>";
+            return html + "</ol></div>";
+        }
+        html += '<p class="dept-lib-chain__intro">From this component (top) down to the component everything is built on. Each level adds to or replaces what the one below it defines.</p><ol class="dept-lib-chain__list">';
+        for (var i = 0; i < chain.length; i++) {
+            var n = chain[i];
+            html += '<li class="dept-lib-chain__node' + (i === 0 ? " dept-lib-chain__node--self" : "") + '">';
+            html += '<div class="dept-lib-chain__top"><span class="dept-lib-chain__name">' + esc(n.title) + "</span>" +
+                (i === 0 ? '<span class="dept-lib-chain__pill dept-lib-chain__pill--self">This component</span>' : "") +
+                '<span class="dept-lib-chain__pill dept-lib-chain__pill--' + esc(n.origin) + '">' + esc(originLabel(n)) + "</span></div>";
+            html += '<code class="dept-lib-chain__code">' + esc(n.resourceType) + "</code>";
+            if (n.description) html += '<p class="dept-lib-chain__desc">' + esc(n.description) + "</p>";
+            var flags = [];
+            if (n.ownDialog) flags.push("Author dialog");
+            if (n.ownDesignDialog) flags.push("Design dialog");
+            if (n.ownEditConfig) flags.push("Edit behaviour");
+            if (n.container) flags.push("Container");
+            if (n.scripts && n.scripts.length) flags.push(n.scripts.join(", "));
+            if (n.clientLibraries && n.clientLibraries.length) flags.push("Client library " + n.clientLibraries.join(", "));
+            if (flags.length) {
+                html += '<ul class="dept-lib-chain__flags" aria-label="Defined at this level">';
+                for (var k = 0; k < flags.length; k++) html += "<li>" + esc(flags[k]) + "</li>";
+                html += "</ul>";
+            }
+            if (n.unresolvedSuperType) {
+                html += '<p class="dept-lib-chain__warn" role="note">Built on <code>' + esc(n.unresolvedSuperType) + "</code>, which was not found in the repository.</p>";
+            }
+            html += "</li>";
+        }
+        return html + "</ol></div>";
+    }
+
+    function techFacts(comp, t) {
+        var chain = t.chain || [];
+        var self = chain[0];
+        var html = '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Component facts</h3>';
+        html += infoRow("Resource type", "<code>" + esc(comp.resourceType) + "</code>");
+        if (self) html += infoRow("Comes from", esc(originLabel(self)));
+        if (comp.group) html += infoRow("Component group", esc(comp.group));
+        html += infoRow("Container", esc(yesNo(comp.isContainer)));
+        html += infoRow("Wrapper element", t.noDecoration ? "None (the component renders without a wrapper)" : esc(t.htmlTag || "div (default)"));
+        if (t.cellName) html += infoRow("Cell name", "<code>" + esc(t.cellName) + "</code>");
+        if (chain.length) {
+            var dlg = definedWhere(chain, function (n) { return n.ownDialog; });
+            var des = definedWhere(chain, function (n) { return n.ownDesignDialog; });
+            var edit = definedWhere(chain, function (n) { return n.ownEditConfig; });
+            var scr = definedWhere(chain, function (n) { return n.scripts && n.scripts.length ? n.scripts.join(", ") : ""; });
+            var libs = definedWhere(chain, function (n) { return n.clientLibraries && n.clientLibraries.length ? n.clientLibraries.join(", ") : ""; });
+            html += infoRow("Author dialog", definedLabel(dlg));
+            html += infoRow("Design dialog", definedLabel(des));
+            html += infoRow("Edit behaviour", definedLabel(edit));
+            html += infoRow("Script", definedLabel(scr, scr && scr.value));
+            html += infoRow("Client libraries", definedLabel(libs, libs && libs.value));
+        }
+        html += infoRow("Edit in place", esc(yesNo(comp.facts ? comp.facts.inplaceEditing : false)));
+        return html + "</div>";
+    }
+
+    function pairsCard(title, note, pairs) {
+        if (!pairs || !pairs.length) return "";
+        var html = '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">' + esc(title) + "</h3>";
+        if (note) html += '<p class="dept-lib-fields__note">' + esc(note) + "</p>";
+        for (var i = 0; i < pairs.length; i++) html += infoRow(pairs[i].name, esc(pairs[i].value));
+        return html + "</div>";
+    }
+
+    function partsCard(parts) {
+        if (!parts || !parts.length) return "";
+        var html = '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">What the component is made of</h3><ul class="dept-lib-parts">';
+        for (var i = 0; i < parts.length; i++) {
+            html += '<li class="dept-lib-parts__item dept-lib-parts__item--' + esc(parts[i].kind) + '"><code>' + esc(parts[i].name) + "</code><span>" + esc(parts[i].detail) + "</span></li>";
+        }
+        return html + "</ul></div>";
+    }
+
+    function propertiesCard(props) {
+        if (!props || !props.length) return "";
+        var html = '<details class="dept-lib-info-card dept-lib-props"><summary class="dept-lib-props__summary">All component properties (' + props.length + ")</summary>";
+        for (var i = 0; i < props.length; i++) html += infoRow(props[i].name, "<code>" + esc(props[i].value) + "</code>");
+        return html + "</details>";
     }
 
     function techGroup(comp, pagePath) {
+        var t = comp.technical || {};
         var html = '<div class="dept-lib-audience-group dept-lib-audience-group--tech">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Tech</span>' +
-            '<p class="dept-lib-audience-group__desc">Implementation details \u2014 relationships, inheritance, and code snippets.</p></div>';
+            '<p class="dept-lib-audience-group__desc">Implementation details \u2014 what it is built on, what it defines, how it behaves, relationships and code snippets.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
 
+        html += techFacts(comp, t);
+        html += chainSection(comp, t);
+        html += pairsCard("Editor behaviour", "How the component behaves in the page editor.", t.editConfig);
+        html += partsCard(t.parts);
         html += relationshipsSection(comp, pagePath);
-
-        var superChain = superTypeChainOf(comp);
-        if (superChain.length > 0) {
-            html += '<div class="dept-lib-dep-chain"><h3 class="dept-lib-dep-chain__title">Inheritance Chain</h3>';
-            html += '<div class="dept-lib-dep-chain__flow">';
-            for (var ci2 = 0; ci2 < superChain.length; ci2++) {
-                var isLast = ci2 === superChain.length - 1;
-                html += '<div class="dept-lib-dep-chain__node' + (isLast ? ' dept-lib-dep-chain__node--current' : '') + '"><code>' + esc(superChain[ci2]) + '</code></div>';
-                if (!isLast) {
-                    html += '<svg aria-hidden="true" focusable="false" class="dept-lib-dep-chain__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
-                }
-            }
-            html += '</div></div>';
-        }
+        html += propertiesCard(t.properties);
 
         html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">HTL Usage</h3><button class="dept-lib-code-section__copy">Copy</button></div>';
         var leafName = String(comp.name).split("/").pop();

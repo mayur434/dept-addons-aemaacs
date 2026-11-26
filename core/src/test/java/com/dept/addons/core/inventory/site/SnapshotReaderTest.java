@@ -40,7 +40,7 @@ class SnapshotReaderTest {
         SnapshotReader.Result r = reader.read(context.resourceResolver());
         assertNull(r.problem);
         SnapshotData d = r.data;
-        assertEquals("1.0", d.document.schemaVersion);
+        assertEquals("1.1", d.document.schemaVersion);
         assertEquals("Acme Library", d.library().title);
         assertEquals(Arrays.asList("business", "authors", "tech"), d.library().detailSections);
         assertEquals("/content/dam/acme/catalog", d.project("acme").assetRoot);
@@ -101,11 +101,11 @@ class SnapshotReaderTest {
     void aNewerMajorVersionIsRefusedAndANewerMinorIsAccepted() throws Exception {
         write(SampleSnapshot.snapshot("Hero"));
         String library = SnapshotStore.read(context.resourceResolver(), SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY);
-        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"2.0\""));
+        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.1\"", "\"schemaVersion\":\"2.0\""));
         SnapshotReader.Result newer = new SnapshotReader().read(context.resourceResolver());
         assertNull(newer.data);
         assertTrue(newer.problem.contains("newer format"), newer.problem);
-        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.0\"", "\"schemaVersion\":\"1.7\"").replace("\"settingsHash\"", "\"somethingNew\":1,\"settingsHash\""));
+        put(SnapshotStore.LIBRARY, library.replace("\"schemaVersion\":\"1.1\"", "\"schemaVersion\":\"1.7\"").replace("\"settingsHash\"", "\"somethingNew\":1,\"settingsHash\""));
         assertNull(new SnapshotReader().read(context.resourceResolver()).problem, "a minor version only adds fields");
     }
 

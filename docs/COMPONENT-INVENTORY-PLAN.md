@@ -342,6 +342,12 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   Skip link, `main` landmark, focus rings, reduced motion and forced-colours rules; axe-core (WCAG 2.2 A/AA) finds no violations on the
   listing, a detail page and the console in either brand (contrast on gradients and duplicate ids in Granite's own markup are "needs
   review", not violations).
+- **Component page depth (2026-11-27, owner).** `library.json` schema 1.1 adds `tech` to every component (`ComponentTech`, read by `TechnicalReader`
+  at run time): the chain from the component up through `getSuperComponent` (title, origin project/app/core/platform, own dialog, design dialog,
+  edit config, scripts, client libraries, unresolved super type), placement rules, editor behaviour, parts, other properties and design-dialog
+  options; dialog fields gained tab, help text and choices. `LibraryBootstrap` sends it only for the viewed component and per section
+  (business: `facts`; authors: field extras, `designFields`, `dialogFromTitle`; tech: `technical`). Ownership (defined here or inherited) is
+  read from the component's own node, because `Component.getLocalResource` follows the super type. Users and edit dates are not read.
 - **Publish.** The page content is ordinary page content: after an author edits the top or the footer, the page is activated in
   Sites like any page (the refresh publishes the page only when it was never activated).
 - **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has

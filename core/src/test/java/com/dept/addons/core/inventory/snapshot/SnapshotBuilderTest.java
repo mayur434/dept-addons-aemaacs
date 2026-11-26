@@ -73,7 +73,7 @@ class SnapshotBuilderTest {
     void theLibraryHoldsTheSettingsTheProjectsAndEveryComponentInOneFile() {
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/a", "A"), comp("acme", "content/b", "B"))));
         String m = text(f.library());
-        assertTrue(m.contains("\"schemaVersion\":\"1.0\""), m);
+        assertTrue(m.contains("\"schemaVersion\":\"1.1\""), m);
         assertTrue(m.contains("\"generatedAt\":\"2026-11-22T10:00:00Z\""), m);
         assertTrue(m.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), m);
         assertTrue(m.contains("\"componentCount\":2"), m);
@@ -201,5 +201,31 @@ class SnapshotBuilderTest {
                 }
             }, String.valueOf(root));
         }
+    }
+
+    @Test
+    void theTechnicalDetailIsWrittenReadBackAndRedacted() {
+        ComponentTech tech = new ComponentTech(
+                Arrays.asList(new ComponentTech.ChainNode("acme/components/content/a", "A", "see /apps/x/y", "project", "acme", "Content", false, false, false, false,
+                        Arrays.asList("a.html"), Arrays.asList("acme.a"), ""),
+                        new ComponentTech.ChainNode("core/wcm/components/teaser/v2/teaser", "Teaser", "", "core", "", ".core", false, true, true, true,
+                                Arrays.<String>asList(), Arrays.<String>asList(), "")),
+                Arrays.asList("*/parsys"), Arrays.<String>asList(), true, "section.a", "a", true, "core/wcm/components/teaser/v2/teaser",
+                Arrays.asList(new ComponentTech.NameValue("cq:editConfig", "edit")), Arrays.asList(new ComponentTech.Part("a.html", "script", "HTL script")),
+                Arrays.asList(new ComponentTech.NameValue("componentGroup", "Content in /home/users/jo")),
+                Arrays.asList(new DialogField("./size", "Size", "x/select", false, "Styles", "Pick one", "Choices: S, M")), "core/wcm/components/teaser/v2/teaser");
+        ComponentEntry c = base("acme", "content/a", "A").tech(tech).build();
+        String json = text(SnapshotBuilder.build(input(Arrays.asList(c))).library());
+        com.dept.addons.core.inventory.site.SnapshotData.Document d = new com.google.gson.Gson().fromJson(json, com.dept.addons.core.inventory.site.SnapshotData.Document.class);
+        com.dept.addons.core.inventory.site.SnapshotData.Tech t = d.components.get(0).tech;
+        assertEquals(2, t.chain.size());
+        assertEquals("core", t.chain.get(1).origin);
+        assertTrue(t.chain.get(1).ownDesignDialog);
+        assertEquals("see [path]", t.chain.get(0).description);
+        assertEquals("Content in [path]", t.properties.get(0).value);
+        assertEquals("Styles", t.designFields.get(0).tab);
+        assertEquals("section.a", t.htmlTag);
+        assertTrue(t.inplaceEditing && t.noDecoration);
+        assertEquals("core/wcm/components/teaser/v2/teaser", t.dialogFrom);
     }
 }
