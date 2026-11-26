@@ -24,6 +24,11 @@
             .replace(/'/g, "&#39;");
     }
 
+    /* Tooltip: any element carrying data-tip shows it on hover and on keyboard focus (see the stylesheet). A "?" marker is
+       focusable so it works without a mouse. */
+    function tip(text) { return ' data-tip="' + esc(text) + '"'; }
+    function helpMark(text) { return '<span class="dept-lib-help" tabindex="0" role="note" aria-label="' + esc(text) + '"' + tip(text) + '>?</span>'; }
+
     /* Detail URL for a component. The name is a relative path (brand/content/hero): keep its slashes so
        the link survives dispatchers and Jetty, which reject or 404 an encoded %2F in a path. */
     function detailHref(pagePath, name) {
@@ -424,7 +429,7 @@
         var fieldNames = (comp.dialogFields || []).map(function (f) { return (f.label || "") + " " + String(f.name || "").replace(/^\.\//, ""); }).join(", ");
         var tagsList = (comp.tags || []).join(", ");
         var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-owner="' + esc(comp.owner) + '" data-status="' + esc(comp.status) + '" data-quality="' + esc(comp.qualityScore == null ? "" : comp.qualityScore) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
-        html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
+        html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"' + tip("Star this component to find it again under Favorites") + ' data-tip-end data-tip-below><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
         html += '<a class="dept-lib-card__link" href="' + esc(href) + '">';
         html += '<div class="dept-lib-card__arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
         if (hasThumbnail) {
@@ -433,12 +438,12 @@
             html += '<div class="dept-lib-card__preview"><div class="dept-lib-card__preview-pattern"></div><div class="dept-lib-card__preview-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div></div>';
         }
         html += '<div class="dept-lib-card__body">';
-        html += '<div class="dept-lib-card__header"><h3 class="dept-lib-card__title">' + esc(comp.title) + '</h3><span class="dept-lib-card__badge ' + badgeClass(comp.group) + '"' + badgeStyle(comp.group) + '>' + esc(subLabel(sub)) + "</span></div>";
+        html += '<div class="dept-lib-card__header"><h3 class="dept-lib-card__title">' + esc(comp.title) + '</h3><span class="dept-lib-card__badge ' + badgeClass(comp.group) + '"' + badgeStyle(comp.group) + tip("The component group this component is filed under in the editor") + ' data-tip-end>' + esc(subLabel(sub)) + "</span></div>";
         html += '<p class="dept-lib-card__desc">' + esc(comp.description || fallbackDescription(comp, category, sub)) + "</p>";
         html += '<div class="dept-lib-card__meta">';
         html += '<span class="dept-lib-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>' + esc(category) + " \u203a " + esc(subLabel(sub)) + "</span>";
         var uc = comp.usageCount || 0;
-        html += '<span class="dept-lib-card__meta-item dept-lib-usage' + (uc > 0 ? "" : " dept-lib-usage--none") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + (uc > 0 ? (uc + (uc === 1 ? " page" : " pages")) : "Unused") + "</span>";
+        html += '<span class="dept-lib-card__meta-item dept-lib-usage' + (uc > 0 ? "" : " dept-lib-usage--none") + '"' + tip(uc > 0 ? "The number of pages that use this component. Open it to see which." : "No page in the selected projects uses this component yet.") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + (uc > 0 ? (uc + (uc === 1 ? " page" : " pages")) : "Unused") + "</span>";
         var reuse = reuseCounts[String(comp.name || "").split("/").pop()] || 1;
         if (reuse > 1) {
             html += '<span class="dept-lib-card__meta-item dept-lib-reuse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>Also in ' + reuse + ' categories</span>';
@@ -481,8 +486,8 @@
                 if (sortSelect.options[oi].value === urlState.sort) { sortSelect.value = urlState.sort; break; }
             }
         }
-        var pillsHtml = '<button class="dept-lib-pill' + (!activeCategory ? ' dept-lib-pill--active' : '') + '" data-filter="" aria-pressed="' + (!activeCategory) + '">All <span class="dept-lib-pill__count">' + data.total + "</span></button>";
-        pillsHtml += '<button class="dept-lib-pill dept-lib-pill--fav' + (urlState.favorites ? ' dept-lib-pill--active' : '') + '" data-filter="__favorites__" aria-pressed="' + !!urlState.favorites + '">★ Favorites</button>';
+        var pillsHtml = '<button class="dept-lib-pill' + (!activeCategory ? ' dept-lib-pill--active' : '') + '" data-filter=""' + tip("Show every component") + ' aria-pressed="' + (!activeCategory) + '">All <span class="dept-lib-pill__count">' + data.total + "</span></button>";
+        pillsHtml += '<button class="dept-lib-pill dept-lib-pill--fav' + (urlState.favorites ? ' dept-lib-pill--active' : '') + '" data-filter="__favorites__"' + tip("Show only the components you starred. Stars are kept in this browser only.") + ' aria-pressed="' + !!urlState.favorites + '">★ Favorites</button>';
         var catNames = Object.keys(categories).sort();
         // Taxonomies with dozens of groups would bury the toolbar, so only the biggest few get a pill and the
         // rest live in a searchable "More" menu. The active category is always reachable from the strip.
@@ -496,7 +501,7 @@
         }
         for (var ci = 0; ci < visibleNames.length; ci++) {
             var cn = visibleNames[ci];
-            pillsHtml += '<button class="dept-lib-pill' + (activeCategory === cn ? ' dept-lib-pill--active' : '') + '" data-filter="' + esc(cn) + '" aria-pressed="' + (activeCategory === cn) + '">' +
+            pillsHtml += '<button class="dept-lib-pill' + (activeCategory === cn ? ' dept-lib-pill--active' : '') + '" data-filter="' + esc(cn) + '"' + tip("Show only " + cn + " (" + categories[cn] + (categories[cn] === 1 ? " component)" : " components)")) + ' aria-pressed="' + (activeCategory === cn) + '">' +
                 esc(cn) + ' <span class="dept-lib-pill__count">' + categories[cn] + "</span></button>";
         }
         if (overflow.length) {
@@ -659,8 +664,8 @@
         return out.sort();
     }
 
-    function selectFacet(id, label, values) {
-        var html = '<label class="dept-lib-facet"><span class="dept-lib-facet__label">' + esc(label) + '</span>';
+    function selectFacet(id, label, values, help) {
+        var html = '<label class="dept-lib-facet"><span class="dept-lib-facet__label">' + esc(label) + (help ? helpMark(help) : "") + '</span>';
         html += '<select class="dept-lib-facet__select" id="' + id + '"><option value="">All</option>';
         for (var i = 0; i < values.length; i++) {
             html += '<option value="' + esc(values[i]) + '">' + esc(values[i]) + "</option>";
@@ -671,13 +676,15 @@
     function renderFacets(components) {
         var container = document.getElementById("dept-lib-facets");
         if (!container) return;
-        var html = selectFacet("dept-lib-facet-status", "Status", uniqueValues(components, "status"));
-        html += selectFacet("dept-lib-facet-owner", "Owner", uniqueValues(components, "owner"));
-        html += '<label class="dept-lib-facet"><span class="dept-lib-facet__label">Quality</span>' +
+        var html = selectFacet("dept-lib-facet-status", "Status", uniqueValues(components, "status"),
+            "The lifecycle status the component's owners set on it (property catalogStatus), for example active or deprecated.");
+        html += selectFacet("dept-lib-facet-owner", "Owner", uniqueValues(components, "owner"),
+            "The team responsible for the component (property catalogOwner).");
+        html += '<label class="dept-lib-facet"><span class="dept-lib-facet__label">Quality' + helpMark("Ready means a quality score of 70 or more. The score counts a dialog (25), a README (20), a thumbnail (15), an owner (15), a status (15) and a version (10).") + '</span>' +
             '<select class="dept-lib-facet__select" id="dept-lib-facet-quality">' +
             '<option value="">Any</option><option value="high">Ready (≥70)</option><option value="low">Needs work (&lt;70)</option>' +
             "</select></label>";
-        html += '<button type="button" class="dept-lib-facet__reset" id="dept-lib-facet-reset">Reset</button>';
+        html += '<button type="button" class="dept-lib-facet__reset" id="dept-lib-facet-reset"' + tip("Clear the search, the category and these filters") + ' data-tip-end>Reset</button>';
         container.innerHTML = html;
     }
 
@@ -718,15 +725,15 @@
             if (comps[i].hasDialog) dialogs++;
         }
         var chips = [
-            metricChip(Math.round(sumQuality / total) + "/100", "Avg quality"),
-            metricChip(pct(documented, total), "Documented"),
-            metricChip(pct(governed, total), "Governed"),
-            metricChip(pct(dialogs, total), "Authorable")
+            metricChip(Math.round(sumQuality / total) + "/100", "Avg quality", "The average quality score of all components (0 to 100). Higher means better documented and governed."),
+            metricChip(pct(documented, total), "Documented", "The share of components that have a README in the DAM."),
+            metricChip(pct(governed, total), "Governed", "The share of components with an owner, a status and a version set."),
+            metricChip(pct(dialogs, total), "Authorable", "The share of components with an author dialog, so authors can configure them.")
         ];
         container.innerHTML = chips.join("");
     }
-    function metricChip(value, label) {
-        return '<div class="dept-lib-metric"><span class="dept-lib-metric__value">' + esc(value) +
+    function metricChip(value, label, help) {
+        return '<div class="dept-lib-metric"' + (help ? tip(help) + ' tabindex="0"' : "") + '><span class="dept-lib-metric__value">' + esc(value) +
             '</span><span class="dept-lib-metric__label">' + esc(label) + "</span></div>";
     }
     function pct(n, total) { return Math.round((n / total) * 100) + "%"; }
@@ -999,7 +1006,7 @@
        own section is carried, because otherwise its data was left out of the page and the row would read 0 or be empty. */
     function businessGroup(comp, carried) {
         var html = '<div class="dept-lib-audience-group dept-lib-audience-group--business">';
-        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Business &amp; Designers</span>' +
+        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Business &amp; Designers' + helpMark("What the component is, who owns it, how healthy it is and which pages use it.") + '</span>' +
             '<p class="dept-lib-audience-group__desc">What this component is, and where it\u2019s live today.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
         html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Overview</h3>';
@@ -1028,7 +1035,7 @@
 
     function authorsGroup(comp) {
         var html = '<div class="dept-lib-audience-group dept-lib-audience-group--authors">';
-        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Authors</span>' +
+        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Authors' + helpMark("The fields an author fills in the component's dialog when adding it to a page.") + '</span>' +
             '<p class="dept-lib-audience-group__desc">Configuration available when adding this component to a page.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
         html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Authoring options</h3>';
@@ -1048,7 +1055,7 @@
 
     function techGroup(comp, pagePath) {
         var html = '<div class="dept-lib-audience-group dept-lib-audience-group--tech">';
-        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Tech</span>' +
+        html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Tech' + helpMark("The resource type, what it inherits from, related components and code to include it.") + '</span>' +
             '<p class="dept-lib-audience-group__desc">Implementation details \u2014 relationships, inheritance, and code snippets.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
 
@@ -1068,11 +1075,11 @@
             html += '</div></div>';
         }
 
-        html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">HTL Usage</h3><button class="dept-lib-code-section__copy">Copy</button></div>';
+        html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">HTL Usage</h3><button class="dept-lib-code-section__copy"' + tip("Copy this snippet to the clipboard") + ' data-tip-end>Copy</button></div>';
         var leafName = String(comp.name).split("/").pop();
         html += "<pre><code>" + esc('<sly data-sly-resource="${\'' + leafName + '\' @ resourceType=\'' + comp.resourceType + '\'}"/>') + "</code></pre></div>";
 
-        html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">Content XML</h3><button class="dept-lib-code-section__copy">Copy</button></div>';
+        html += '<div class="dept-lib-code-section"><div class="dept-lib-code-section__header"><h3 class="dept-lib-code-section__title">Content XML</h3><button class="dept-lib-code-section__copy"' + tip("Copy this snippet to the clipboard") + ' data-tip-end>Copy</button></div>';
         html += "<pre><code>" + esc("<" + leafName + "\n    jcr:primaryType=\"nt:unstructured\"\n    sling:resourceType=\"" + comp.resourceType + "\"/>") + "</code></pre></div>";
 
         return html + "</div></div>";
@@ -1155,7 +1162,7 @@
         var html = '<div class="dept-lib-usage-card"><div class="dept-lib-usage-card__head">' +
             '<h3 class="dept-lib-usage-card__title">Where it’s used <span class="dept-lib-usage-card__count">' + count + "</span></h3>";
         if (count > 0) {
-            html += '<button type="button" class="dept-lib-usage-card__view" data-usage-open>' +
+            html += '<button type="button" class="dept-lib-usage-card__view" data-usage-open' + tip("Open the list of pages that use this component") + ' data-tip-end>' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' +
                 "View all pages</button>";
         }

@@ -155,10 +155,24 @@ public final class ComponentScanner {
         return out;
     }
 
+    /**
+     * A folder name as a label in sentence case: {@code accidental-death-benefit} and {@code accidentalDeathBenefit} become
+     * "Accidental death benefit". A word written in capitals ({@code FAQ}) is kept as it is.
+     */
     static String prettify(String key) {
-        if (key == null || key.isEmpty()) {
+        if (key == null || key.trim().isEmpty()) {
             return "General";
         }
-        return Character.toUpperCase(key.charAt(0)) + key.substring(1);
+        String spaced = key.replaceAll("[-_.]+", " ").replaceAll("([a-z0-9])([A-Z])", "$1 $2").replaceAll("\\s+", " ").trim();
+        if (spaced.isEmpty()) {
+            return "General";
+        }
+        StringBuilder out = new StringBuilder();
+        for (String word : spaced.split(" ")) {
+            boolean acronym = word.length() > 1 && word.equals(word.toUpperCase(java.util.Locale.ROOT)) && !word.equals(word.toLowerCase(java.util.Locale.ROOT));
+            String w = acronym ? word : word.toLowerCase(java.util.Locale.ROOT);
+            out.append(out.length() == 0 ? Character.toUpperCase(w.charAt(0)) + w.substring(1) : " " + w);
+        }
+        return out.toString();
     }
 }

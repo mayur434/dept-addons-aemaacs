@@ -298,9 +298,10 @@ class ComponentScannerTest {
     }
 
     @Test
-    void unlabelledCategoriesAreCapitalisedAndTheRestIsUntouched() {
+    void unlabelledCategoriesAreReadableLabels() {
         assertEquals("Mysite", ComponentScanner.prettify("mysite"));
-        assertEquals("MySite", ComponentScanner.prettify("MySite"));
+        assertEquals("My site", ComponentScanner.prettify("MySite"));
+        assertEquals("FAQ section", ComponentScanner.prettify("FAQ-section"));
         assertEquals("General", ComponentScanner.prettify(""));
         assertEquals("General", ComponentScanner.prettify(null));
     }
@@ -335,5 +336,16 @@ class ComponentScannerTest {
                 scan(ScanConfig.defaults(), b);
             }
         });
+    }
+
+    @Test
+    void folderNamesBecomeReadableCategoryLabels() {
+        assertEquals("Accidental death benefit", ComponentScanner.prettify("accidental-death-benefit"));
+        assertEquals("Accidental death benefit", ComponentScanner.prettify("accidentalDeathBenefit"));
+        assertEquals("Brand launch", ComponentScanner.prettify("brand_launch"));
+        assertEquals("Content", ComponentScanner.prettify("content"));
+        assertEquals("General", ComponentScanner.prettify(""));
+        assertEquals("General", ComponentScanner.prettify("---"));
+        assertEquals("General", ComponentScanner.prettify(null));
     }
 }

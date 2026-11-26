@@ -3,7 +3,7 @@
    Neutral tokens: change the --dept-lib-* values to restyle (the policy can add a project client library after this one).
    ============================================================ */
 
-/* ---------- CSS Custom Properties (Tokens) ----------- */ (Brand Tokens) ----------- */
+/* ---------- CSS Custom Properties (Tokens) ---------- */
 :root {
     /* Brand Primary Palette */
     --dept-lib-primary: #1d3557;
@@ -66,6 +66,10 @@
     --dept-lib-badge-structure: #E8F4FD;
     --dept-lib-badge-structure-text: #005289;
 }
+
+/* ---------- Page reset: the library fills the window and is one consistent light theme ---------- */
+html { color-scheme: light; }
+body { margin: 0; background: var(--dept-lib-surface); }
 
 /* ---------- Base Reset ---------- */
 .dept-lib-library *, .dept-lib-library *::before, .dept-lib-library *::after {
@@ -210,9 +214,8 @@
     background: var(--dept-lib-surface);
     border-bottom: 1px solid var(--dept-lib-border);
     padding: 20px 40px;
-    position: sticky;
-    top: 52px;
-    z-index: 100;
+    position: relative;
+    z-index: 5;
     box-shadow: var(--dept-lib-shadow-sm);
 }
 .dept-lib-toolbar__inner {
@@ -339,7 +342,7 @@
 
 /* ---------- COMPONENT GRID ---------- */
 .dept-lib-content {
-    max-width: var(--dept-lib-max-width);
+    max-width: calc(var(--dept-lib-max-width) + 80px);
     margin: 0 auto;
     padding: 40px;
 }
@@ -738,8 +741,10 @@
 }
 .dept-lib-info-card__value {
     flex: 1;
-    word-break: break-all;
+    min-width: 0;
+    overflow-wrap: break-word;
 }
+.dept-lib-info-card__value code { overflow-wrap: anywhere; word-break: break-all; }
 .dept-lib-info-card__value code {
     font-family: var(--dept-lib-font-mono);
     font-size: 13px;
@@ -1288,6 +1293,9 @@
    Facets, quality metrics, and detail relationships
    ============================================================ */
 .dept-lib-facets {
+    max-width: var(--dept-lib-max-width);
+    margin-left: auto;
+    margin-right: auto;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -1347,6 +1355,9 @@
 }
 
 .dept-lib-metrics {
+    max-width: var(--dept-lib-max-width);
+    margin-left: auto;
+    margin-right: auto;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -1712,17 +1723,43 @@
     vertical-align: middle;
 }
 
-/* ---------- Dark mode: tokens only ---------- */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --dept-lib-surface: #151a21;
-        --dept-lib-surface-alt: #1b222b;
-        --dept-lib-surface-hover: #232c37;
-        --dept-lib-surface-warm: #1f1d17;
-        --dept-lib-border: #2f3a47;
-        --dept-lib-border-light: #263140;
-        --dept-lib-text: #e6e9ee;
-        --dept-lib-text-secondary: #b3bcc8;
-        --dept-lib-text-muted: #8591a0;
-    }
+/* ---------- Tooltips: any element with data-tip (hover and keyboard focus) ---------- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after,
+[data-tip]:focus-within::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 1000;
+    left: 0;
+    bottom: calc(100% + 8px);
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 12px;
+    border-radius: var(--dept-lib-radius-sm);
+    background: #1b2430;
+    color: #fff;
+    font: 400 12px/1.45 var(--dept-lib-font);
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    white-space: normal;
+    box-shadow: var(--dept-lib-shadow-lg);
+    pointer-events: none;
 }
+[data-tip-end]:hover::after,
+[data-tip-end]:focus-visible::after,
+[data-tip-end]:focus-within::after { left: auto; right: 0; }
+[data-tip-below]:hover::after,
+[data-tip-below]:focus-visible::after,
+[data-tip-below]:focus-within::after { bottom: auto; top: calc(100% + 8px); }
+/* a small "?" marker for help that is not attached to an existing control */
+.dept-lib-help {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; margin-left: 6px;
+    border-radius: 50%; border: 1px solid var(--dept-lib-text-muted);
+    color: var(--dept-lib-text-muted); font: 600 11px/1 var(--dept-lib-font);
+    cursor: help; vertical-align: middle; text-transform: none; letter-spacing: 0;
+}
+.dept-lib-help:hover, .dept-lib-help:focus-visible { color: var(--dept-lib-primary); border-color: var(--dept-lib-primary); outline: none; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
