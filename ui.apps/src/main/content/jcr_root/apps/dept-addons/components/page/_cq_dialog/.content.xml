@@ -35,7 +35,7 @@
                                                     <dept
                                                         jcr:primaryType="nt:unstructured"
                                                         selected="{Boolean}true"
-                                                        text="DEPT: warm white, charcoal and gold"
+                                                        text="DEPT: black and white"
                                                         value="dept"/>
                                                     <client
                                                         jcr:primaryType="nt:unstructured"

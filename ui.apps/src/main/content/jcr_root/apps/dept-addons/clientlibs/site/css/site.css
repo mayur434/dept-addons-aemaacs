@@ -5,60 +5,69 @@
 
 /* ---------- CSS Custom Properties (Tokens) ---------- */
 :root {
-    /* DEPT brand (the default): warm white, charcoal text, one restrained gold. Change these values to restyle. A second brand
-       ships as the client library dept-addons.site.brand-client (cool white, navy, teal); a project can add its own client
-       library after these two with just the values it changes. Authors pick the brand in the page properties (tab Library brand).
+    /* DEPT brand (the default): black and white. Near-black header and footer with a light grey page and white cards, joined by
+       soft gradients rather than a hard edge; no colour accent. Change these values to restyle. A second brand ships as the client
+       library dept-addons.site.brand-client (cool white, navy, teal); a project can add its own after these two with just the
+       values it changes. Authors pick the brand in the page properties (tab Library brand).
        Text and accent colours meet WCAG AA contrast on the surfaces below. */
 
-    /* Accent. "primary" is the accent for text, borders and fills (bronze: AA on white); text on a fill of it is --dept-lib-on-primary.
-       "gold" is ornament only (rules, bars, stars). */
-    --dept-lib-primary: #8a6414;
-    --dept-lib-primary-light: #a87c1c;
-    --dept-lib-primary-dark: #5e4309;
-    --dept-lib-primary-deeper: #1f1d1a;
+/* Accent. "primary" is the accent for text, borders and fills (near-black: AA on white); text on a fill of it is --dept-lib-on-primary.
+       "gold" is ornament only (rules and bars; light grey in this brand). */
+    --dept-lib-primary: #111111;
+    --dept-lib-primary-light: #333333;
+    --dept-lib-primary-dark: #000000;
+    --dept-lib-primary-deeper: #0c0c0d;
     --dept-lib-on-primary: #ffffff;
 
-    --dept-lib-accent: #8a6414;
-    --dept-lib-accent-hover: #6f500f;
-    --dept-lib-gold: #c9a24a;
-    --dept-lib-gold-hover: #b58f3c;
-    --dept-lib-sky: #c9a24a;
+    --dept-lib-accent: #111111;
+    --dept-lib-accent-hover: #000000;
+    --dept-lib-gold: #d9d9d9;
+    --dept-lib-gold-hover: #bdbdbd;
+    --dept-lib-sky: #4a4a4c;
 
     /* Surfaces & backgrounds */
-    --dept-lib-bg: #faf8f4;
+    --dept-lib-bg: #f5f5f5;
     --dept-lib-surface: #ffffff;
-    --dept-lib-surface-alt: #f6f3ec;
-    --dept-lib-surface-hover: #efe9dd;
-    --dept-lib-surface-warm: #fbf4e2;
+    --dept-lib-surface-alt: #f0f0f0;
+    --dept-lib-surface-hover: #e6e6e6;
+    --dept-lib-surface-warm: #efefef;
 
     /* Borders */
-    --dept-lib-border: #e2dccf;
-    --dept-lib-border-light: #ece7dc;
+    --dept-lib-border: #e2e2e2;
+    --dept-lib-border-light: #ececec;
 
     /* Text */
-    --dept-lib-text: #1f1d1a;
-    --dept-lib-text-secondary: #55504a;
-    --dept-lib-text-muted: #6d675e;
+    --dept-lib-text: #111111;
+    --dept-lib-text-secondary: #4a4a4a;
+    --dept-lib-text-muted: #666666;
 
     /* Top of the page: the authored title area, the generated numbers, the sticky bar, the detail header */
-    --dept-lib-hero-gradient: linear-gradient(180deg, #fffdf8 0%, #f6efdf 100%);
-    --dept-lib-hero-text: #1f1d1a;
-    --dept-lib-hero-text-soft: #55504a;
-    --dept-lib-hero-badge-bg: #ffffff;
-    --dept-lib-hero-badge-border: #d9c791;
-    --dept-lib-hero-glow: rgba(201,162,74,.22);
-    --dept-lib-stats-bg: #ffffff;
-    --dept-lib-stats-value: #8a6414;
-    --dept-lib-topbar-bg: rgba(255,255,255,.94);
-    --dept-lib-code-bg: #1f1d1a;
-    --dept-lib-focus-ring: rgba(138,100,20,.28);
-    --dept-lib-scrim: rgba(31,29,26,.55);
+    --dept-lib-hero-gradient: linear-gradient(135deg, #0c0c0d 0%, #171718 55%, #262628 100%);
+    --dept-lib-hero-text: #ffffff;
+    --dept-lib-hero-text-soft: rgba(255,255,255,.76);
+    --dept-lib-hero-badge-bg: rgba(255,255,255,.07);
+    --dept-lib-hero-badge-border: rgba(255,255,255,.38);
+    --dept-lib-hero-glow: rgba(255,255,255,.07);
+    --dept-lib-stats-bg: #050505;
+    --dept-lib-stats-value: #ffffff;
+    --dept-lib-topbar-bg: rgba(12,12,13,.96);
+    --dept-lib-hero-badge-text: #ffffff;
+    --dept-lib-hero-border: transparent;
+    --dept-lib-stats-label: rgba(255,255,255,.7);
+    --dept-lib-topbar-text: #ffffff;
+    --dept-lib-footer-bg: #0c0c0d;
+    --dept-lib-footer-text: rgba(255,255,255,.72);
+    --dept-lib-footer-title: #ffffff;
+    --dept-lib-footer-border: #d9d9d9;
+    --dept-lib-code-bg: #0c0c0d;
+    --dept-lib-focus-ring: rgba(0,0,0,.25);
+    --dept-lib-scrim: rgba(12,12,13,.6);
 
     /* Shadows */
-    --dept-lib-shadow-sm: 0 1px 3px rgba(60,45,20,.07), 0 1px 2px rgba(60,45,20,.04);
-    --dept-lib-shadow-md: 0 6px 18px rgba(60,45,20,.09), 0 2px 4px rgba(60,45,20,.04);
-    --dept-lib-shadow-lg: 0 0 30px 5px rgba(60,45,20,.1);
-    --dept-lib-shadow-xl: 0 24px 56px rgba(60,45,20,.16), 0 8px 16px rgba(60,45,20,.06);
+    --dept-lib-shadow-sm: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+    --dept-lib-shadow-md: 0 6px 18px rgba(0,0,0,.09), 0 2px 4px rgba(0,0,0,.04);
+    --dept-lib-shadow-lg: 0 0 30px 5px rgba(0,0,0,.1);
+    --dept-lib-shadow-xl: 0 24px 56px rgba(0,0,0,.16), 0 8px 16px rgba(0,0,0,.06);
 
     /* Radii */
     --dept-lib-radius: 10px;
@@ -76,16 +85,16 @@
     --dept-lib-max-width: 1200px;
 
     /* Category badge palette */
-    --dept-lib-badge-content: #e8eef6;
-    --dept-lib-badge-content-text: #2c4a6e;
-    --dept-lib-badge-common: #eee9f7;
-    --dept-lib-badge-common-text: #4b3a78;
-    --dept-lib-badge-commerce: #f8eed3;
-    --dept-lib-badge-commerce-text: #7a5a10;
-    --dept-lib-badge-form: #e3f2e9;
-    --dept-lib-badge-form-text: #256b44;
-    --dept-lib-badge-structure: #e5f0f6;
-    --dept-lib-badge-structure-text: #245a78;
+    --dept-lib-badge-content: #ececec;
+    --dept-lib-badge-content-text: #222222;
+    --dept-lib-badge-common: #e4e4e4;
+    --dept-lib-badge-common-text: #222222;
+    --dept-lib-badge-commerce: #ededed;
+    --dept-lib-badge-commerce-text: #222222;
+    --dept-lib-badge-form: #e8e8e8;
+    --dept-lib-badge-form-text: #222222;
+    --dept-lib-badge-structure: #f1f1f1;
+    --dept-lib-badge-structure-text: #222222;
 }
 
 /* ---------- Page reset: the library fills the window ---------- */
@@ -150,7 +159,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     padding: 4px 14px;
     background: var(--dept-lib-hero-badge-bg);
     border: 1px solid var(--dept-lib-hero-badge-border);
-    color: var(--dept-lib-primary);
+    color: var(--dept-lib-hero-badge-text);
     border-radius: 100px;
     font-size: 12px;
     font-weight: 500;
@@ -175,18 +184,19 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     margin-top: 6px;
     color: var(--dept-lib-hero-text-soft);
 }
-.dept-lib-slot--hero .cmp-text a { color: var(--dept-lib-primary); }
+.dept-lib-slot--hero .cmp-text a { color: var(--dept-lib-hero-text); text-decoration: underline; }
 
 /* the footer: a rule, a gold bar and centred muted text */
 .dept-lib-slot--footer {
-    max-width: var(--dept-lib-max-width);
-    margin: 0 auto;
+    margin: 56px 0 0;
     padding: 32px 40px;
     text-align: center;
     font-size: 13px;
-    color: var(--dept-lib-text-muted);
-    border-top: 2px solid var(--dept-lib-primary);
+    background: var(--dept-lib-footer-bg);
+    color: var(--dept-lib-footer-text);
+    border-top: 3px solid var(--dept-lib-footer-border);
 }
+.dept-lib-slot--footer .cmp-text, .dept-lib-slot--footer .cmp-text p { color: var(--dept-lib-footer-text); }
 .dept-lib-slot--footer::before {
     content: '';
     display: block;
@@ -196,13 +206,13 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     margin: 0 auto 16px;
     border-radius: 2px;
 }
-.dept-lib-slot--footer .cmp-title__text { font-size: 15px; font-weight: 700; color: var(--dept-lib-text); }
+.dept-lib-slot--footer .cmp-title__text { font-size: 15px; font-weight: 700; color: var(--dept-lib-footer-title); }
 .dept-lib-slot--footer .aem-Grid { max-width: none; }
 
 /* ---------- GENERATED NUMBERS (under the authored top) ---------- */
 .dept-lib-stats {
     background: var(--dept-lib-stats-bg);
-    color: var(--dept-lib-text);
+    color: var(--dept-lib-stats-value);
     padding: 8px 40px;
     border-bottom: 3px solid var(--dept-lib-gold);
 }
@@ -222,7 +232,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 }
 .dept-lib-stats__label {
     font-size: 11px;
-    color: var(--dept-lib-text-muted);
+    color: var(--dept-lib-stats-label);
     text-transform: uppercase;
     letter-spacing: .5px;
 }
@@ -255,7 +265,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     width: 100%;
     font-size: 17px;
     font-weight: 700;
-    color: var(--dept-lib-text);
+    color: var(--dept-lib-topbar-text);
     letter-spacing: -0.01em;
     white-space: nowrap;
     overflow: hidden;
@@ -664,7 +674,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     border-radius: var(--dept-lib-radius-lg);
     padding: 48px;
     color: var(--dept-lib-hero-text);
-    border: 1px solid var(--dept-lib-border);
+    border: 1px solid var(--dept-lib-hero-border);
     margin-bottom: 32px;
     position: relative;
     overflow: hidden;
@@ -688,7 +698,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     letter-spacing: .5px;
     text-transform: uppercase;
     background: var(--dept-lib-hero-badge-bg);
-    color: var(--dept-lib-primary);
+    color: var(--dept-lib-hero-badge-text);
     border: 1px solid var(--dept-lib-hero-badge-border);
     margin-bottom: 16px;
 }
@@ -1568,8 +1578,8 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 .dept-lib-card__fav { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--dept-lib-text-secondary); cursor: pointer; opacity: 0; transition: opacity .2s ease, color .2s ease, transform .2s ease; backdrop-filter: blur(4px); }
 .dept-lib-card__fav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
 .dept-lib-card:hover .dept-lib-card__fav, .dept-lib-card:focus-within .dept-lib-card__fav, .dept-lib-card__fav--active { opacity: 1; }
-.dept-lib-card__fav--active { color: var(--dept-lib-gold); }
-.dept-lib-card__fav--active svg { fill: var(--dept-lib-gold); stroke: var(--dept-lib-gold); }
+.dept-lib-card__fav--active { color: var(--dept-lib-primary); }
+.dept-lib-card__fav--active svg { fill: var(--dept-lib-primary); stroke: var(--dept-lib-primary); }
 .dept-lib-card__fav:hover { transform: scale(1.15); }
 
 /* ---------- FAVORITES PILL ---------- */
@@ -1717,7 +1727,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     border-radius: var(--dept-lib-radius-sm);
     text-decoration: none;
 }
-.dept-lib-skip:focus { top: 12px; outline: 3px solid #1f1d1a; outline-offset: 2px; }
+.dept-lib-skip:focus { top: 12px; outline: 3px solid #fff; box-shadow: 0 0 0 6px #111; }
 .dept-lib-library:focus { outline: none; }
 @media (forced-colors: active) {
     .dept-lib-card, .dept-lib-pill, .dept-lib-search__input, .dept-lib-facet__select, .dept-lib-search-scope__select,

@@ -204,14 +204,8 @@
         return KNOWN_BADGES[slug] ? "dept-lib-card__badge--" + slug : "dept-lib-card__badge--custom";
     }
 
-    /* Groups beyond the built-in five get a stable colour derived from their name, so any taxonomy looks intentional. */
-    function badgeStyle(g) {
-        var slug = groupSlug(g);
-        if (KNOWN_BADGES[slug]) return "";
-        var hash = 0;
-        for (var i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) % 360;
-        return ' style="background:hsl(' + hash + ',45%,92%);color:hsl(' + hash + ',55%,24%)"';
-    }
+    /* Every group chip takes its colours from the brand tokens (--dept-lib-badge-*), so a brand stays consistent. */
+    function badgeStyle() { return ""; }
 
     function getSuffix() {
         var path = window.location.pathname;

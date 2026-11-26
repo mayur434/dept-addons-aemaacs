@@ -20,6 +20,11 @@ per repository and is published next to every release.
   written once by the refresh (a top area from before gets it once; an author can change or remove it).
 
 ### Changed
+- Library page, final look (owner decision after a preview of five directions): the DEPT brand is now black and white. Near-black header,
+  numbers band and footer join a light grey page with white cards through soft gradients; no colour accent, neutral grey group chips,
+  black filled chips and icon tiles. The footer is full width and dark. The Client brand (cool white, navy, teal) stays as the second
+  brand and now sets the same extra tokens (`--dept-lib-hero-badge-text`, `--dept-lib-stats-label`, `--dept-lib-topbar-text`,
+  `--dept-lib-footer-*`, `--dept-lib-hero-border`). Group chips no longer take a colour from the group name; they follow the brand.
 - Library page restyled again (owner feedback: the black theme was not right): light, premium and decent. The DEPT brand (default) is warm
   white, charcoal and a restrained bronze/gold; a second brand, Client (cool white, navy, teal), is a small client library
   (`dept-addons.site.brand-client`) that only overrides colour values. Authors pick the brand in Page Properties, tab Library brand

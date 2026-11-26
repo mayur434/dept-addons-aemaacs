@@ -34,6 +34,14 @@
     --dept-lib-stats-bg: #ffffff;
     --dept-lib-stats-value: #0b6b78;
     --dept-lib-topbar-bg: rgba(255,255,255,.94);
+    --dept-lib-hero-badge-text: #0b6b78;
+    --dept-lib-hero-border: #d5dde8;
+    --dept-lib-stats-label: #5f6d86;
+    --dept-lib-topbar-text: #14213d;
+    --dept-lib-footer-bg: #ffffff;
+    --dept-lib-footer-text: #5f6d86;
+    --dept-lib-footer-title: #14213d;
+    --dept-lib-footer-border: #0b6b78;
     --dept-lib-code-bg: #14213d;
     --dept-lib-focus-ring: rgba(11,107,120,.3);
     --dept-lib-scrim: rgba(20,33,61,.55);
