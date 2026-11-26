@@ -1,15 +1,25 @@
 /*
- * Component Library Setup console. The form itself is a standard Granite form (see the console page): Granite renders the
- * fields, fills them from the saved settings (the form's dataPath) and reads the repository for the project list and the path pickers. This script does
- * four small things: turns the form into one JSON request to /apps/dept-addons/consoles/api, previews the refresh
- * schedule, runs and stops a refresh, and shows the last runs. Everything the server sends is inserted as text.
+ * Component Library Setup console. The form itself is a standard Granite form in tabs (see the console page): Granite renders the
+ * fields, fills them from the saved settings (the form's dataPath) and reads the repository for the project list and the path
+ * pickers. This script adds what Granite does not do:
+ *   - turns the form into one JSON request to /apps/dept-addons/consoles/api;
+ *   - validates the form against the server while it is edited (shape, and folders that must exist), shows each problem on its
+ *     own field, marks the tab that holds it, and does not save while there is one;
+ *   - when a project is chosen, fills in its page, asset and configuration folders and says which exist;
+ *   - previews the refresh schedule, runs and stops a refresh, and shows the last runs.
+ * Everything the server sends is inserted as text.
  */
 (function (window, document) {
     "use strict";
 
     var API = "/apps/dept-addons/consoles/api";
-    var form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl;
-    var state = { canWrite: false, active: null };
+    var form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
+    var state = { canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
+    var KINDS = [
+        { key: "content", field: "contentRoots", label: "Pages" },
+        { key: "dam", field: "damRoots", label: "Assets" },
+        { key: "conf", field: "confRoots", label: "Configuration" }
+    ];
 
     function el(tag, attrs, text) {
         var node = document.createElement(tag);
@@ -74,6 +84,7 @@
             if (m[2] === "name") { byId[m[1]].name = String(value); }
             else if (notBlank(value)) { byId[m[1]][m[2]].push(String(value)); }
         });
+        var trimmed = function (n) { return fd.getAll(n).map(String).map(function (v) { return v.trim(); }).filter(notBlank); };
         return {
             version: Number(one("./version")) || 0,
             title: one("./title"),
@@ -83,10 +94,10 @@
             projects: projects.filter(function (p) { return notBlank(p.name); }),
             schedule: { enabled: one("./scheduleEnabled") === "true", cron: one("./scheduleCron").trim() },
             publishEnabled: one("./publishEnabled") === "true",
-            excludedGroups: fd.getAll("./excludedGroups").map(String).filter(notBlank),
+            excludedGroups: trimmed("./excludedGroups"),
             hideHelpers: one("./hideHelpers") === "true",
-            hiddenComponents: fd.getAll("./hiddenComponents").map(String).map(function (v) { return v.trim(); }).filter(notBlank),
-            hiddenSuperTypes: fd.getAll("./hiddenSuperTypes").map(String).map(function (v) { return v.trim(); }).filter(notBlank),
+            hiddenComponents: trimmed("./hiddenComponents"),
+            hiddenSuperTypes: trimmed("./hiddenSuperTypes"),
             detailSections: fd.getAll("./detailSections").map(String),
             whereUsed: one("./whereUsed") || "PUBLISHED",
             pageCap: Number(one("./pageCap")),
@@ -103,41 +114,307 @@
         form.querySelectorAll('[name="./detailSections"]').forEach(function (box) { box.checked = sections.indexOf(box.value) >= 0; });
     }
 
-    // -------------------------------------------------------------------- feedback
+    // ----------------------------------------------------------------- tabs and fields
+
+    function panels() { return tabview ? Array.prototype.slice.call(tabview.querySelectorAll("coral-panelstack > coral-panel")) : []; }
+    function tabs() { return tabview ? Array.prototype.slice.call(tabview.querySelectorAll("coral-tablist > coral-tab")) : []; }
+
+    function tabOf(node) {
+        var panel = node.closest("coral-panel");
+        var i = panels().indexOf(panel);
+        return i >= 0 ? tabs()[i] : null;
+    }
+
+    function selectTab(tab) {
+        if (tab) { tab.selected = true; }
+    }
+
+    function projectsField() {
+        var p = panels()[1];
+        return p ? p.querySelector("coral-multifield") : null;
+    }
+
+    function projectItem(i) {
+        var mf = projectsField();
+        return mf && mf.items ? mf.items.getAll()[i] || null : null;
+    }
+
+    function wrapperOf(control) {
+        return control.closest(".coral-Form-fieldwrapper") || control;
+    }
+
+    /** The control an issue belongs to, and the element after which its message goes. */
+    function locate(name) {
+        var m = /^projects\[(\d+)\]\.(name|contentRoots|damRoots|confRoots)$/.exec(name);
+        if (m) {
+            var item = projectItem(Number(m[1]));
+            var control = item ? item.querySelector('[name$="./' + m[2] + '"]') : null;
+            return control ? { control: control, anchor: wrapperOf(control) } : null;
+        }
+        if (name === "projects") {
+            var mf = projectsField();
+            return mf ? { control: mf, anchor: mf } : null;
+        }
+        var map = { "schedule.cron": "./scheduleCron", detailSections: "./detailSections" };
+        var fieldName = map[name] || "./" + name;
+        var nodes = form.querySelectorAll('[name="' + fieldName + '"]');
+        if (!nodes.length) { return null; }
+        var c = nodes[name === "detailSections" ? nodes.length - 1 : 0];
+        var multi = c.closest("coral-multifield");
+        return multi ? { control: multi, anchor: multi } : { control: c, anchor: wrapperOf(c) };
+    }
+
+    function clearMarks() {
+        form.querySelectorAll(".dept-field-error").forEach(function (n) { n.parentNode.removeChild(n); });
+        form.querySelectorAll(".is-invalid, [aria-invalid]").forEach(function (n) {
+            n.classList.remove("is-invalid");
+            n.removeAttribute("aria-invalid");
+            if ("invalid" in n) { try { n.invalid = false; } catch (e) { /* not a Coral field */ } }
+        });
+        tabs().forEach(function (t) { t.classList.remove("dept-tab--invalid"); });
+    }
+
+    function mark(issue) {
+        var where = locate(issue.field);
+        if (!where) { return null; }
+        var c = where.control;
+        c.classList.add("is-invalid");
+        c.setAttribute("aria-invalid", "true");
+        if ("invalid" in c) { try { c.invalid = true; } catch (e) { /* not a Coral field */ } }
+        var note = el("div", { "class": "dept-field-error", role: "alert" }, issue.message);
+        where.anchor.parentNode.insertBefore(note, where.anchor.nextSibling);
+        var tab = tabOf(c);
+        if (tab) { tab.classList.add("dept-tab--invalid"); }
+        return { control: c, tab: tab };
+    }
+
+    // ----------------------------------------------------------------- validation
+
+    var validateTimer = null;
+
+    function scheduleValidate() {
+        window.clearTimeout(validateTimer);
+        validateTimer = window.setTimeout(function () { validateNow(); }, 450);
+    }
+
+    /** Asks the server for every problem with the form as it is now; resolves with the issues, or null if it could not ask. */
+    function validateNow() {
+        var ticket = ++state.sequence;
+        return post(API + ".validate.json", { payload: JSON.stringify(collect()) }).then(function (r) {
+            if (ticket !== state.sequence) { return null; } // a newer check is under way
+            if (r.status !== 200) {
+                showIssues([{ field: "", message: r.body && r.body.error ? r.body.error : "The settings could not be checked." }], false);
+                return null;
+            }
+            state.validated = true;
+            showIssues(r.body.issues || [], true);
+            return r.body.issues || [];
+        }).catch(function () { return null; });
+    }
+
+    var FIELD_LABELS = { title: "Title", description: "Description", pageParentPath: "Parent folder", pageName: "Page name", projects: "Projects",
+        hiddenComponents: "More components to hide", hiddenSuperTypes: "Super types to hide", excludedGroups: "Groups to leave out",
+        detailSections: "Sections of the component page", pageCap: "Pages listed per component", maxRunMinutes: "Longest a refresh may run",
+        "schedule.cron": "Schedule" };
+
+    function labelOf(fieldName) {
+        var m = /^projects\[(\d+)\]\.(\w+)$/.exec(fieldName);
+        if (m) { return "Project " + (Number(m[1]) + 1) + " (" + ({ name: "app", contentRoots: "pages", damRoots: "assets", confRoots: "configuration" }[m[2]]) + ")"; }
+        return FIELD_LABELS[fieldName] || fieldName;
+    }
+
+    /** Marks every issue on its field and lists them at the top, each with a link to its tab and field. */
+    function showIssues(issues, onFields) {
+        clearMarks();
+        issuesEl.textContent = "";
+        if (!issues.length) { saveButton.disabled = !state.canWrite; return; }
+        var list = el("ul", { "class": "dept-issues" });
+        issues.forEach(function (i) {
+            var li = el("li");
+            var where = onFields ? mark(i) : null;
+            if (where) {
+                var link = el("a", { href: "#", "class": "dept-issue-link" }, labelOf(i.field));
+                link.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    selectTab(where.tab);
+                    window.setTimeout(function () {
+                        var focusable = where.control.querySelector ? where.control.querySelector("input,textarea,button") : null;
+                        (focusable || where.control).focus();
+                        where.control.scrollIntoView({ block: "center" });
+                    }, 50);
+                });
+                li.appendChild(link);
+                li.appendChild(document.createTextNode(": " + i.message));
+            } else {
+                li.textContent = (i.field ? labelOf(i.field) + ": " : "") + i.message;
+            }
+            list.appendChild(li);
+        });
+        issuesEl.appendChild(el("div", { "class": "dept-issues-head", role: "alert" },
+            issues.length + (issues.length === 1 ? " problem" : " problems") + " to fix before saving"));
+        issuesEl.appendChild(list);
+        saveButton.disabled = true;
+    }
+
+    // ---------------------------------------------------------------------- feedback
 
     function setStatus(text, isError) {
         statusEl.textContent = text;
         statusEl.className = "dept-status" + (isError ? " dept-status--error" : "");
     }
 
-    function showIssues(issues) {
-        issuesEl.textContent = "";
-        var list = el("ul", { "class": "dept-issues" });
-        (issues || []).forEach(function (i) { list.appendChild(el("li", {}, i.field + ": " + i.message)); });
-        issuesEl.appendChild(list);
+    function save() {
+        setStatus("Checking…", false);
+        saveButton.disabled = false;
+        validateNow().then(function (issues) {
+            if (issues === null) { setStatus("Not saved: the settings could not be checked.", true); return; }
+            if (issues.length) {
+                setStatus("Not saved: " + issues.length + (issues.length === 1 ? " problem" : " problems") + " to fix, listed below.", true);
+                var first = issuesEl.querySelector(".dept-issue-link");
+                if (first) { first.click(); }
+                return;
+            }
+            setStatus("Saving…", false);
+            post(API + ".save.json", { payload: JSON.stringify(collect()) }).then(function (r) {
+                var b = r.body;
+                if (r.status === 200 && b.saved) {
+                    var cronOn = collect().schedule.enabled;
+                    var notes = ["Saved (version " + b.version + ")."];
+                    notes.push(cronOn ? (b.scheduled ? "The refresh is scheduled." : "The schedule was not set: " + (b.scheduleErrors || []).join("; ")) : "No automatic refresh.");
+                    if (b.publishQueued) { notes.push("The change of publishing is being applied."); }
+                    var versionField = field("./version");
+                    if (versionField) { versionField.value = b.version; }
+                    state.version = b.version;
+                    showIssues([], true);
+                    setStatus(notes.join(" "), cronOn && !b.scheduled);
+                    refreshStatus();
+                } else if (r.status === 422) {
+                    showIssues(b.issues || [], true);
+                    setStatus("Not saved: please fix the problems listed below.", true);
+                } else {
+                    setStatus(b.error || "Not saved.", true);
+                }
+            }).catch(function () { setStatus("Not saved: the server could not be reached.", true); });
+        });
     }
 
-    function save() {
-        setStatus("Saving…", false);
-        post(API + ".save.json", { payload: JSON.stringify(collect()) }).then(function (r) {
-            var b = r.body;
-            if (r.status === 200 && b.saved) {
-                var cronOn = collect().schedule.enabled;
-                var notes = ["Saved (version " + b.version + ")."];
-                notes.push(cronOn ? (b.scheduled ? "The refresh is scheduled." : "The schedule was not set: " + (b.scheduleErrors || []).join("; ")) : "No automatic refresh.");
-                if (b.publishQueued) { notes.push("The change of publishing is being applied."); }
-                var versionField = field("./version");
-                if (versionField) { versionField.value = b.version; }
-                showIssues([]);
-                setStatus(notes.join(" "), cronOn && !b.scheduled);
-                refreshStatus();
-            } else if (r.status === 422) {
-                showIssues(b.issues);
-                setStatus("Not saved: please fix the problems listed below.", true);
-            } else {
-                setStatus(b.error || "Not saved.", true);
+    // ------------------------------------------------------- project folders
+
+    function tagListOf(item, fieldName) {
+        return item.querySelector('coral-taglist[name$="./' + fieldName + '"]');
+    }
+
+    function tagValues(list) {
+        return list && list.items ? list.items.getAll().map(function (t) { return t.value; }) : [];
+    }
+
+    function setTags(list, values) {
+        if (!list || !list.items) { return; }
+        state.filling++;
+        try {
+            list.items.clear();
+            values.forEach(function (v) {
+                var tag = new window.Coral.Tag();
+                tag.value = v;
+                tag.label.textContent = v;
+                list.items.add(tag);
+            });
+        } finally {
+            window.setTimeout(function () { state.filling--; }, 100); // the change events of the tags arrive after this call returns
+        }
+    }
+
+    function addTag(list, value) {
+        if (!list || tagValues(list).indexOf(value) >= 0) { return; }
+        setTags(list, tagValues(list).concat([value]));
+    }
+
+    function projectName(item) {
+        var select = item.querySelector('coral-select[name$="./name"]');
+        return select ? select.value : "";
+    }
+
+    /** The status lines under a project: what exists, what does not, and look-alikes for what is missing. */
+    function renderResolution(item, r) {
+        var old = item.querySelector(".dept-resolve");
+        if (old) { old.parentNode.removeChild(old); }
+        var box = el("div", { "class": "dept-resolve" });
+        var line = function (ok, text) {
+            var row = el("div", { "class": "dept-resolve__row dept-resolve__row--" + (ok ? "ok" : "warn") });
+            row.appendChild(el("span", { "class": "dept-resolve__mark", "aria-hidden": "true" }, ok ? "✓" : "!"));
+            row.appendChild(el("span", {}, text));
+            box.appendChild(row);
+            return row;
+        };
+        if (!r.valid) {
+            line(false, r.message);
+        } else {
+            var componentsOk = r.components.exists && r.components.hasComponents;
+            line(componentsOk, componentsOk ? "Components are read from " + r.components.path : r.message);
+            KINDS.forEach(function (k) {
+                var f = r[k.key];
+                if (f.exists) {
+                    line(true, k.label + ": " + f.path);
+                    return;
+                }
+                var row = line(false, k.label + ": " + f.path + " does not exist." + (f.candidates.length ? " Did you mean:" : " Choose a folder above."));
+                f.candidates.forEach(function (c) {
+                    var use = el("button", { type: "button", "class": "dept-resolve__use" }, c);
+                    use.addEventListener("click", function () {
+                        addTag(tagListOf(item, k.field), c);
+                        scheduleValidate();
+                    });
+                    row.appendChild(use);
+                });
+            });
+        }
+        var anchor = item.querySelector('coral-select[name$="./name"]');
+        var wrap = anchor ? wrapperOf(anchor) : item;
+        wrap.parentNode.insertBefore(box, wrap.nextSibling);
+    }
+
+    /**
+     * Asks the server which folders belong to the project. With fill, the pickers are set to the conventional folders that exist
+     * (unless the person already chose folders for this entry); without it only the status is shown.
+     */
+    function resolveProject(item, fill) {
+        var name = projectName(item);
+        if (!name) {
+            var old = item.querySelector(".dept-resolve");
+            if (old) { old.parentNode.removeChild(old); }
+            return Promise.resolve();
+        }
+        return get(API + ".resolve.json?project=" + encodeURIComponent(name)).then(function (res) {
+            if (projectName(item) !== name) { return; } // the person changed the project meanwhile
+            var r = res.body;
+            if (fill && r.valid) {
+                KINDS.forEach(function (k) {
+                    var list = tagListOf(item, k.field);
+                    if (list && item.getAttribute("data-dept-edited") !== "true") {
+                        setTags(list, r[k.key].exists ? [r[k.key].path] : []);
+                    }
+                });
             }
-        }).catch(function () { setStatus("Not saved: the server could not be reached.", true); });
+            renderResolution(item, r);
+            scheduleValidate();
+        });
+    }
+
+    function onProjectEvents() {
+        form.addEventListener("change", function (e) {
+            var t = e.target;
+            if (!t || !t.closest || !t.matches) { return; }
+            var item = t.closest("coral-multifield-item");
+            var mf = projectsField();
+            if (!item || !mf || !mf.contains(item)) { return; }
+            if (t.matches('coral-select[name$="./name"]')) {
+                item.removeAttribute("data-dept-edited");
+                resolveProject(item, true);
+            } else if (state.filling === 0 && t.matches('coral-taglist, foundation-autocomplete, [name$="Roots"]')) {
+                item.setAttribute("data-dept-edited", "true");
+                resolveProject(item, false);
+            }
+        }, true);
     }
 
     // -------------------------------------------------------------- schedule preview
@@ -233,7 +510,7 @@
         stopButton.hidden = true;
         runStatusEl = el("span", { id: "dept-run-status", role: "status", "class": "dept-status" });
         runsEl = el("div", { id: "dept-runs" });
-        refreshEl.appendChild(el("h2", {}, "Refresh"));
+        refreshEl.appendChild(el("h2", {}, "Refresh now"));
         refreshEl.appendChild(el("p", { "class": "dept-help" }, "A refresh scans the selected projects, writes the data and, when publishing is on, publishes it. It uses the saved settings, so save first. Only one refresh runs at a time."));
         var actions = el("div", { "class": "dept-actions" });
         [runButton, stopButton, runStatusEl].forEach(function (n) { actions.appendChild(n); });
@@ -253,22 +530,35 @@
         previewEl = document.getElementById("dept-preview");
         refreshEl = document.getElementById("dept-refresh");
         saveButton = document.getElementById("dept-save");
+        tabview = document.getElementById("dept-tabs");
         buildRefreshSection();
         form.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); }, true);
         saveButton.addEventListener("click", save);
         var cron = field("./scheduleCron");
         if (cron) { cron.addEventListener("input", previewSchedule); }
+        // Validate as the form is edited. Granite and Coral fire these when a value, a tag or a multifield item changes.
+        ["input", "change", "coral-collection:add", "coral-collection:remove"].forEach(function (name) {
+            form.addEventListener(name, function () { state.touched = true; scheduleValidate(); }, true);
+        });
+        onProjectEvents();
         get(API + ".settings.json").then(function (r) {
             var b = r.body;
             state.canWrite = !!b.canWrite;
+            state.version = b.settings ? b.settings.version : 0;
             showSavedChoices(b.settings);
             if (!state.canWrite) {
                 document.getElementById("dept-readonly").hidden = false;
                 saveButton.disabled = true;
             }
-            showIssues(b.settings && b.settings.version === 0 ? [] : b.issues);
-            if (b.settings && b.settings.version === 0) {
+            if (state.version === 0) {
                 setStatus("Nothing has been saved yet. Add at least one project and save.", false);
+            } else {
+                // show the state of what is saved, and the resolution of each project, without changing any value
+                var mf = projectsField();
+                if (mf && mf.items) {
+                    mf.items.getAll().forEach(function (item) { item.setAttribute("data-dept-edited", "true"); resolveProject(item, false); });
+                }
+                validateNow();
             }
             previewSchedule();
             refreshStatus();

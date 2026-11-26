@@ -1,5 +1,6 @@
 package com.dept.addons.core.inventory.console;
 
+import com.dept.addons.core.inventory.settings.ComponentFolder;
 import com.dept.addons.core.inventory.settings.PlatformFolders;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import java.util.ArrayList;
@@ -17,8 +18,6 @@ import org.apache.sling.api.resource.ResourceResolver;
  */
 public final class ProjectDiscovery {
 
-    private static final int MAX_DEPTH = 12;
-
     private ProjectDiscovery() {
     }
 
@@ -31,7 +30,7 @@ public final class ProjectDiscovery {
         }
         Set<String> names = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         for (Resource app : apps.getChildren()) {
-            if (!PlatformFolders.isPlatform(app.getName()) && holdsAComponent(app.getChild("components"), 0)) {
+            if (!PlatformFolders.isPlatform(app.getName()) && ComponentFolder.holdsAComponent(app.getChild("components"))) {
                 names.add(app.getName());
             }
         }
@@ -39,20 +38,5 @@ public final class ProjectDiscovery {
             out.add(ProjectSettings.defaultsFor(n));
         }
         return out;
-    }
-
-    private static boolean holdsAComponent(Resource folder, int depth) {
-        if (folder == null) {
-            return false;
-        }
-        for (Resource child : folder.getChildren()) {
-            if ("cq:Component".equals(child.getValueMap().get("jcr:primaryType", String.class))) {
-                return true;
-            }
-            if (depth < MAX_DEPTH && holdsAComponent(child, depth + 1)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

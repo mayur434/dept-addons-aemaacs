@@ -1,0 +1,49 @@
+package com.dept.addons.core.inventory.settings;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.sling.api.resource.Resource;
+import org.apache.sling.api.resource.ResourceResolver;
+
+/**
+ * The checks that need the repository: every folder the settings name must exist and each project must hold components. They run
+ * when the console validates and before it saves, so settings that point nowhere are never stored. {@link SettingsValidator}
+ * covers shape; this covers existence. Only what the caller can read counts as existing.
+ */
+public final class RepositoryCheck {
+
+    private RepositoryCheck() {
+    }
+
+    public static List<ValidationIssue> check(ResourceResolver resolver, InventorySettings s) {
+        List<ValidationIssue> out = new ArrayList<ValidationIssue>();
+        if (PathPolicy.check(s.pageParentPath, PathPolicy.Kind.PAGE_PARENT) == null && resolver.getResource(s.pageParentPath) == null) {
+            out.add(new ValidationIssue("pageParentPath", "not-found", s.pageParentPath + " does not exist"));
+        }
+        for (int i = 0; i < s.projects.size(); i++) {
+            ProjectSettings p = s.projects.get(i);
+            if (!SettingsValidator.isProjectName(p.name) || PlatformFolders.isPlatform(p.name)) {
+                continue; // the shape check already reports it
+            }
+            String field = "projects[" + i + "]";
+            Resource components = resolver.getResource(p.componentRoot());
+            if (components == null) {
+                out.add(new ValidationIssue(field + ".name", "apps-missing", p.componentRoot() + " does not exist on this instance"));
+            } else if (!ComponentFolder.holdsAComponent(components)) {
+                out.add(new ValidationIssue(field + ".name", "no-components", p.componentRoot() + " holds no components"));
+            }
+            missing(out, resolver, field + ".contentRoots", p.contentRoots);
+            missing(out, resolver, field + ".damRoots", p.damRoots);
+            missing(out, resolver, field + ".confRoots", p.confRoots);
+        }
+        return out;
+    }
+
+    private static void missing(List<ValidationIssue> out, ResourceResolver resolver, String field, List<String> roots) {
+        for (String r : roots) {
+            if (resolver.getResource(r) == null) {
+                out.add(new ValidationIssue(field, "not-found", r + " does not exist"));
+            }
+        }
+    }
+}

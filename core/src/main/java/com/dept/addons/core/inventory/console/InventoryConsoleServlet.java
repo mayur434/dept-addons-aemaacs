@@ -9,6 +9,7 @@ import com.dept.addons.core.inventory.refresh.RunRecords;
 import com.dept.addons.core.inventory.refresh.ScheduleService;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.SettingsJson;
+import com.dept.addons.core.inventory.settings.RepositoryCheck;
 import com.dept.addons.core.inventory.settings.SettingsValidator;
 import com.dept.addons.core.inventory.settings.ValidationIssue;
 import com.dept.addons.core.inventory.snapshot.Json;
@@ -42,6 +43,10 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>{@code GET .settings.json}: the saved settings, their validation result and what the form needs to know;</li>
  *   <li>{@code GET .schedule.json?cron=..}: whether an expression is acceptable and its next three runs;</li>
+ *   <li>{@code GET .resolve.json?project=..}: the folders that belong to a project by the naming convention, whether each
+ *       exists, and look-alikes where one is missing (the console fills its pickers from this);</li>
+ *   <li>{@code POST .validate.json} with {@code payload}: every problem with the settings, including folders that do not exist,
+ *       without saving;</li>
  *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
  *       refresh and, when the publish switch changed, queues the (un)publish;</li>
  *   <li>{@code POST .run.json}: queues a refresh now (one at a time); {@code POST .stop.json?jobId=..} stops one;</li>
@@ -57,6 +62,8 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.methods=GET",
         "sling.servlet.methods=POST",
         "sling.servlet.selectors=settings",
+        "sling.servlet.selectors=resolve",
+        "sling.servlet.selectors=validate",
         "sling.servlet.selectors=schedule",
         "sling.servlet.selectors=save",
         "sling.servlet.selectors=run",
@@ -84,6 +91,8 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             schedule(request, response);
         } else if ("status".equals(selector)) {
             status(response);
+        } else if ("resolve".equals(selector)) {
+            resolve(request, response);
         } else {
             write(response, 404, error("Unknown request"));
         }
@@ -98,6 +107,10 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         if ("stop".equals(selector)) {
             stop(request, response);
+            return;
+        }
+        if ("validate".equals(selector)) {
+            validate(request, response);
             return;
         }
         if (!"save".equals(selector)) {
@@ -121,7 +134,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             write(response, 400, error(e.getMessage()));
             return;
         }
-        List<ValidationIssue> issues = SettingsValidator.validate(parsed, ZoneId.systemDefault(), Instant.now());
+        List<ValidationIssue> issues = allIssues(parsed, caller);
         if (!issues.isEmpty()) {
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("saved", Boolean.FALSE);
@@ -159,13 +172,67 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
     }
 
+    /** Shape problems and missing folders together, for save and for the console's live validation. */
+    static List<ValidationIssue> allIssues(InventorySettings s, ResourceResolver caller) {
+        List<ValidationIssue> issues = new ArrayList<ValidationIssue>(SettingsValidator.validate(s, ZoneId.systemDefault(), Instant.now()));
+        issues.addAll(RepositoryCheck.check(caller, s));
+        return issues;
+    }
+
+    private void validate(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        String payload = request.getParameter("payload");
+        if (payload == null || payload.isEmpty()) {
+            write(response, 400, error("The settings are missing"));
+            return;
+        }
+        InventorySettings parsed;
+        try {
+            parsed = SettingsJson.parse(payload);
+        } catch (SettingsJson.BadRequest e) {
+            write(response, 400, error(e.getMessage()));
+            return;
+        }
+        List<ValidationIssue> issues = allIssues(parsed, request.getResourceResolver());
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("valid", Boolean.valueOf(issues.isEmpty()));
+        body.put("issues", issuesJson(issues));
+        write(response, 200, body);
+    }
+
+    private void resolve(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ProjectResolution r = ProjectResolution.of(request.getResourceResolver(), request.getParameter("project"));
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("project", r.project);
+        body.put("valid", Boolean.valueOf(r.valid));
+        body.put("message", r.message);
+        if (r.valid) {
+            Map<String, Object> components = new LinkedHashMap<String, Object>();
+            components.put("path", r.componentRoot);
+            components.put("exists", Boolean.valueOf(r.componentRootExists));
+            components.put("hasComponents", Boolean.valueOf(r.hasComponents));
+            body.put("components", components);
+            body.put("content", folderJson(r.content));
+            body.put("dam", folderJson(r.dam));
+            body.put("conf", folderJson(r.conf));
+        }
+        write(response, 200, body);
+    }
+
+    private static Map<String, Object> folderJson(ProjectResolution.Folder f) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("path", f.path);
+        m.put("exists", Boolean.valueOf(f.exists));
+        m.put("candidates", new ArrayList<Object>(f.candidates));
+        return m;
+    }
+
     private void settings(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         ResourceResolver caller = request.getResourceResolver();
         InventorySettings s = SettingsStore.load(caller);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("settings", SettingsJson.toDto(s));
         // A fresh install has nothing selected and says so; the form shows these without blocking the first save.
-        body.put("issues", issuesJson(SettingsValidator.validate(s, ZoneId.systemDefault(), Instant.now())));
+        body.put("issues", issuesJson(allIssues(s, caller)));
         Map<String, Object> server = new LinkedHashMap<String, Object>();
         server.put("zone", ZoneId.systemDefault().getId());
         server.put("minRefreshMinutes", Long.valueOf(SettingsValidator.MIN_REFRESH_INTERVAL.toMinutes()));

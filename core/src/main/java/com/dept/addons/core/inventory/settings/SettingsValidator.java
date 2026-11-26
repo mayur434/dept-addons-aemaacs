@@ -29,6 +29,11 @@ public final class SettingsValidator {
     private SettingsValidator() {
     }
 
+    /** True when the text is acceptable as a project name (an {@code /apps} folder name). */
+    public static boolean isProjectName(String name) {
+        return name != null && PROJECT_NAME.matcher(name).matches() && !name.contains("..");
+    }
+
     public static List<ValidationIssue> validate(InventorySettings s, ZoneId zone, Instant now) {
         List<ValidationIssue> out = new ArrayList<ValidationIssue>();
         text(out, "title", s.title, MAX_TITLE, true);
@@ -74,7 +79,7 @@ public final class SettingsValidator {
         if (s.schedule.enabled) {
             ScheduleCheck c = ScheduleCheck.check(s.schedule.cron, zone, now, MIN_REFRESH_INTERVAL, 3);
             for (String e : c.errors()) {
-                out.add(new ValidationIssue("schedule.cron", "cron", e));
+                out.add(new ValidationIssue("schedule.cron", "cron", "The schedule is not valid: " + e));
             }
         }
         return out;

@@ -6,6 +6,18 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Component Library Setup console redesigned (owner feedback): five short tabs (Library, Projects, Components, Display, Refresh and
+  publish) with the Save bar always in view, instead of one long page; tooltips on every field.
+- Strict validation in the console: the form is checked against the server while it is edited, each problem is shown on its own field
+  and on a list that links to it, the tab that holds a problem is marked, and nothing is saved while there is one. Besides the shape
+  of every value, each project's `/apps/<app>/components` must exist and hold components, and every page, asset and configuration
+  folder and the library's parent folder must exist (new `RepositoryCheck`, new `validate` endpoint; `save` applies the same checks).
+- Choosing a project fills in its page, asset and configuration folders from its name (new `resolve` endpoint), says which of them
+  exist, and suggests look-alikes for a missing one; a person's own choice of folders is kept.
+- Library page: the stylesheet had a stray fragment outside a comment, so browsers dropped the whole `:root` block and every colour,
+  font and size was undefined (serif text, an invisible title). Fixed. One consistent light theme (the unfinished dark mode is
+  removed), page margin reset, one column width, a toolbar that no longer sticks (it covered a third of the window), tooltips on the
+  controls, filters, metrics, badges and the three detail sections, and readable category labels ("Accidental death benefit").
 - Component Library Setup console, found with a browser test on a local Author: the form is now filled from the saved settings (Granite
   only reads a form's `dataPath`, not the page suffix, which the earlier version relied on, so every saved value was missing from the form);
   the content sits in a centred, padded column instead of against the left edge; the projects of a saved form are read correctly (Granite

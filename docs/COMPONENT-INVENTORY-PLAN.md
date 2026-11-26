@@ -263,6 +263,24 @@ every variant is the same cacheable HTML (Dispatcher ignores or caches query str
 visitor's choice to another). A request can only narrow; it cannot show a section the library does not carry. Detail links keep
 the request. Both groups of choices apply from the next refresh, because Publish has no access to the settings.
 
+## 10e-3. The Setup console: tabs, validation, project folders (changed 2026-11-26, owner feedback)
+
+- **Five tabs**, each short: Library (title, description, parent folder, page name), Projects, Components (what to hide), Display
+  (page sections, "where used", pages per component), Refresh and publish (schedule, limit, publishing, Run now and history). The Save
+  bar stays in view. Every field has a tooltip (the Granite field description).
+- **Validation while editing.** `console.js` posts the form to `.validate.json` after each change (a short pause); the server
+  returns every problem, each with the field it belongs to. The field is marked, the message sits under it, the tab is marked, and a
+  list at the top links to each problem. Save is disabled while there is one, and Save checks again. The same check runs inside
+  `save`, so the console cannot be bypassed. Besides shape (`SettingsValidator`), `RepositoryCheck` requires that each project's
+  `/apps/<app>/components` exists and holds a component, and that every page, asset and configuration folder and the library's parent
+  folder exist (as far as the person can read them).
+- **Choosing a project resolves its folders.** `.resolve.json?project=<app>` returns the conventional folders (`/content/<app>`,
+  `/content/dam/<app>`, `/conf/<app>`), whether each exists, and look-alike folders for one that is missing. The console fills the
+  pickers with the folders that exist, shows a status line for each, and offers the look-alikes as one-click choices. Folders a person
+  chose themselves for an entry are not overwritten when the entry is re-resolved.
+- **Checked in a real browser** (headless Chrome against a local Author): the test drives all five tabs, the project change, each
+  validation rule, the list of problems and Save.
+
 ## 10f. The library page: how it renders (built 2026-11-23)
 
 Delivery option (c) of section 6 was taken: **the whole snapshot is inlined in the page**, so nothing is requested after the
