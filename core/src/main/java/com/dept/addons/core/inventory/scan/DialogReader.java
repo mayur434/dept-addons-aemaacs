@@ -117,6 +117,11 @@ public final class DialogReader {
         return out;
     }
 
+    /** A number or text property as text. (Asked for as a String, some ValueMap implementations convert numbers oddly.) */
+    private static String text(Object value) {
+        return value == null ? "" : String.valueOf(value);
+    }
+
     /** A short summary of the choices or limits of a field; empty when there is nothing worth saying. */
     static String detail(Resource field, ValueMap vm, String type) {
         List<String> parts = new ArrayList<String>();
@@ -139,8 +144,8 @@ public final class DialogReader {
         if (vm.get("multiple", false)) {
             parts.add("Several allowed");
         }
-        String max = vm.get("maxlength", vm.get("max", ""));
-        String min = vm.get("min", "");
+        String max = text(vm.get("maxlength") != null ? vm.get("maxlength") : vm.get("max"));
+        String min = text(vm.get("min"));
         if (!min.isEmpty() || !max.isEmpty()) {
             parts.add((min.isEmpty() ? "" : "min " + min) + (!min.isEmpty() && !max.isEmpty() ? ", " : "") + (max.isEmpty() ? "" : "max " + max));
         }
