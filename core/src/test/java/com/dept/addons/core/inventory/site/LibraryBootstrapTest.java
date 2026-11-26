@@ -224,29 +224,31 @@ class LibraryBootstrapTest {
         Map<?, ?> technical = (Map<?, ?>) hero.get("technical");
         assertEquals(2, ((List<?>) technical.get("chain")).size());
         assertEquals("section.hero", technical.get("htmlTag"));
-        Map<?, ?> facts = (Map<?, ?>) hero.get("facts");
-        assertEquals("Teaser", facts.get("builtOn"));
-        assertEquals("core", facts.get("builtOnOrigin"));
-        assertEquals(Boolean.TRUE, facts.get("inplaceEditing"));
+        Map<?, ?> overview = (Map<?, ?>) hero.get("overview");
+        assertEquals("Teaser", overview.get("builtOn"));
+        assertEquals("core", overview.get("builtOnOrigin"));
+        assertEquals(Boolean.TRUE, overview.get("inplaceEditing"));
+        assertEquals(1, overview.get("designOptions"));
+        assertEquals(1, overview.get("dialogTabs"));
         assertEquals("Teaser", hero.get("dialogFromTitle"));
         assertEquals(1, ((List<?>) hero.get("designFields")).size());
         Map<?, ?> field = (Map<?, ?>) ((List<?>) hero.get("dialogFields")).get(0);
         assertEquals("Content", field.get("tab"));
         assertEquals("The headline", field.get("description"));
         Map<String, Object> other = comp(all, 1);
-        assertFalse(other.containsKey("technical") || other.containsKey("facts") || other.containsKey("designFields"), "the listing carries none of it");
+        assertFalse(other.containsKey("technical") || other.containsKey("overview") || other.containsKey("designFields"), "the listing carries none of it");
         assertFalse(((Map<?, ?>) ((List<?>) other.get("dialogFields")).get(0)).containsKey("tab"));
 
         Map<String, Object> noTech = LibraryBootstrap.build(data(Arrays.asList("business", "authors"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
                 r -> usage("/x"), "acme/content/hero", false);
         assertFalse(comp(noTech, 0).containsKey("technical"), "the technical data is part of the tech section");
-        assertTrue(comp(noTech, 0).containsKey("facts") && comp(noTech, 0).containsKey("designFields"));
+        assertTrue(comp(noTech, 0).containsKey("overview") && comp(noTech, 0).containsKey("designFields"));
         Map<String, Object> noAuthors = LibraryBootstrap.build(data(Arrays.asList("business", "tech"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
                 r -> usage("/x"), "acme/content/hero", false);
         assertFalse(comp(noAuthors, 0).containsKey("designFields") || comp(noAuthors, 0).containsKey("dialogFromTitle"));
         Map<String, Object> noBusiness = LibraryBootstrap.build(data(Arrays.asList("authors", "tech"), withTech(row("acme", "content/hero", "Hero"))), new FakeAssets(),
                 r -> usage("/x"), "acme/content/hero", false);
-        assertFalse(comp(noBusiness, 0).containsKey("facts"));
+        assertFalse(comp(noBusiness, 0).containsKey("overview"));
     }
 
     @Test

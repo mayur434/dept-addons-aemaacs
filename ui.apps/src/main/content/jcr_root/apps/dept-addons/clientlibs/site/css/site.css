@@ -1793,3 +1793,38 @@ html.aem-AuthorLayer-Edit .dept-lib-slot .aem-Grid-newComponent, html.aem-Author
 .dept-lib-fields__item { display: block; }
 .dept-lib-audience-group--authors .dept-lib-fields { max-height: 640px; }
 .dept-lib-fields__tab + .dept-lib-fields { margin-bottom: 4px; }
+
+/* ---------- Detail page: in-page links and the detailed authoring options ---------- */
+.dept-lib-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 10px 12px; background: var(--dept-lib-surface); border: 1px solid var(--dept-lib-border-light); border-radius: var(--dept-lib-radius); }
+.dept-lib-jump__link { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--dept-lib-text-secondary); text-decoration: none; border: 1px solid transparent; }
+.dept-lib-jump__link:hover { background: var(--dept-lib-surface-hover); color: var(--dept-lib-text); }
+.dept-lib-jump__link:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 2px; }
+#dept-lib-business, #dept-lib-authors, #dept-lib-tech, #dept-lib-options, #dept-lib-template-settings, #dept-lib-readme { scroll-margin-top: 72px; }
+
+.dept-lib-audience-group--authors .dept-lib-info-card { width: auto; max-width: none; }
+.dept-lib-audience-group--authors .dept-lib-audience-group__body { display: grid; grid-template-columns: 1fr; }
+
+.dept-lib-opts__filter { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.dept-lib-opts__input { flex: 1; max-width: 420px; padding: 9px 14px; border: 1px solid var(--dept-lib-border); border-radius: var(--dept-lib-radius-sm); background: var(--dept-lib-surface); color: var(--dept-lib-text); font: 14px var(--dept-lib-font); }
+.dept-lib-opts__input:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 1px; }
+.dept-lib-opts__count { font-size: 13px; color: var(--dept-lib-text-muted); }
+.dept-lib-opts__group[hidden], .dept-lib-opt[hidden] { display: none; }
+.dept-lib-opts { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.dept-lib-opt { padding: 16px 18px; background: var(--dept-lib-surface); border: 1px solid var(--dept-lib-border); border-radius: var(--dept-lib-radius); box-shadow: var(--dept-lib-shadow-sm); }
+.dept-lib-opt__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--dept-lib-border-light); }
+.dept-lib-opt__label { font-size: 15px; font-weight: 700; color: var(--dept-lib-text); margin-right: 2px; }
+.dept-lib-opt__pill { padding: 1px 9px; border-radius: 999px; background: var(--dept-lib-surface-hover); color: var(--dept-lib-text-secondary); font-size: 11px; font-weight: 600; }
+.dept-lib-opt__pill--req { background: var(--dept-lib-primary); color: var(--dept-lib-on-primary); }
+.dept-lib-opt__grid { margin: 0; display: grid; gap: 7px; }
+.dept-lib-opt__row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; font-size: 13px; line-height: 1.5; }
+.dept-lib-opt__row dt { color: var(--dept-lib-text-muted); font-weight: 600; }
+.dept-lib-opt__row dd { margin: 0; color: var(--dept-lib-text); min-width: 0; overflow-wrap: anywhere; }
+.dept-lib-opt__row code { font: 12.5px var(--dept-lib-font-mono); background: var(--dept-lib-surface-alt); padding: 1px 6px; border-radius: 4px; }
+.dept-lib-opt__muted { color: var(--dept-lib-text-muted); font-size: 12px; }
+.dept-lib-opt__copy { margin-left: 6px; padding: 1px 8px; border: 1px solid var(--dept-lib-border); border-radius: 6px; background: var(--dept-lib-surface); color: var(--dept-lib-text-secondary); font: 600 11px var(--dept-lib-font); cursor: pointer; }
+.dept-lib-opt__copy:hover { background: var(--dept-lib-surface-hover); }
+.dept-lib-opt__copy:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 1px; }
+.dept-lib-opt__choices { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dept-lib-opt__choices li { padding: 2px 9px; border: 1px solid var(--dept-lib-border); border-radius: 6px; background: var(--dept-lib-surface-alt); font-size: 12.5px; }
+.dept-lib-opt__choices li.is-default { border-color: var(--dept-lib-primary); }
+@media (max-width: 768px) { .dept-lib-opts { grid-template-columns: 1fr; } .dept-lib-opt__row { grid-template-columns: 1fr; gap: 0; } }

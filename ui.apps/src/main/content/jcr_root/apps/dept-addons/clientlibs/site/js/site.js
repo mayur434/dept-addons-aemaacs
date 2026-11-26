@@ -417,7 +417,7 @@
         var uc = comp.usageCount || 0;
         var fieldNames = (comp.dialogFields || []).map(function (f) { return (f.label || "") + " " + String(f.name || "").replace(/^\.\//, ""); }).join(", ");
         var tagsList = (comp.tags || []).join(", ");
-        var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-owner="' + esc(comp.owner) + '" data-status="' + esc(comp.status) + '" data-quality="' + esc(comp.qualityScore == null ? "" : comp.qualityScore) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
+        var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-owner="' + esc(comp.owner) + '" data-status="' + esc(comp.status) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
         html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
         html += '<a class="dept-lib-card__link" href="' + esc(href) + '">';
         html += '<div class="dept-lib-card__arrow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
@@ -647,7 +647,7 @@
         });
     }
 
-    /* ------ facets (Status / Owner / Quality) ------ */
+    /* ------ facets (Status / Owner) ------ */
     function uniqueValues(components, key) {
         var seen = {};
         var out = [];
@@ -672,17 +672,13 @@
         if (!container) return;
         var html = selectFacet("dept-lib-facet-status", "Status", uniqueValues(components, "status"));
         html += selectFacet("dept-lib-facet-owner", "Owner", uniqueValues(components, "owner"));
-        html += '<label class="dept-lib-facet"><span class="dept-lib-facet__label">Quality</span>' +
-            '<select class="dept-lib-facet__select" id="dept-lib-facet-quality">' +
-            '<option value="">Any</option><option value="high">Ready (≥70)</option><option value="low">Needs work (&lt;70)</option>' +
-            "</select></label>";
         html += '<button type="button" class="dept-lib-facet__reset" id="dept-lib-facet-reset">Reset</button>';
         container.innerHTML = html;
     }
 
     function getFacetState() {
         function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
-        return { status: val("dept-lib-facet-status"), owner: val("dept-lib-facet-owner"), quality: val("dept-lib-facet-quality") };
+        return { status: val("dept-lib-facet-status"), owner: val("dept-lib-facet-owner") };
     }
 
     function bindFacets(searchInput) {
@@ -694,7 +690,7 @@
         var reset = document.getElementById("dept-lib-facet-reset");
         if (reset) {
             reset.addEventListener("click", function () {
-                ["dept-lib-facet-status", "dept-lib-facet-owner", "dept-lib-facet-quality"].forEach(function (id) {
+                ["dept-lib-facet-status", "dept-lib-facet-owner"].forEach(function (id) {
                     var el = document.getElementById(id);
                     if (el) el.value = "";
                 });
@@ -863,9 +859,7 @@
             var matchFav = !favOnly || isFavorite(card.getAttribute("data-name") || "");
             var matchStatus = !facets.status || (card.getAttribute("data-status") || "") === facets.status;
             var matchOwner = !facets.owner || (card.getAttribute("data-owner") || "") === facets.owner;
-            var quality = parseInt(card.getAttribute("data-quality") || "0", 10);
-            var matchQuality = !facets.quality || (facets.quality === "high" ? quality >= 70 : quality < 70);
-            var show = score > 0 && matchCategory && matchFav && matchStatus && matchOwner && matchQuality;
+            var show = score > 0 && matchCategory && matchFav && matchStatus && matchOwner;
             card.style.display = show ? "" : "none";
             card.setAttribute("data-score", score);
             var titleEl = card.querySelector(".dept-lib-card__title");
@@ -943,12 +937,13 @@
 
         var shown = shownSections();
         var carried = carriedSections();
+        html += jumpNav(comp, shown);
         html += shown.indexOf("business") >= 0 ? businessGroup(comp, carried) : "";
         html += shown.indexOf("authors") >= 0 ? authorsGroup(comp) : "";
         html += shown.indexOf("tech") >= 0 ? techGroup(comp, pagePath) : "";
 
         if (comp.readmeText) {
-            html += '<div class="dept-lib-readme">' + (comp.readmeUnpublished ? unpublishedBadge() : "") + '<div id="dept-lib-readme-content"></div></div>';
+            html += '<div class="dept-lib-readme" id="dept-lib-readme">' + (comp.readmeUnpublished ? unpublishedBadge() : "") + '<div id="dept-lib-readme-content"></div></div>';
         }
 
         html += "</div>";
@@ -963,38 +958,62 @@
         bindCarousel();
         bindUsageModal(comp);
         bindCopyButtons();
+        bindOptionFilters();
         bindLightbox();
+    }
+
+    /* A row of links to the parts of a long page. */
+    function jumpNav(comp, shown) {
+        var links = [];
+        if (shown.indexOf("business") >= 0) links.push(["Overview", "#dept-lib-business"]);
+        if (shown.indexOf("authors") >= 0) {
+            links.push(["Authoring options", "#dept-lib-options"]);
+            if (comp.designFields && comp.designFields.length) links.push(["Template settings", "#dept-lib-template-settings"]);
+        }
+        if (shown.indexOf("tech") >= 0) links.push(["Technical details", "#dept-lib-tech"]);
+        if (comp.readmeText) links.push(["README", "#dept-lib-readme"]);
+        if (links.length < 2) return "";
+        var html = '<nav class="dept-lib-jump" aria-label="On this page">';
+        for (var i = 0; i < links.length; i++) html += '<a class="dept-lib-jump__link" href="' + links[i][1] + '">' + esc(links[i][0]) + "</a>";
+        return html + "</nav>";
     }
 
     /* ------ the three audience sections of the detail page ------ */
     /* `carried` lists the sections the library carries: a row about authoring options or the resource type is only shown when its
        own section is carried, because otherwise its data was left out of the page and the row would read 0 or be empty. */
     function businessGroup(comp, carried) {
-        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--business">';
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--business" id="dept-lib-business">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Business &amp; Designers</span>' +
             '<p class="dept-lib-audience-group__desc">What this component is, and where it\u2019s live today.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
         html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Overview</h3>';
         html += infoRow("Category", esc(comp.category || "General"));
         html += infoRow("Sub category", esc(subLabel(comp.subCategory || comp.group)));
+        var ov = comp.overview || {};
+        if (comp.description) html += infoRow("Description", esc(comp.description));
+        if (comp.group && subLabel(comp.group) !== subLabel(comp.subCategory || comp.group)) html += infoRow("Component group", esc(groupLabel(comp.group)));
+        html += infoRow("Kind", esc(comp.isContainer ? "Container: holds other components" : "Content component"));
+        if (ov.builtOn) html += infoRow("Built on", esc(ov.builtOn) + ' <span class="dept-lib-chain__pill dept-lib-chain__pill--' + esc(ov.builtOnOrigin) + '">' + esc(originLabel({ origin: ov.builtOnOrigin, originName: ov.builtOnOriginName })) + "</span>");
+        else if (ov.chainLength === 1) html += infoRow("Built on", "Nothing: it is a base component");
         html += infoRow("Used on", esc(comp.usageCount || 0) + ((comp.usageCount === 1) ? " page" : " pages"));
-        if (carried.indexOf("authors") >= 0) html += infoRow("Authoring options", esc((comp.dialogFields || []).length));
+        if (carried.indexOf("authors") >= 0) {
+            var n = (comp.dialogFields || []).length;
+            html += infoRow("Authoring options", esc(n === 0 ? "None" : n + (n === 1 ? " option" : " options") + (ov.dialogTabs > 1 ? " in " + ov.dialogTabs + " tabs" : "") +
+                (comp.dialogInherited ? ", from the component it is built on" : "")));
+            if (ov.designOptions > 0) html += infoRow("Template settings", esc(ov.designOptions + (ov.designOptions === 1 ? " option" : " options") + " for template authors"));
+        }
+        if (ov.inplaceEditing) html += infoRow("Editing", "Can be edited in place on the page");
         html += infoRow("Example images", esc((comp.layouts || []).length));
         if (carried.indexOf("tech") >= 0 && comp.resourceType) html += infoRow("Resource type", "<code>" + esc(comp.resourceType) + "</code>");
         if (comp.owner) html += infoRow("Owner", esc(comp.owner));
         if (comp.status) html += infoRow("Status", esc(comp.status));
         if (comp.version) html += infoRow("Version", esc(comp.version));
         if (comp.tags && comp.tags.length) html += infoRow("Tags", esc(comp.tags.join(", ")));
-        if (comp.qualityGrade) {
-            var missingNote = comp.qualityMissing && comp.qualityMissing.length ? " \u2014 missing: " + comp.qualityMissing.join(", ") : "";
-            html += infoRow("Quality", esc(comp.qualityGrade + " (" + comp.qualityScore + "/100)" + missingNote));
-        }
         var updatedLabel = formatDate(comp.updatedAt);
         var createdLabel = formatDate(comp.createdAt);
         if (updatedLabel) html += infoRow("Last updated", esc(updatedLabel));
         if (createdLabel) html += infoRow("Created", esc(createdLabel));
         html += "</div>";
-        html += factsCard(comp);
         html += usageSection(comp);
         return html + "</div></div>";
     }
@@ -1010,21 +1029,6 @@
 
     function yesNo(v) { return v ? "Yes" : "No"; }
 
-    /* What a business user or designer wants to know about placement and editing; read from the component's own definition. */
-    function factsCard(comp) {
-        var f = comp.facts;
-        if (!f) return "";
-        var html = '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Good to know</h3>';
-        if (f.builtOn) html += infoRow("Built on", esc(f.builtOn) + ' <span class="dept-lib-chain__pill dept-lib-chain__pill--' + esc(f.builtOnOrigin) + '">' + esc(originLabel({ origin: f.builtOnOrigin, originName: f.builtOnOriginName })) + "</span>");
-        else html += infoRow("Built on", "Nothing: it is a base component");
-        html += infoRow("Can hold other components", esc(yesNo(comp.isContainer)));
-        html += infoRow("Edit in place on the page", esc(yesNo(f.inplaceEditing)));
-        html += infoRow("Settings for template authors", esc(comp.hasDesignDialog ? "Yes, in the template editor" : "No"));
-        html += infoRow("Can be added", f.allowedParents && f.allowedParents.length ? "Only inside: " + esc(f.allowedParents.join(", ")) : "Inside any container");
-        if (comp.isContainer) html += infoRow("Allowed inside it", f.allowedChildren && f.allowedChildren.length ? esc(f.allowedChildren.join(", ")) : "Any component the template allows");
-        return html + "</div>";
-    }
-
     var FIELD_TYPES = { textfield: "Text", textarea: "Long text", select: "Dropdown", checkbox: "Checkbox", pathfield: "Path picker", pathbrowser: "Path picker",
         numberfield: "Number", richtext: "Rich text", multifield: "Repeatable list", fileupload: "File upload", colorfield: "Colour",
         datepicker: "Date", "switch": "Switch", radiogroup: "Radio buttons", autocomplete: "Autocomplete", tagfield: "Tags", password: "Password",
@@ -1035,52 +1039,115 @@
         return FIELD_TYPES[last] || last;
     }
 
+    /* One dialog field as a card: what it is called and what kind of control it is, then where it is stored, what it stores, its
+       default, validation, limits, placeholder, tooltip (the help text the dialog shows) and choices. Rows without data are left out,
+       except the property, the data type and the default, which are always worth saying. */
+    function optionCard(f) {
+        var search = [f.label, f.name, f.description, f.dataType, friendlyType(f.resourceType), f.defaultValue, f.validation].join(" ").toLowerCase();
+        var html = '<li class="dept-lib-opt" data-search="' + esc(search) + '">';
+        html += '<div class="dept-lib-opt__head"><span class="dept-lib-opt__label">' + esc(f.label || f.name || "Option") + "</span>" +
+            '<span class="dept-lib-opt__pill">' + esc(friendlyType(f.resourceType)) + "</span>" +
+            (f.required ? '<span class="dept-lib-opt__pill dept-lib-opt__pill--req">Required</span>' : "") + "</div>";
+        html += '<dl class="dept-lib-opt__grid">';
+        html += '<div class="dept-lib-opt__row"><dt>Property</dt><dd><code>' + esc(f.name) + '</code> <button type="button" class="dept-lib-opt__copy" data-copy="' + esc(f.name) +
+            '" aria-label="Copy the property name ' + esc(f.name) + '">Copy</button></dd></div>';
+        html += '<div class="dept-lib-opt__row"><dt>Stores</dt><dd title="' + (f.dataTypeDeclared ? "Declared in the dialog" : "The type this kind of field normally stores") + '">' + esc(f.dataType || "String") + (f.multiple && !/\[\]$/.test(f.dataType || "") ? ", several values" : "") +
+            (f.dataTypeDeclared ? ' <span class="dept-lib-opt__muted">declared in the dialog</span>' : "") + "</dd></div>";
+        html += '<div class="dept-lib-opt__row"><dt>Default</dt><dd>' + (f.defaultValue ? "<code>" + esc(f.defaultValue) + "</code>" : '<span class="dept-lib-opt__muted">None</span>') + "</dd></div>";
+        if (f.validation) html += '<div class="dept-lib-opt__row"><dt>Validation</dt><dd><code>' + esc(f.validation) + "</code></dd></div>";
+        if (f.limits) html += '<div class="dept-lib-opt__row"><dt>Limits</dt><dd>' + esc(f.limits) + "</dd></div>";
+        if (f.placeholder) html += '<div class="dept-lib-opt__row"><dt>Placeholder</dt><dd>' + esc(f.placeholder) + "</dd></div>";
+        if (f.description) html += '<div class="dept-lib-opt__row"><dt>Tooltip</dt><dd>' + esc(f.description) + "</dd></div>";
+        if (f.options && f.options.length) {
+            html += '<div class="dept-lib-opt__row"><dt>Choices</dt><dd><ul class="dept-lib-opt__choices">';
+            for (var i = 0; i < f.options.length; i++) {
+                var o = f.options[i];
+                html += "<li" + (o.selected ? ' class="is-default"' : "") + ">" + esc(o.text) + (o.value && o.value !== o.text ? ' <code>' + esc(o.value) + "</code>" : "") +
+                    (o.selected ? ' <span class="dept-lib-opt__muted">default</span>' : "") + "</li>";
+            }
+            html += "</ul></dd></div>";
+        }
+        return html + "</dl></li>";
+    }
+
     /* A list of dialog fields, grouped under the title of their dialog tab when the dialog has tabs. */
     function fieldsList(fields) {
+        if (!fields.length) return "";
         var hasTabs = false, i;
         for (i = 0; i < fields.length; i++) if (fields[i].tab) hasTabs = true;
         var html = "", current = null;
         for (i = 0; i < fields.length; i++) {
-            var f = fields[i];
-            var tab = f.tab || "";
-            if (hasTabs && tab !== current) {
-                if (current !== null) html += "</ul>";
-                html += '<h4 class="dept-lib-fields__tab">' + esc(tab || "Other") + '</h4><ul class="dept-lib-fields">';
+            var tab = fields[i].tab || "";
+            if (current === null || (hasTabs && tab !== current)) {
+                if (current !== null) html += "</ul></section>";
+                html += '<section class="dept-lib-opts__group">' + (hasTabs ? '<h4 class="dept-lib-fields__tab">' + esc(tab || "Other") + "</h4>" : "") + '<ul class="dept-lib-opts">';
                 current = tab;
-            } else if (!hasTabs && i === 0) {
-                html += '<ul class="dept-lib-fields">';
             }
-            html += '<li class="dept-lib-fields__item"><div class="dept-lib-fields__line"><span class="dept-lib-fields__name">' + esc(f.label || f.name || "Option") + "</span>" +
-                (f.resourceType ? '<span class="dept-lib-fields__type">' + esc(friendlyType(f.resourceType)) + "</span>" : "") +
-                (f.required ? '<span class="dept-lib-fields__req">required</span>' : "") +
-                (f.name ? '<code class="dept-lib-fields__code">' + esc(f.name) + "</code>" : "") + "</div>" +
-                (f.description ? '<p class="dept-lib-fields__desc">' + esc(f.description) + "</p>" : "") +
-                (f.detail ? '<p class="dept-lib-fields__meta">' + esc(f.detail) + "</p>" : "") + "</li>";
+            html += optionCard(fields[i]);
         }
-        return fields.length ? html + "</ul>" : "";
+        return html + "</ul></section>";
+    }
+
+    function filterBox(count, label) {
+        if (count < 6) return "";
+        return '<div class="dept-lib-opts__filter"><input type="search" class="dept-lib-opts__input" aria-label="Filter ' + esc(label) + '" placeholder="Filter ' + count +
+            ' options by name, type or help text…"/><span class="dept-lib-opts__count" role="status" aria-live="polite"></span></div>';
     }
 
     function authorsGroup(comp) {
-        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--authors">';
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--authors" id="dept-lib-authors">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Authors</span>' +
-            '<p class="dept-lib-audience-group__desc">Configuration available when adding this component to a page.</p></div>';
+            '<p class="dept-lib-audience-group__desc">Everything an author can set when adding this component to a page.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';
-        html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Authoring options</h3>';
+        html += '<div class="dept-lib-info-card" id="dept-lib-options"><h3 class="dept-lib-info-card__title">Authoring options' +
+            (comp.dialogFields && comp.dialogFields.length ? ' <span class="dept-lib-usage-card__count">' + comp.dialogFields.length + "</span>" : "") + "</h3>";
         if (comp.dialogFields && comp.dialogFields.length > 0) {
             if (comp.dialogInherited) {
                 html += '<p class="dept-lib-fields__note">These options come from ' + (comp.dialogFromTitle ? "<strong>" + esc(comp.dialogFromTitle) + "</strong>" : "the component this one is built on") + ".</p>";
             }
-            html += fieldsList(comp.dialogFields);
+            html += filterBox(comp.dialogFields.length, "authoring options") + fieldsList(comp.dialogFields);
         } else {
             html += '<p class="dept-lib-fields__empty">No configurable options \u2014 this component renders as-is.</p>';
         }
         html += "</div>";
         if (comp.designFields && comp.designFields.length > 0) {
-            html += '<div class="dept-lib-info-card"><h3 class="dept-lib-info-card__title">Template settings</h3>' +
+            html += '<div class="dept-lib-info-card" id="dept-lib-template-settings"><h3 class="dept-lib-info-card__title">Template settings <span class="dept-lib-usage-card__count">' + comp.designFields.length + "</span></h3>" +
                 '<p class="dept-lib-fields__note">Template authors set these in the template editor (the component policy)' +
-                (comp.designDialogFromTitle ? ", inherited from <strong>" + esc(comp.designDialogFromTitle) + "</strong>" : "") + ".</p>" + fieldsList(comp.designFields) + "</div>";
+                (comp.designDialogFromTitle ? ", inherited from <strong>" + esc(comp.designDialogFromTitle) + "</strong>" : "") + ".</p>" +
+                filterBox(comp.designFields.length, "template settings") + fieldsList(comp.designFields) + "</div>";
         }
         return html + "</div></div>";
+    }
+
+    /* The filter box of an options card: hides the options that do not match and the tab headings left empty. */
+    function bindOptionFilters() {
+        document.querySelectorAll(".dept-lib-opts__input").forEach(function (input) {
+            var card = input.closest(".dept-lib-info-card");
+            var count = card.querySelector(".dept-lib-opts__count");
+            input.addEventListener("input", function () {
+                var needle = input.value.trim().toLowerCase(), shown = 0, total = 0;
+                card.querySelectorAll(".dept-lib-opts__group").forEach(function (group) {
+                    var visible = 0;
+                    group.querySelectorAll(".dept-lib-opt").forEach(function (opt) {
+                        total++;
+                        var match = !needle || (opt.getAttribute("data-search") || "").indexOf(needle) >= 0;
+                        opt.hidden = !match;
+                        if (match) visible++;
+                    });
+                    group.hidden = visible === 0;
+                    shown += visible;
+                });
+                if (count) count.textContent = needle ? shown + " of " + total + " shown" : "";
+            });
+        });
+        document.querySelectorAll(".dept-lib-opt__copy").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                copyText(btn.getAttribute("data-copy")).then(function () {
+                    btn.textContent = "Copied";
+                    setTimeout(function () { btn.textContent = "Copy"; }, 1800);
+                }, function () { showToast("Copy is blocked here - select the name and press Ctrl+C"); });
+            });
+        });
     }
 
     /* Where an aspect of the component is defined: here, or on which component up the chain. */
@@ -1159,7 +1226,9 @@
             html += infoRow("Script", definedLabel(scr, scr && scr.value));
             html += infoRow("Client libraries", definedLabel(libs, libs && libs.value));
         }
-        html += infoRow("Edit in place", esc(yesNo(comp.facts ? comp.facts.inplaceEditing : false)));
+        html += infoRow("Edit in place", esc(yesNo(t.inplaceEditing)));
+        html += infoRow("Can be added", t.allowedParents && t.allowedParents.length ? "Only inside: " + esc(t.allowedParents.join(", ")) : "Inside any container");
+        if (comp.isContainer) html += infoRow("Allowed inside it", t.allowedChildren && t.allowedChildren.length ? esc(t.allowedChildren.join(", ")) : "Any component the template allows");
         return html + "</div>";
     }
 
@@ -1189,7 +1258,7 @@
 
     function techGroup(comp, pagePath) {
         var t = comp.technical || {};
-        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--tech">';
+        var html = '<div class="dept-lib-audience-group dept-lib-audience-group--tech" id="dept-lib-tech">';
         html += '<div class="dept-lib-audience-group__head"><span class="dept-lib-audience-group__eyebrow">For Tech</span>' +
             '<p class="dept-lib-audience-group__desc">Implementation details \u2014 what it is built on, what it defines, how it behaves, relationships and code snippets.</p></div>';
         html += '<div class="dept-lib-audience-group__body">';

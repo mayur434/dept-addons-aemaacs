@@ -154,7 +154,7 @@ public final class LibraryBootstrap {
             c.put("layouts", layouts);
             SnapshotData.Tech def = row.tech == null ? new SnapshotData.Tech() : row.tech;
             if (business) {
-                c.put("facts", facts(def));
+                c.put("overview", overview(row, def));
             }
             if (authors) {
                 c.put("dialogFromTitle", titleOf(def, def.dialogFrom));
@@ -203,7 +203,22 @@ public final class LibraryBootstrap {
             if (withExtras) {
                 m.put("tab", f.tab);
                 m.put("description", f.description);
-                m.put("detail", f.detail);
+                m.put("dataType", f.dataType);
+                m.put("dataTypeDeclared", Boolean.valueOf(f.dataTypeDeclared));
+                m.put("defaultValue", f.defaultValue);
+                m.put("validation", f.validation);
+                m.put("placeholder", f.placeholder);
+                m.put("limits", f.limits);
+                m.put("multiple", Boolean.valueOf(f.multiple));
+                List<Object> options = new ArrayList<Object>();
+                for (SnapshotData.Option op : f.options) {
+                    Map<String, Object> o = new LinkedHashMap<String, Object>();
+                    o.put("text", op.text);
+                    o.put("value", op.value);
+                    o.put("selected", Boolean.valueOf(op.selected));
+                    options.add(o);
+                }
+                m.put("options", options);
             }
             out.add(m);
         }
@@ -223,12 +238,9 @@ public final class LibraryBootstrap {
         return "";
     }
 
-    /** What a business user wants to know about placement and editing; no resource types or paths. */
-    private static Map<String, Object> facts(SnapshotData.Tech tech) {
+    /** Facts for the overview of the detail page: what the component is built on and how large its dialogs are. No resource types or paths. */
+    private static Map<String, Object> overview(SnapshotData.Component row, SnapshotData.Tech tech) {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        m.put("allowedParents", tech.allowedParents);
-        m.put("allowedChildren", tech.allowedChildren);
-        m.put("inplaceEditing", Boolean.valueOf(tech.inplaceEditing));
         if (tech.chain.size() > 1) {
             SnapshotData.ChainNode base = tech.chain.get(1);
             m.put("builtOn", base.title);
@@ -236,6 +248,15 @@ public final class LibraryBootstrap {
             m.put("builtOnOriginName", base.originName);
         }
         m.put("chainLength", Integer.valueOf(tech.chain.size()));
+        Set<String> tabs = new LinkedHashSet<String>();
+        for (SnapshotData.Field f : row.dialog) {
+            if (f.tab != null && !f.tab.isEmpty()) {
+                tabs.add(f.tab);
+            }
+        }
+        m.put("dialogTabs", Integer.valueOf(tabs.size()));
+        m.put("designOptions", Integer.valueOf(tech.designFields.size()));
+        m.put("inplaceEditing", Boolean.valueOf(tech.inplaceEditing));
         return m;
     }
 
@@ -260,6 +281,9 @@ public final class LibraryBootstrap {
             chain.add(o);
         }
         m.put("chain", chain);
+        m.put("inplaceEditing", Boolean.valueOf(tech.inplaceEditing));
+        m.put("allowedParents", tech.allowedParents);
+        m.put("allowedChildren", tech.allowedChildren);
         m.put("htmlTag", tech.htmlTag);
         m.put("cellName", tech.cellName);
         m.put("noDecoration", Boolean.valueOf(tech.noDecoration));

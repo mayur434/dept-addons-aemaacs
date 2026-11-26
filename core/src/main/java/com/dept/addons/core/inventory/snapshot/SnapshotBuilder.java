@@ -166,19 +166,39 @@ public final class SnapshotBuilder {
         d.put("qualityMissing", missing);
         List<Object> fields = new ArrayList<Object>();
         for (DialogField f : c.dialog) {
-            Map<String, Object> o = new TreeMap<String, Object>();
-            o.put("name", f.name);
-            o.put("label", Redactor.clean(f.label));
-            o.put("type", f.type);
-            o.put("required", f.required);
-            o.put("tab", Redactor.clean(f.tab));
-            o.put("description", Redactor.clean(f.description));
-            o.put("detail", Redactor.clean(f.detail));
-            fields.add(o);
+            fields.add(field(f));
         }
         d.put("dialog", fields);
         d.put("tech", tech(c.tech));
         return d;
+    }
+
+    /** One dialog field with everything the detail page shows; every text goes through the redactor. */
+    private static Map<String, Object> field(DialogField f) {
+        Map<String, Object> o = new TreeMap<String, Object>();
+        o.put("name", f.name);
+        o.put("label", Redactor.clean(f.label));
+        o.put("type", f.type);
+        o.put("required", f.required);
+        o.put("tab", Redactor.clean(f.tab));
+        o.put("description", Redactor.clean(f.description));
+        o.put("dataType", f.dataType);
+        o.put("dataTypeDeclared", f.dataTypeDeclared);
+        o.put("defaultValue", Redactor.clean(f.defaultValue));
+        o.put("validation", Redactor.clean(f.validation));
+        o.put("placeholder", Redactor.clean(f.placeholder));
+        o.put("limits", Redactor.clean(f.limits));
+        o.put("multiple", f.multiple);
+        List<Object> options = new ArrayList<Object>();
+        for (DialogField.Option op : f.options) {
+            Map<String, Object> m = new TreeMap<String, Object>();
+            m.put("text", Redactor.clean(op.text));
+            m.put("value", Redactor.clean(op.value));
+            m.put("selected", op.selected);
+            options.add(m);
+        }
+        o.put("options", options);
+        return o;
     }
 
     /** What the component's own definition says; every text goes through the redactor, repository paths are resource types. */
@@ -224,15 +244,7 @@ public final class SnapshotBuilder {
         o.put("parts", parts);
         List<Object> design = new ArrayList<Object>();
         for (DialogField f : t.designFields) {
-            Map<String, Object> m = new TreeMap<String, Object>();
-            m.put("name", f.name);
-            m.put("label", Redactor.clean(f.label));
-            m.put("type", f.type);
-            m.put("required", f.required);
-            m.put("tab", Redactor.clean(f.tab));
-            m.put("description", Redactor.clean(f.description));
-            m.put("detail", Redactor.clean(f.detail));
-            design.add(m);
+            design.add(field(f));
         }
         o.put("designFields", design);
         return o;

@@ -46,7 +46,20 @@ public final class SnapshotData {
         public boolean required;
         public String tab = "";
         public String description = "";
-        public String detail = "";
+        public String dataType = "";
+        public boolean dataTypeDeclared;
+        public String defaultValue = "";
+        public String validation = "";
+        public String placeholder = "";
+        public String limits = "";
+        public boolean multiple;
+        public List<Option> options = new ArrayList<Option>();
+    }
+
+    public static final class Option {
+        public String text = "";
+        public String value = "";
+        public boolean selected;
     }
 
     public static final class NameValue {

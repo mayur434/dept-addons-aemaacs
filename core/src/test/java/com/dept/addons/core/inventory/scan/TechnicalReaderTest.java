@@ -39,7 +39,15 @@ class TechnicalReaderTest {
         context.create().resource("/libs/core/wcm/components/title/v2/title/cq:dialog/content/items/tabs/items/properties/items/type",
                 "name", "./type", "sling:resourceType", "granite/ui/components/coral/foundation/form/select", "fieldLabel", "Type");
         context.create().resource("/libs/core/wcm/components/title/v2/title/cq:dialog/content/items/tabs/items/properties/items/type/items/h1", "text", "H1", "value", "h1");
-        context.create().resource("/libs/core/wcm/components/title/v2/title/cq:dialog/content/items/tabs/items/properties/items/type/items/h2", "text", "H2", "value", "h2");
+        context.create().resource("/libs/core/wcm/components/title/v2/title/cq:dialog/content/items/tabs/items/properties/items/type/items/h2", "text", "H2", "value", "h2", "selected", true);
+        String items = "/libs/core/wcm/components/title/v2/title/cq:dialog/content/items/tabs/items/properties/items/";
+        context.create().resource(items + "count", "name", "./count", "sling:resourceType", "granite/ui/components/coral/foundation/form/numberfield",
+                "fieldLabel", "How many", "min", 1L, "max", 10L, "value", 3L, "emptyText", "1 to 10");
+        context.create().resource(items + "countHint", "name", "./count@TypeHint", "sling:resourceType", "granite/ui/components/coral/foundation/form/hidden", "value", "Long");
+        context.create().resource(items + "enabled", "name", "./enabled", "sling:resourceType", "granite/ui/components/coral/foundation/form/checkbox", "checked", true);
+        context.create().resource(items + "slug", "name", "./slug", "sling:resourceType", "granite/ui/components/coral/foundation/form/textfield",
+                "validation", "foundation.jcr.name");
+        context.create().resource(items + "slug/granite:data", "regex", "^[a-z-]+$");
         context.create().resource("/libs/core/wcm/components/title/v2/title/cq:design_dialog", "jcr:primaryType", "nt:unstructured");
         context.create().resource("/libs/core/wcm/components/title/v2/title/cq:design_dialog/content/items/sizes",
                 "name", "./sizes", "sling:resourceType", "granite/ui/components/coral/foundation/form/multifield", "fieldLabel", "Allowed sizes", "multiple", true);
@@ -106,15 +114,34 @@ class TechnicalReaderTest {
         DialogReader.Found found = DialogReader.find(context.resourceResolver(), c);
         assertFalse(found.own);
         java.util.List<DialogField> fields = DialogReader.fields(found.dialog, TestAem.unlimited());
-        assertEquals(2, fields.size());
+        assertEquals(5, fields.size());
         DialogField title = fields.get(0);
         assertEquals("Properties", title.tab);
         assertEquals("The text of the heading", title.description);
-        assertEquals("max 120", title.detail);
+        assertEquals("Up to 120 characters", title.limits);
+        assertEquals("String", title.dataType);
+        assertFalse(title.dataTypeDeclared);
         assertTrue(title.required);
-        assertEquals("Choices: H1, H2", fields.get(1).detail);
+        DialogField type = fields.get(1);
+        assertEquals(2, type.options.size());
+        assertEquals("H2", type.options.get(1).text);
+        assertEquals("h2", type.options.get(1).value);
+        assertTrue(type.options.get(1).selected);
+        assertEquals("H2 (h2)", type.defaultValue);
+        DialogField count = fields.get(2);
+        assertEquals("Long", count.dataType);
+        assertTrue(count.dataTypeDeclared, "the @TypeHint field declares the data type");
+        assertEquals("3", count.defaultValue);
+        assertEquals("Minimum 1, maximum 10", count.limits);
+        assertEquals("1 to 10", count.placeholder);
+        DialogField enabled = fields.get(3);
+        assertEquals("Boolean", enabled.dataType);
+        assertEquals("Checked", enabled.defaultValue);
+        DialogField slug = fields.get(4);
+        assertEquals("validator foundation.jcr.name; regex ^[a-z-]+$", slug.validation);
         assertEquals(1, t.designFields.size());
-        assertEquals("Several allowed", t.designFields.get(0).detail);
+        assertTrue(t.designFields.get(0).multiple);
+        assertEquals("String[]", t.designFields.get(0).dataType);
     }
 
     @Test

@@ -6,6 +6,19 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Authoring options in detail (owner request): every dialog field is a card with the property name (with a copy button), the data type it
+  stores (declared with `./name@TypeHint` or the usual type of that kind of field), the default value, the validation (validators and any
+  regex or pattern the dialog sets), limits (minimum, maximum, length, step, folder a picker starts in), placeholder, the tooltip text the
+  dialog shows, and the choices of dropdowns and radio or checkbox groups with the default marked. Options are grouped by dialog tab, a
+  filter box appears from six options, and the same card is used for the template settings. In-page links jump to the parts of a long page.
+- The overview of a component now also shows its description, component group, kind (container or content), what it is built on, the number
+  of authoring options and tabs, the number of template settings and whether it can be edited in place.
+- Dialog default values are now carried in the library (before they were deliberately left out). They come from the dialog definition, not
+  from content, and go through the redactor like every text; the privacy test was changed to say so.
+
+### Removed
+- The Quality row of the component page and the Quality filter of the listing. (The score is still computed and stored; nothing shows it.)
+- The "Good to know" card (its facts that mattered moved into the overview and the technical facts).
 - Component page, more technical depth from the component's own definition (library schema 1.1, additive):
   - Tech: component facts (where the dialog, design dialog, edit behaviour, script and client libraries are defined: here or inherited
     from which component), the full inheritance chain with title, origin (your project, another app, Core Components, AEM platform),

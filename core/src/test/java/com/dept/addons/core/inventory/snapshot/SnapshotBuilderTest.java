@@ -170,14 +170,21 @@ class SnapshotBuilderTest {
     }
 
     @Test
-    void dialogDefaultValuesAndImagePathsHaveNoPlaceToLive() {
+    void imagePathsHaveNoPlaceToLive() {
         for (java.lang.reflect.Field f : ComponentEntry.class.getFields()) {
             String n = f.getName().toLowerCase();
-            assertFalse(n.contains("thumbnail") || n.contains("readme") || n.contains("image") || n.contains("default") || n.equals("path"), f.getName());
+            assertFalse(n.contains("thumbnail") || n.contains("readme") || n.contains("image") || n.equals("path"), f.getName());
         }
-        for (java.lang.reflect.Field f : DialogField.class.getFields()) {
-            assertFalse(f.getName().toLowerCase().contains("default"), f.getName());
-        }
+    }
+
+    /** Owner decision 2026-11-27: the detail page shows the default of a dialog field. It is what the dialog (code) ships with, and it is redacted like every text. */
+    @Test
+    void aDialogDefaultIsDefinitionDataAndIsRedacted() {
+        ComponentEntry c = base("acme", "content/a", "A").dialog(true, false, false, false, Arrays.asList(new DialogField("./root", "Root", "x/textfield", false, "", "",
+                "String", false, "see /home/users/jo/x", "", "", "", false, new ArrayList<DialogField.Option>()))).build();
+        String json = text(SnapshotBuilder.build(input(Arrays.asList(c))).library());
+        assertTrue(json.contains("\"defaultValue\":\"see [path]\""), json);
+        assertFalse(json.contains("/home/"), json);
     }
 
     @Test
@@ -213,7 +220,7 @@ class SnapshotBuilderTest {
                 Arrays.asList("*/parsys"), Arrays.<String>asList(), true, "section.a", "a", true, "core/wcm/components/teaser/v2/teaser",
                 Arrays.asList(new ComponentTech.NameValue("cq:editConfig", "edit")), Arrays.asList(new ComponentTech.Part("a.html", "script", "HTL script")),
                 Arrays.asList(new ComponentTech.NameValue("componentGroup", "Content in /home/users/jo")),
-                Arrays.asList(new DialogField("./size", "Size", "x/select", false, "Styles", "Pick one", "Choices: S, M")), "core/wcm/components/teaser/v2/teaser");
+                Arrays.asList(new DialogField("./size", "Size", "x/select", false, "Styles", "Pick one", "String", true, "S", "validator x", "Pick", "Up to 3", false, Arrays.asList(new DialogField.Option("S", "s", true)))), "core/wcm/components/teaser/v2/teaser");
         ComponentEntry c = base("acme", "content/a", "A").tech(tech).build();
         String json = text(SnapshotBuilder.build(input(Arrays.asList(c))).library());
         com.dept.addons.core.inventory.site.SnapshotData.Document d = new com.google.gson.Gson().fromJson(json, com.dept.addons.core.inventory.site.SnapshotData.Document.class);
@@ -224,6 +231,9 @@ class SnapshotBuilderTest {
         assertEquals("see [path]", t.chain.get(0).description);
         assertEquals("Content in [path]", t.properties.get(0).value);
         assertEquals("Styles", t.designFields.get(0).tab);
+        assertEquals("S", t.designFields.get(0).defaultValue);
+        assertEquals("s", t.designFields.get(0).options.get(0).value);
+        assertTrue(t.designFields.get(0).dataTypeDeclared);
         assertEquals("section.a", t.htmlTag);
         assertTrue(t.inplaceEditing && t.noDecoration);
         assertEquals("core/wcm/components/teaser/v2/teaser", t.dialogFrom);
