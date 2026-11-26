@@ -4,6 +4,7 @@
     "create group dept-addons-administrators with path /home/groups/dept-addons",
     "create path (sling:OrderedFolder) /content/dam/dept-addons",
     "create path (sling:Folder) /conf/dept-addons",
+    "create path (sling:OrderedFolder) /content/dept-addons",
     "set ACL for dept-addons-inventory-service\n  allow jcr:read on /apps,/libs,/conf,/content\n  allow jcr:all on /content/dam/dept-addons,/content/dept-addons\n  allow crx:replicate on /content/dam/dept-addons,/content/dept-addons\nend",
     "set ACL for dept-addons-administrators\n  allow jcr:read on /apps/dept-addons,/content/dept-addons,/content/dam/dept-addons\n  allow jcr:all on /conf/dept-addons\nend"
   ]

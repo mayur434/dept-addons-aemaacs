@@ -69,6 +69,24 @@ class LibraryModelTest {
     }
 
     @Test
+    void theLibrarySittingInTheTemplateStructureStillReportsTheRequestedPage() {
+        // on an instance the component is rendered from the template's structure, which is a page under /conf
+        context.create().page("/conf/dept-addons/settings/wcm/templates/component-library/structure");
+        context.currentResource(context.create().resource("/conf/dept-addons/settings/wcm/templates/component-library/structure/jcr:content/root/library"));
+        com.day.cq.wcm.api.Page content = context.pageManager().getPage("/content/dept-addons/library");
+        context.currentPage(content);
+        assertEquals("/content/dept-addons/library", model().getPagePath(), "links must point at the library page, not at the template");
+    }
+
+    @Test
+    void withoutACurrentPageBindingTheRequestsOwnResourceNamesThePage() {
+        context.create().page("/conf/dept-addons/settings/wcm/templates/component-library/structure");
+        context.currentResource(context.create().resource("/conf/dept-addons/settings/wcm/templates/component-library/structure/jcr:content/root/library"));
+        context.requestPathInfo().setResourcePath("/content/dept-addons/library");
+        assertEquals("/content/dept-addons/library", model().getPagePath());
+    }
+
+    @Test
     void theSuffixSelectsTheComponentWhoseDetailIsEmbedded() throws Exception {
         SnapshotStore.write(TestAem.resolverWithAssetWrites(context), SampleSnapshot.snapshot("Hero"), p -> { });
         context.runMode("author");

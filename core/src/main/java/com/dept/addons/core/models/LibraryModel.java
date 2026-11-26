@@ -17,6 +17,7 @@ import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.models.annotations.DefaultInjectionStrategy;
 import org.apache.sling.models.annotations.Model;
 import org.apache.sling.models.annotations.injectorspecific.OSGiService;
+import org.apache.sling.models.annotations.injectorspecific.ScriptVariable;
 import org.apache.sling.models.annotations.injectorspecific.Self;
 import org.apache.sling.settings.SlingSettingsService;
 
@@ -30,6 +31,10 @@ public class LibraryModel {
 
     @Self
     private SlingHttpServletRequest request;
+
+    /** The page being rendered. Inside the template's structure the resource is not under the page, so the script variable is the source. */
+    @ScriptVariable
+    private Page currentPage;
 
     @OSGiService
     private SnapshotReader reader;
@@ -49,8 +54,7 @@ public class LibraryModel {
     void init() {
         ResourceResolver resolver = request.getResourceResolver();
         PageManager pages = resolver.adaptTo(PageManager.class);
-        Page page = pages == null ? null : pages.getContainingPage(request.getResource());
-        pagePath = page == null ? "" : page.getPath();
+        pagePath = currentPage != null ? currentPage.getPath() : requestedPage(pages);
         boolean author = RunModes.isAuthor(settings);
         SnapshotReader.Result result = reader.read(resolver);
         if (result.data == null) {
@@ -62,6 +66,18 @@ public class LibraryModel {
         RepositoryAssets assets = new RepositoryAssets(resolver, ScanConfig.defaults().thumbnailNames, author, replicator);
         Map<String, Object> bootstrap = LibraryBootstrap.build(data, assets, row -> reader.usage(resolver, data, row), selected(), author);
         dataJson = Json.write(bootstrap);
+    }
+
+    /** Fallback when there is no {@code currentPage} binding (outside a script): the request's own resource, then the component's. */
+    private String requestedPage(PageManager pages) {
+        if (pages == null) {
+            return "";
+        }
+        Page page = pages.getContainingPage(request.getRequestPathInfo().getResourcePath());
+        if (page == null) {
+            page = pages.getContainingPage(request.getResource());
+        }
+        return page == null ? "" : page.getPath();
     }
 
     /** The component asked for in the address suffix ({@code <project>/<folder path>}), or null for the listing. */

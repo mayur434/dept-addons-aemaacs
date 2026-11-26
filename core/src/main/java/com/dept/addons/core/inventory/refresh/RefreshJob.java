@@ -159,12 +159,13 @@ public class RefreshJob implements JobExecutor {
 
     private void publishOrUnpublish(ResourceResolver resolver, InventorySettings settings, RunRecord rec) throws Exception {
         PublishService publisher = new PublishService(replicator);
+        // the page exists on Author whether or not it is published: authors and the owner look at it there first
+        String page = LibraryPage.ensure(resolver, settings);
         if (settings.publishEnabled) {
-            String page = LibraryPage.ensure(resolver, settings);
             publisher.publish(resolver, page);
             rec.published = true;
         } else {
-            publisher.unpublish(resolver, LibraryPage.path(settings));
+            publisher.unpublish(resolver, page);
             rec.published = false;
         }
     }

@@ -66,6 +66,9 @@ Bundle-Category: DEPT Addons
 # registers the Sling Models of this bundle (Sling-Model-Classes header), as the AEM project archetype does
 -plugin: org.apache.sling.bnd.models.ModelsScannerPlugin
 Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site; Content Analysis is parked
+# The HTL compiler resolves the class named in data-sly-use through the exports of the bundle, so the Sling Models package must be
+# exported (without it the library component fails with "LibraryModel cannot be resolved to a type").
+Export-Package: com.dept.addons.core.models;version=1.0.0
 # Ranges for the platform packages are written out instead of derived. bnd takes a package's version from whichever jar on
 # the class path comes first, and the AEM API jars hold several versions of javax.servlet and javax.jcr, so the derived range
 # changed between API releases (it once came out as [2.6,3) for the servlet API, which excludes what AEM exports).
