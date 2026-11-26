@@ -1,5 +1,5 @@
 /* The page shell gives the content no side margin: keep the form in a centred, padded column that fits narrow windows. */
-.dept-setup { box-sizing: border-box; width: 100%; max-width: 62rem; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+.dept-setup { box-sizing: border-box; width: 100%; max-width: 62rem; margin: 0 auto; padding: 1.5rem 2rem 0; }
 .dept-setup coral-multifield { max-width: 100%; }
 .dept-setup .coral-Form-fieldwrapper { margin-bottom: 1.25rem; }
 .dept-setup h2 { margin: 2rem 0 .75rem; padding-bottom: .5rem; border-bottom: 1px solid #d9d9d9; }
@@ -19,15 +19,17 @@
 .dept-preview { list-style: none; margin: .5rem 0 0; padding: 0; }
 .dept-actions { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
 .dept-setup .dept-warning { margin: 1rem 0 0; }
-/* the action bar stays in view while a long tab is scrolled */
-.dept-actionbar { position: sticky; top: 0; z-index: 20; margin: 0 0 1rem; padding: .75rem 0; background: #f5f5f5; border-bottom: 1px solid #d9d9d9; }
+/* the Save bar is the last thing in the console and stays at the bottom edge of the window while a long tab is scrolled */
+.dept-actionbar { position: sticky; bottom: 0; z-index: 20; margin: 1.5rem -2rem 0; padding: .75rem 2rem; background: #fff; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax 0 -100vmax); }
+.dept-actionbar::before { content: ""; position: absolute; top: 0; left: -100vmax; right: -100vmax; height: 1px; background: #d9d9d9; }
+@media (max-width: 40rem) { .dept-actionbar { margin: 1rem -1rem 0; padding: .75rem 1rem; } }
 .dept-setup coral-tabview { margin-top: .5rem; }
 .dept-setup coral-panel-content, .dept-setup coral-panel { padding-top: 1rem; }
 /* a tab that holds a problem */
 .dept-setup coral-tab.dept-tab--invalid { color: #d7373f; }
 .dept-setup coral-tab.dept-tab--invalid::after { content: "\25CF"; margin-left: .4rem; font-size: .7rem; vertical-align: middle; color: #d7373f; }
 /* a message on the field it is about */
-.dept-field-error { color: #d7373f; font-size: .875rem; margin: .35rem 0 0; }
+.dept-field-error { color: #d7373f; font-size: .875rem; margin: -.8rem 0 1rem; }
 .dept-field-error::before { content: "\26A0\00a0"; }
 .dept-setup .is-invalid { border-color: #d7373f; }
 .dept-issues-head { font-weight: 600; color: #d7373f; margin: .25rem 0 .25rem; }
@@ -50,3 +52,11 @@
 .dept-run--cancelled, .dept-run--kept_previous { border-left-color: #e68619; }
 
 #dept-preview { margin: .25rem 0 1.5rem; }
+
+/* the (i) hint sits right after the label instead of at the far end of the row */
+.dept-setup .coral-Form-fieldwrapper:not(.coral-Form-fieldwrapper--singleline) { display: flex; flex-wrap: wrap; align-items: center; }
+.dept-setup .coral-Form-fieldwrapper > .coral-Form-fieldlabel { order: 1; margin: 0 .4rem .35rem 0; }
+.dept-setup .coral-Form-fieldwrapper > .coral-Form-fieldinfo { order: 2; position: static; margin: 0 0 .35rem 0; cursor: help; }
+.dept-setup .coral-Form-fieldwrapper:not(.coral-Form-fieldwrapper--singleline) > :not(label):not(.coral-Form-fieldinfo):not(coral-tooltip) { order: 3; flex: 1 0 100%; min-width: 0; }
+.dept-setup .coral-Form-fieldwrapper--singleline .coral-Form-fieldinfo { margin-left: .4rem; cursor: help; vertical-align: middle; }
+.dept-tipwrap { display: inline-block; }

@@ -124,7 +124,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         String payload = request.getParameter("payload");
         if (payload == null || payload.isEmpty()) {
-            write(response, 400, error("The settings are missing"));
+            write(response, 400, error("No settings were sent."));
             return;
         }
         InventorySettings parsed;
@@ -168,7 +168,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             write(response, 409, error(e.getMessage()));
         } catch (PersistenceException e) {
             LOG.error("The settings could not be saved", e);
-            write(response, 500, error("The settings could not be saved. See the server log."));
+            write(response, 500, error("The settings could not be saved. Ask an administrator to check the server log."));
         }
     }
 
@@ -182,7 +182,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     private void validate(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String payload = request.getParameter("payload");
         if (payload == null || payload.isEmpty()) {
-            write(response, 400, error("The settings are missing"));
+            write(response, 400, error("No settings were sent."));
             return;
         }
         InventorySettings parsed;
@@ -252,7 +252,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         if (!issues.isEmpty()) {
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("started", Boolean.FALSE);
-            body.put("error", "Save valid settings first.");
+            body.put("error", "Save your settings first. They must be valid.");
             body.put("issues", issuesJson(issues));
             write(response, 422, body);
             return;
@@ -262,7 +262,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             return;
         }
         if (isBusy()) {
-            write(response, 409, error("A refresh is already running or waiting."));
+            write(response, 409, error("A refresh is already running or waiting for its turn."));
             return;
         }
         Job job = queue(caller, null);

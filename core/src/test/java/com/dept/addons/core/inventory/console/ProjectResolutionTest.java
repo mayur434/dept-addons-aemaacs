@@ -75,13 +75,13 @@ class ProjectResolutionTest {
         ProjectResolution empty = resolve("empty");
         assertTrue(empty.componentRootExists);
         assertFalse(empty.hasComponents);
-        assertEquals("/apps/empty/components holds no components", empty.message);
+        assertEquals("/apps/empty/components has no components yet.", empty.message);
     }
 
     @Test
     void platformFoldersAndBadNamesAreNotProjects() {
         assertFalse(resolve("cq").valid);
-        assertTrue(resolve("cq").message.contains("platform folder"));
+        assertTrue(resolve("cq").message.contains("system folder"));
         assertFalse(resolve("../etc").valid);
         assertFalse(resolve("").valid);
         assertFalse(resolve(null).valid);

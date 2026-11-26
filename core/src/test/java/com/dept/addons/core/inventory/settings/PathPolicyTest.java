@@ -45,7 +45,7 @@ class PathPolicyTest {
 
     @Test
     void tooBroadRootsAreRejected() {
-        assertEquals("The path must be under /content", PathPolicy.check("/conf", Kind.CONTENT));
+        assertEquals("The path must be inside /content.", PathPolicy.check("/conf", Kind.CONTENT));
         assertNotNull(PathPolicy.check("/conf", Kind.CONF));
         assertNotNull(PathPolicy.check("/content/dam", Kind.DAM));
     }

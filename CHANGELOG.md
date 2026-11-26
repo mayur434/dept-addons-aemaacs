@@ -6,6 +6,10 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Changed
+- Component Library Setup console, second pass (owner feedback): the Save bar moved from the top to the bottom edge of the window
+  (sticky, full width, with the status next to it and a tooltip that says why Save is off); every label, hint, tab, button and
+  message rewritten in plain English; the (i) hint now sits right after each label and every field, checkbox, tab and button has
+  a tooltip; the validation messages (server and browser) use short plain sentences.
 - Component Library Setup console redesigned (owner feedback): five short tabs (Library, Projects, Components, Display, Refresh and
   publish) with the Save bar always in view, instead of one long page; tooltips on every field.
 - Strict validation in the console: the form is checked against the server while it is edited, each problem is shown on its own field

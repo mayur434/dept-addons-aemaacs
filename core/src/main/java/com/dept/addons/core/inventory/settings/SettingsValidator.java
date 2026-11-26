@@ -45,14 +45,14 @@ public final class SettingsValidator {
         }
         if (s.pageName == null || !PAGE_NAME.matcher(s.pageName).matches()) {
             out.add(new ValidationIssue("pageName", "name",
-                    "Use lower-case letters, digits and - only (up to 64 characters, not starting with -)"));
+                    "Use small letters, numbers and dashes only. Up to 64 characters. Do not start with a dash."));
         }
 
         if (s.projects.isEmpty()) {
-            out.add(new ValidationIssue("projects", "required", "Select at least one project"));
+            out.add(new ValidationIssue("projects", "required", "Add at least one project."));
         }
         if (s.projects.size() > InventorySettings.MAX_PROJECTS) {
-            out.add(new ValidationIssue("projects", "too-many", "At most " + InventorySettings.MAX_PROJECTS + " projects"));
+            out.add(new ValidationIssue("projects", "too-many", "You can add up to " + InventorySettings.MAX_PROJECTS + " projects."));
         }
         Set<String> seen = new HashSet<String>();
         for (int i = 0; i < s.projects.size(); i++) {
@@ -60,21 +60,21 @@ public final class SettingsValidator {
         }
 
         if (s.pageCap < 1 || s.pageCap > 5000) {
-            out.add(new ValidationIssue("pageCap", "range", "Pages per component must be between 1 and 5000"));
+            out.add(new ValidationIssue("pageCap", "range", "Enter a number from 1 to 5000."));
         }
         if (s.maxRunMinutes < 1 || s.maxRunMinutes > 240) {
-            out.add(new ValidationIssue("maxRunMinutes", "range", "Maximum run time must be between 1 and 240 minutes"));
+            out.add(new ValidationIssue("maxRunMinutes", "range", "Enter a number of minutes from 1 to 240."));
         }
         for (String g : s.excludedGroups) {
             if (g == null || g.isEmpty() || g.length() > 100 || containsControl(g)) {
-                out.add(new ValidationIssue("excludedGroups", "value", "A group name is empty, too long or has control characters"));
+                out.add(new ValidationIssue("excludedGroups", "value", "A group name is empty, too long, or has a character that is not allowed."));
                 break;
             }
         }
         names(out, "hiddenComponents", s.hiddenComponents);
         names(out, "hiddenSuperTypes", s.hiddenSuperTypes);
         if (s.detailSections.isEmpty()) {
-            out.add(new ValidationIssue("detailSections", "required", "Choose at least one section for the component page"));
+            out.add(new ValidationIssue("detailSections", "required", "Tick at least one section."));
         }
         if (s.schedule.enabled) {
             ScheduleCheck c = ScheduleCheck.check(s.schedule.cron, zone, now, MIN_REFRESH_INTERVAL, 3);
@@ -87,11 +87,11 @@ public final class SettingsValidator {
 
     private static void names(List<ValidationIssue> out, String field, List<String> values) {
         if (values.size() > MAX_NAMES) {
-            out.add(new ValidationIssue(field, "too-many", "At most " + MAX_NAMES + " entries"));
+            out.add(new ValidationIssue(field, "too-many", "You can add up to " + MAX_NAMES + " entries."));
         }
         for (String v : values) {
             if (v == null || v.trim().isEmpty() || v.length() > 200 || containsControl(v) || v.contains("..")) {
-                out.add(new ValidationIssue(field, "value", "An entry is empty, too long or has control characters"));
+                out.add(new ValidationIssue(field, "value", "An entry is empty, too long, or has a character that is not allowed."));
                 break;
             }
         }
@@ -99,14 +99,14 @@ public final class SettingsValidator {
 
     private static void project(List<ValidationIssue> out, String field, ProjectSettings p, Set<String> seen) {
         if (p.name == null || !PROJECT_NAME.matcher(p.name).matches() || p.name.contains("..")) {
-            out.add(new ValidationIssue(field + ".name", "name", "A project name uses letters, digits and - _ . only"));
+            out.add(new ValidationIssue(field + ".name", "name", "A project name can only have letters, numbers and - _ ."));
             return;
         }
         if (!seen.add(p.name.toLowerCase(Locale.ROOT))) {
-            out.add(new ValidationIssue(field + ".name", "duplicate", "The project '" + p.name + "' is selected twice"));
+            out.add(new ValidationIssue(field + ".name", "duplicate", "The project '" + p.name + "' is picked twice. Remove one."));
         }
         if (PlatformFolders.isPlatform(p.name)) {
-            out.add(new ValidationIssue(field + ".name", "platform", "'" + p.name + "' is a platform folder, not a project"));
+            out.add(new ValidationIssue(field + ".name", "platform", "'" + p.name + "' is a system folder, not a project."));
         }
         roots(out, field + ".contentRoots", p.contentRoots, PathPolicy.Kind.CONTENT);
         roots(out, field + ".damRoots", p.damRoots, PathPolicy.Kind.DAM);
@@ -115,11 +115,11 @@ public final class SettingsValidator {
 
     private static void roots(List<ValidationIssue> out, String field, List<String> roots, PathPolicy.Kind kind) {
         if (roots.isEmpty()) {
-            out.add(new ValidationIssue(field, "required", "At least one path is required"));
+            out.add(new ValidationIssue(field, "required", "Choose at least one folder."));
             return;
         }
         if (roots.size() > MAX_ROOTS_PER_KIND) {
-            out.add(new ValidationIssue(field, "too-many", "At most " + MAX_ROOTS_PER_KIND + " paths"));
+            out.add(new ValidationIssue(field, "too-many", "You can choose up to " + MAX_ROOTS_PER_KIND + " folders."));
         }
         Set<String> seen = new HashSet<String>();
         for (String r : roots) {
@@ -127,7 +127,7 @@ public final class SettingsValidator {
             if (msg != null) {
                 out.add(new ValidationIssue(field, "path", r + ": " + msg));
             } else if (!seen.add(r)) {
-                out.add(new ValidationIssue(field, "duplicate", r + " is listed twice"));
+                out.add(new ValidationIssue(field, "duplicate", r + " is chosen twice."));
             }
         }
     }
@@ -135,15 +135,15 @@ public final class SettingsValidator {
     private static void text(List<ValidationIssue> out, String field, String v, int max, boolean required) {
         if (v == null || v.trim().isEmpty()) {
             if (required) {
-                out.add(new ValidationIssue(field, "required", "A value is required"));
+                out.add(new ValidationIssue(field, "required", "Please enter a value."));
             }
             return;
         }
         if (v.length() > max) {
-            out.add(new ValidationIssue(field, "length", "At most " + max + " characters"));
+            out.add(new ValidationIssue(field, "length", "Use at most " + max + " characters."));
         }
         if (containsControl(v)) {
-            out.add(new ValidationIssue(field, "characters", "Control characters are not allowed"));
+            out.add(new ValidationIssue(field, "characters", "This has a character that is not allowed."));
         }
     }
 

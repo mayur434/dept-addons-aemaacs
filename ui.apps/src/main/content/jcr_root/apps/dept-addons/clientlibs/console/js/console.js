@@ -16,9 +16,9 @@
     var form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
     var state = { canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
     var KINDS = [
-        { key: "content", field: "contentRoots", label: "Pages" },
-        { key: "dam", field: "damRoots", label: "Assets" },
-        { key: "conf", field: "confRoots", label: "Configuration" }
+        { key: "content", field: "contentRoots", label: "Pages folder" },
+        { key: "dam", field: "damRoots", label: "Assets folder" },
+        { key: "conf", field: "confRoots", label: "Templates folder" }
     ];
 
     function el(tag, attrs, text) {
@@ -27,6 +27,42 @@
         if (text !== undefined) { node.textContent = text; }
         return node;
     }
+
+    /**
+     * A tooltip on an element: a Coral tooltip (hover and keyboard focus), or the browser's own title when Coral is not there.
+     * Returns the tooltip so the text can change later.
+     */
+    function tip(target, text, placement) {
+        if (!target) { return null; }
+        if (!window.Coral || !window.Coral.Tooltip) { target.setAttribute("title", text); return null; }
+        var t = new window.Coral.Tooltip();
+        t.content.textContent = text;
+        t.target = target;
+        t.placement = placement || "top";
+        t.delay = 200;
+        document.body.appendChild(t);
+        return t;
+    }
+
+    function tipText(t, target, text) {
+        if (t) { t.content.textContent = text; } else if (target) { target.setAttribute("title", text); }
+    }
+
+    /** A disabled button gets no mouse events, so its tooltip hangs on a wrapper around it. */
+    function wrapForTip(node) {
+        var wrap = el("span", { "class": "dept-tipwrap" });
+        node.parentNode.insertBefore(wrap, node);
+        wrap.appendChild(node);
+        return wrap;
+    }
+
+    var TAB_TIPS = [
+        "The page that shows the component library: its title, description and where it lives.",
+        "Which projects are shown. Pick a project and its folders are filled in for you.",
+        "Which components are shown and which are hidden.",
+        "What is shown on the page of each component.",
+        "When the library is refreshed, and whether it is sent to the Publish servers."
+    ];
 
     /** A Coral button (the platform's own look); a plain button when Coral is not there. */
     function button(id, label, variant) {
@@ -212,14 +248,14 @@
         }).catch(function () { return null; });
     }
 
-    var FIELD_LABELS = { title: "Title", description: "Description", pageParentPath: "Parent folder", pageName: "Page name", projects: "Projects",
-        hiddenComponents: "More components to hide", hiddenSuperTypes: "Super types to hide", excludedGroups: "Groups to leave out",
-        detailSections: "Sections of the component page", pageCap: "Pages listed per component", maxRunMinutes: "Longest a refresh may run",
-        "schedule.cron": "Schedule" };
+    var FIELD_LABELS = { title: "Page title", description: "Short description", pageParentPath: "Folder for the page", pageName: "Page name in the address",
+        projects: "Projects to show", hiddenComponents: "Also hide these components", hiddenSuperTypes: "Also hide components built on",
+        excludedGroups: "Also hide these groups", detailSections: "Sections", pageCap: "Most pages to list per component",
+        maxRunMinutes: "Stop a refresh after", "schedule.cron": "When to refresh" };
 
     function labelOf(fieldName) {
         var m = /^projects\[(\d+)\]\.(\w+)$/.exec(fieldName);
-        if (m) { return "Project " + (Number(m[1]) + 1) + " (" + ({ name: "app", contentRoots: "pages", damRoots: "assets", confRoots: "configuration" }[m[2]]) + ")"; }
+        if (m) { return "Project " + (Number(m[1]) + 1) + ({ name: "", contentRoots: ", pages folder", damRoots: ", assets folder", confRoots: ", templates folder" }[m[2]]); }
         return FIELD_LABELS[fieldName] || fieldName;
     }
 
@@ -227,13 +263,18 @@
     function showIssues(issues, onFields) {
         clearMarks();
         issuesEl.textContent = "";
-        if (!issues.length) { saveButton.disabled = !state.canWrite; return; }
+        if (!issues.length) {
+            saveButton.disabled = !state.canWrite;
+            if (/^Save is off/.test(statusEl.textContent)) { setStatus("", false); }
+            updateSaveTip();
+            return;
+        }
         var list = el("ul", { "class": "dept-issues" });
         issues.forEach(function (i) {
             var li = el("li");
             var where = onFields ? mark(i) : null;
             if (where) {
-                var link = el("a", { href: "#", "class": "dept-issue-link" }, labelOf(i.field));
+                var link = el("a", { href: "#", "class": "dept-issue-link", title: "Go to this field" }, labelOf(i.field));
                 link.addEventListener("click", function (e) {
                     e.preventDefault();
                     selectTab(where.tab);
@@ -251,12 +292,21 @@
             list.appendChild(li);
         });
         issuesEl.appendChild(el("div", { "class": "dept-issues-head", role: "alert" },
-            issues.length + (issues.length === 1 ? " problem" : " problems") + " to fix before saving"));
+            issues.length + (issues.length === 1 ? " problem" : " problems") + " to fix before you can save"));
         issuesEl.appendChild(list);
         saveButton.disabled = true;
+        setStatus("Save is off until the problems at the top are fixed.", true);
+        updateSaveTip();
     }
 
     // ---------------------------------------------------------------------- feedback
+
+    function updateSaveTip() {
+        var text = !state.canWrite ? "You do not have permission to change these settings."
+            : saveButton.disabled ? "Save is off because something needs fixing. The problems are listed at the top."
+            : "Save these settings. They are checked first.";
+        tipText(state.saveTip, state.saveWrap, text);
+    }
 
     function setStatus(text, isError) {
         statusEl.textContent = text;
@@ -267,9 +317,9 @@
         setStatus("Checking…", false);
         saveButton.disabled = false;
         validateNow().then(function (issues) {
-            if (issues === null) { setStatus("Not saved: the settings could not be checked.", true); return; }
+            if (issues === null) { setStatus("Not saved. We could not check the settings. Please try again.", true); return; }
             if (issues.length) {
-                setStatus("Not saved: " + issues.length + (issues.length === 1 ? " problem" : " problems") + " to fix, listed below.", true);
+                setStatus("Not saved. Fix the " + issues.length + (issues.length === 1 ? " problem" : " problems") + " listed at the top.", true);
                 var first = issuesEl.querySelector(".dept-issue-link");
                 if (first) { first.click(); }
                 return;
@@ -280,8 +330,8 @@
                 if (r.status === 200 && b.saved) {
                     var cronOn = collect().schedule.enabled;
                     var notes = ["Saved (version " + b.version + ")."];
-                    notes.push(cronOn ? (b.scheduled ? "The refresh is scheduled." : "The schedule was not set: " + (b.scheduleErrors || []).join("; ")) : "No automatic refresh.");
-                    if (b.publishQueued) { notes.push("The change of publishing is being applied."); }
+                    notes.push(cronOn ? (b.scheduled ? "The automatic refresh is on." : "The schedule could not be set: " + (b.scheduleErrors || []).join("; ")) : "The automatic refresh is off.");
+                    if (b.publishQueued) { notes.push("Publishing is being switched now."); }
                     var versionField = field("./version");
                     if (versionField) { versionField.value = b.version; }
                     state.version = b.version;
@@ -290,11 +340,11 @@
                     refreshStatus();
                 } else if (r.status === 422) {
                     showIssues(b.issues || [], true);
-                    setStatus("Not saved: please fix the problems listed below.", true);
+                    setStatus("Not saved. Fix the problems listed at the top.", true);
                 } else {
                     setStatus(b.error || "Not saved.", true);
                 }
-            }).catch(function () { setStatus("Not saved: the server could not be reached.", true); });
+            }).catch(function () { setStatus("Not saved. We could not reach the server.", true); });
         });
     }
 
@@ -359,7 +409,7 @@
                 }
                 var row = line(false, k.label + ": " + f.path + " does not exist." + (f.candidates.length ? " Did you mean:" : " Choose a folder above."));
                 f.candidates.forEach(function (c) {
-                    var use = el("button", { type: "button", "class": "dept-resolve__use" }, c);
+                    var use = el("button", { type: "button", "class": "dept-resolve__use", title: "Use this folder" }, c);
                     use.addEventListener("click", function () {
                         addTag(tagListOf(item, k.field), c);
                         scheduleValidate();
@@ -432,9 +482,9 @@
                 if (!b.valid) {
                     (b.errors || []).forEach(function (m) { list.appendChild(el("li", { "class": "dept-missing" }, m)); });
                 } else {
-                    list.appendChild(el("li", { "class": "dept-help" }, "Next runs (server time zone " + b.zone + "):"));
+                    list.appendChild(el("li", { "class": "dept-help" }, "Next refreshes (server time zone " + b.zone + "):"));
                     b.next.forEach(function (n) {
-                        list.appendChild(el("li", {}, n.local.replace("T", " ") + "  (" + new Date(n.iso).toLocaleString() + " in your browser)"));
+                        list.appendChild(el("li", {}, n.local.replace("T", " ") + "  (your time: " + new Date(n.iso).toLocaleString() + ")"));
                     });
                 }
                 previewEl.appendChild(list);
@@ -462,7 +512,7 @@
             li.appendChild(head);
             li.appendChild(el("div", { "class": "dept-help" }, r.message || ""));
             if (r.state === "SUCCEEDED") {
-                li.appendChild(el("div", { "class": "dept-help" }, r.published ? "Queued for publishing" : "Not published"));
+                li.appendChild(el("div", { "class": "dept-help" }, r.published ? "Publishing started" : "Not published"));
             }
             (r.projects || []).forEach(function (p) {
                 if (p.state !== "OK") {
@@ -486,10 +536,10 @@
                 runStatusEl.textContent = state.active.state === "ACTIVE" ? "Refreshing…" : "Waiting for its turn…";
                 statusTimer = window.setTimeout(refreshStatus, 3000);
             } else {
-                runStatusEl.textContent = b.scheduled ? "An automatic refresh is scheduled." : "";
+                runStatusEl.textContent = b.scheduled ? "The automatic refresh is on." : "";
             }
             renderRuns(b.runs);
-        }).catch(function () { runStatusEl.textContent = "The status could not be loaded."; });
+        }).catch(function () { runStatusEl.textContent = "We could not load the status."; });
     }
 
     function runNow() {
@@ -497,7 +547,7 @@
         post(API + ".run.json", {}).then(function (r) {
             if (r.status === 200) { refreshStatus(); }
             else { runStatusEl.textContent = (r.body && r.body.error) || "Not started."; }
-        }).catch(function () { runStatusEl.textContent = "Not started: the server could not be reached."; });
+        }).catch(function () { runStatusEl.textContent = "Not started. We could not reach the server."; });
     }
 
     function stopRun() {
@@ -505,15 +555,19 @@
     }
 
     function buildRefreshSection() {
-        runButton = button("dept-run", "Run now", "primary");
+        runButton = button("dept-run", "Refresh now", "primary");
         stopButton = button("dept-stop", "Stop", "secondary");
         stopButton.hidden = true;
         runStatusEl = el("span", { id: "dept-run-status", role: "status", "class": "dept-status" });
         runsEl = el("div", { id: "dept-runs" });
         refreshEl.appendChild(el("h2", {}, "Refresh now"));
-        refreshEl.appendChild(el("p", { "class": "dept-help" }, "A refresh scans the selected projects, writes the data and, when publishing is on, publishes it. It uses the saved settings, so save first. Only one refresh runs at a time."));
+        refreshEl.appendChild(el("p", { "class": "dept-help" }, "A refresh reads your projects and rebuilds the library with the settings you saved, so press Save first. When publishing is on, the result is also sent to the Publish servers. Only one refresh runs at a time."));
         var actions = el("div", { "class": "dept-actions" });
-        [runButton, stopButton, runStatusEl].forEach(function (n) { actions.appendChild(n); });
+        actions.appendChild(runButton);
+        actions.appendChild(stopButton);
+        actions.appendChild(runStatusEl);
+        tip(wrapForTip(runButton), "Refresh the library now, using the settings you saved. Save first if you changed anything.", "bottom");
+        tip(stopButton, "Stop the refresh that is running. The old library stays.", "bottom");
         refreshEl.appendChild(actions);
         refreshEl.appendChild(runsEl);
         runButton.addEventListener("click", runNow);
@@ -534,6 +588,10 @@
         buildRefreshSection();
         form.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); }, true);
         saveButton.addEventListener("click", save);
+        state.saveWrap = wrapForTip(saveButton);
+        state.saveTip = tip(state.saveWrap, "Save these settings. They are checked first.", "top");
+        var tabTips = function () { tabs().forEach(function (t, i) { if (TAB_TIPS[i]) { tip(t, TAB_TIPS[i], "bottom"); } }); };
+        if (window.Coral && window.Coral.commons && tabview) { window.Coral.commons.ready(tabview, tabTips); } else { tabTips(); }
         var cron = field("./scheduleCron");
         if (cron) { cron.addEventListener("input", previewSchedule); }
         // Validate as the form is edited. Granite and Coral fire these when a value, a tag or a multifield item changes.
@@ -549,9 +607,10 @@
             if (!state.canWrite) {
                 document.getElementById("dept-readonly").hidden = false;
                 saveButton.disabled = true;
+                updateSaveTip();
             }
             if (state.version === 0) {
-                setStatus("Nothing has been saved yet. Add at least one project and save.", false);
+                setStatus("Nothing is saved yet. Add a project, then press Save.", false);
             } else {
                 // show the state of what is saved, and the resolution of each project, without changing any value
                 var mf = projectsField();
@@ -562,7 +621,7 @@
             }
             previewSchedule();
             refreshStatus();
-        }).catch(function () { setStatus("The console could not load its state.", true); });
+        }).catch(function () { setStatus("This page could not load. Reload it and try again.", true); });
     }
 
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }

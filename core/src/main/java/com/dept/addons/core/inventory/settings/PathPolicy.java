@@ -40,46 +40,46 @@ public final class PathPolicy {
     /** Returns null when the path is acceptable for the kind, otherwise a message for the administrator. */
     public static String check(String path, Kind kind) {
         if (path == null || path.isEmpty()) {
-            return "A path is required";
+            return "Choose a folder.";
         }
         if (path.length() > MAX_LENGTH) {
-            return "The path is longer than " + MAX_LENGTH + " characters";
+            return "The path is too long (more than " + MAX_LENGTH + " characters).";
         }
         if (path.charAt(0) != '/') {
-            return "The path must be absolute and start with /";
+            return "The path must start with /.";
         }
         if (path.endsWith("/")) {
-            return "The path must not end with /";
+            return "The path must not end with /.";
         }
         String[] segments = path.substring(1).split("/", -1);
         for (String s : segments) {
             if (s.isEmpty()) {
-                return "The path contains an empty segment (//)";
+                return "The path has an empty part (//).";
             }
             if (s.equals(".") || s.equals("..")) {
-                return "The path must not contain . or .. segments";
+                return "The path must not have . or .. parts.";
             }
             for (int i = 0; i < s.length(); i++) {
                 char c = s.charAt(i);
                 boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'
                         || c == '.';
                 if (!ok) {
-                    return "The segment '" + s + "' contains a character that is not allowed (letters, digits, - _ . only)";
+                    return "'" + s + "' has a character that is not allowed. Use letters, numbers and - _ . only.";
                 }
             }
         }
         if (!(path + "/").startsWith(kind.prefix)) {
-            return "The path must be under " + kind.prefix.substring(0, kind.prefix.length() - 1);
+            return "The path must be inside " + kind.prefix.substring(0, kind.prefix.length() - 1) + ".";
         }
         if (kind != Kind.DAM && (kind == Kind.CONTENT || kind == Kind.PAGE_PARENT) && isUnder(path, "/content/dam")) {
-            return "Asset folders under /content/dam belong in the asset roots, not here";
+            return "This is an assets folder. Choose it in the Assets field instead.";
         }
         if (segments.length < kind.minDepth) {
-            return "The path is too broad: choose a folder below " + kind.prefix.substring(0, kind.prefix.length() - 1);
+            return "The path is too wide. Choose a folder inside " + kind.prefix.substring(0, kind.prefix.length() - 1) + ".";
         }
         if (isUnder(path, OWN_CONTENT) || isUnder(path, OWN_DAM) || isUnder(path, OWN_CONF)) {
             if (kind != Kind.PAGE_PARENT || !isUnder(path, OWN_CONTENT)) {
-                return "The add-on's own folder cannot be used as a project root";
+                return "This folder belongs to DEPT Addons itself and cannot be used for a project.";
             }
         }
         return null;

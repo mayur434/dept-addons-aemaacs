@@ -61,8 +61,8 @@ public final class ProjectResolution {
 
     public static ProjectResolution of(ResourceResolver resolver, String project) {
         if (!SettingsValidator.isProjectName(project) || PlatformFolders.isPlatform(project)) {
-            String why = PlatformFolders.isPlatform(project) ? "'" + project + "' is a platform folder, not a project"
-                    : "A project name uses letters, digits and - _ . only";
+            String why = PlatformFolders.isPlatform(project) ? "'" + project + "' is a system folder, not a project."
+                    : "A project name can only have letters, numbers and - _ .";
             return new ProjectResolution(String.valueOf(project), false, why, "", false, false, null, null, null);
         }
         ProjectSettings d = ProjectSettings.defaultsFor(project);
@@ -70,7 +70,7 @@ public final class ProjectResolution {
         Resource components = resolver.getResource(componentRoot);
         boolean has = ComponentFolder.holdsAComponent(components);
         String message = components == null ? componentRoot + " does not exist"
-                : has ? "" : componentRoot + " holds no components";
+                : has ? "" : componentRoot + " has no components yet.";
         return new ProjectResolution(project, true, message, componentRoot, components != null, has,
                 folder(resolver, d.contentRoots.get(0), "/content", project), folder(resolver, d.damRoots.get(0), "/content/dam", project),
                 folder(resolver, d.confRoots.get(0), "/conf", project));

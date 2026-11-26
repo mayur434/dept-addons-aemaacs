@@ -18,7 +18,7 @@ public final class RepositoryCheck {
     public static List<ValidationIssue> check(ResourceResolver resolver, InventorySettings s) {
         List<ValidationIssue> out = new ArrayList<ValidationIssue>();
         if (PathPolicy.check(s.pageParentPath, PathPolicy.Kind.PAGE_PARENT) == null && resolver.getResource(s.pageParentPath) == null) {
-            out.add(new ValidationIssue("pageParentPath", "not-found", s.pageParentPath + " does not exist"));
+            out.add(new ValidationIssue("pageParentPath", "not-found", s.pageParentPath + " does not exist. Choose a folder that exists."));
         }
         for (int i = 0; i < s.projects.size(); i++) {
             ProjectSettings p = s.projects.get(i);
@@ -28,9 +28,9 @@ public final class RepositoryCheck {
             String field = "projects[" + i + "]";
             Resource components = resolver.getResource(p.componentRoot());
             if (components == null) {
-                out.add(new ValidationIssue(field + ".name", "apps-missing", p.componentRoot() + " does not exist on this instance"));
+                out.add(new ValidationIssue(field + ".name", "apps-missing", p.componentRoot() + " does not exist. Pick a project that has components."));
             } else if (!ComponentFolder.holdsAComponent(components)) {
-                out.add(new ValidationIssue(field + ".name", "no-components", p.componentRoot() + " holds no components"));
+                out.add(new ValidationIssue(field + ".name", "no-components", p.componentRoot() + " has no components yet."));
             }
             missing(out, resolver, field + ".contentRoots", p.contentRoots);
             missing(out, resolver, field + ".damRoots", p.damRoots);
@@ -42,7 +42,7 @@ public final class RepositoryCheck {
     private static void missing(List<ValidationIssue> out, ResourceResolver resolver, String field, List<String> roots) {
         for (String r : roots) {
             if (resolver.getResource(r) == null) {
-                out.add(new ValidationIssue(field, "not-found", r + " does not exist"));
+                out.add(new ValidationIssue(field, "not-found", r + " does not exist. Choose a folder that exists."));
             }
         }
     }
