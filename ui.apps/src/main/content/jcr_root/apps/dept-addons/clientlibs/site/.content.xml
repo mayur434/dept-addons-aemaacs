@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  allowProxy: Publish does not serve /apps to visitors, so a library under /apps is served through /etc.clientlibs. Without it
+  Publish leaves the library out of the page and the page shows no styles and no listing.
+-->
 <jcr:root xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
     jcr:primaryType="cq:ClientLibraryFolder"
+    allowProxy="{Boolean}true"
     categories="[dept-addons.site]"/>

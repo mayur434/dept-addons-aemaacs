@@ -6,6 +6,10 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- The library showed no styles and no listing on Publish (found by running the publish step against a local Publish). Publish does not
+  serve `/apps` to visitors, so the site client libraries (`dept-addons.site`, `dept-addons.site.brand-client`) must be proxied
+  (`allowProxy`); without it Publish left them out of the page. Checked signed out at desktop and phone widths: all components list, the
+  component pages open, and the README and pictures show once their files are published. The page links now go through `/etc.clientlibs`.
 - The library page now ends on the black footer. In Author preview and in the editor, the empty "add a component" drop zone of the frozen
   root container sat after the footer and showed as a light strip (about 90px) under it. It is hidden in every mode; the top and footer
   areas keep their own drop zones inside them.
