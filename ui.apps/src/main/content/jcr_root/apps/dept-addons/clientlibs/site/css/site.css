@@ -1743,6 +1743,11 @@ html.aem-AuthorLayer-Edit .dept-lib-slot .aem-Grid-newComponent, html.aem-Author
     display: block; min-height: 0 !important; height: 28px; margin-top: 6px; padding: 0; line-height: 28px; overflow: hidden;
 }
 
+/* The page itself is frozen (top, library, footer), so the outer root container has nothing to add. Its empty drop zone sat after the
+   footer in Author preview and in the editor and showed as a light strip under the black footer: the page must end on the footer. */
+.root.responsivegrid > .cmp-container > .aem-Grid > .aem-Grid-newComponent,
+.root.responsivegrid > .cmp-container > .aem-Grid > .new.section { display: none !important; }
+
 /* ---------- Detail page: technical depth (chain, parts, properties, grouped dialog fields) ---------- */
 .dept-lib-fields__tab { margin: 18px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dept-lib-text-muted); }
 .dept-lib-fields__tab:first-child { margin-top: 0; }

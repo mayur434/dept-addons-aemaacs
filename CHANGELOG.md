@@ -6,6 +6,9 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- The library page now ends on the black footer. In Author preview and in the editor, the empty "add a component" drop zone of the frozen
+  root container sat after the footer and showed as a light strip (about 90px) under it. It is hidden in every mode; the top and footer
+  areas keep their own drop zones inside them.
 - README and pictures on phones, found by checking a real README and real pictures at desktop, tablet and phone widths: a wide README table
   no longer stretches the page (the phone zoomed out and cards ran off the edge); it now scrolls inside its own box, keeps whole words, and
   is keyboard-focusable. The gallery's phone height rule was being overridden (a tall grey box with a tiny picture); it now applies. Gallery
