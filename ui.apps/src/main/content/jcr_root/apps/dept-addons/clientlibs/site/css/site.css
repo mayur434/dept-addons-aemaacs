@@ -1828,3 +1828,32 @@ html.aem-AuthorLayer-Edit .dept-lib-slot .aem-Grid-newComponent, html.aem-Author
 .dept-lib-opt__choices li { padding: 2px 9px; border: 1px solid var(--dept-lib-border); border-radius: 6px; background: var(--dept-lib-surface-alt); font-size: 12.5px; }
 .dept-lib-opt__choices li.is-default { border-color: var(--dept-lib-primary); }
 @media (max-width: 768px) { .dept-lib-opts { grid-template-columns: 1fr; } .dept-lib-opt__row { grid-template-columns: 1fr; gap: 0; } }
+
+/* ---------- README AND PICTURES ON SMALL SCREENS ---------- */
+/* A wide README table scrolls inside its own box instead of stretching the page (which made phones zoom out). */
+.dept-lib-readme { min-width: 0; overflow-wrap: anywhere; }
+.dept-lib-readme__table { overflow-x: auto; max-width: 100%; margin: 16px 0; }
+.dept-lib-readme__table table { margin: 0; overflow-wrap: normal; word-break: normal; }
+.dept-lib-readme__table th { white-space: nowrap; }
+.dept-lib-readme__table td { min-width: 96px; }
+.dept-lib-readme__table--wide table { min-width: 560px; }
+.dept-lib-readme__table:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 2px; }
+.dept-lib-readme pre { max-width: 100%; overflow-wrap: normal; }
+/* Gallery dots: an 8px dot is too small to tap, so the button is 24px and the dot is drawn inside it. */
+.dept-lib-carousel__dots { gap: 0; }
+.dept-lib-carousel__dot { position: relative; width: 24px; height: 24px; background: none; transform: none; }
+.dept-lib-carousel__dot::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--dept-lib-border); transition: var(--dept-lib-transition); }
+.dept-lib-carousel__dot.is-active { background: none; transform: none; }
+.dept-lib-carousel__dot.is-active::before { background: var(--dept-lib-primary); transform: scale(1.25); }
+.dept-lib-carousel__dot:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 0; border-radius: 50%; }
+.dept-lib-carousel__nav:focus-visible { outline: 2px solid var(--dept-lib-accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+    .dept-lib-readme { padding: 20px 16px; }
+    .dept-lib-readme h1 { font-size: 24px; }
+    .dept-lib-readme h2 { font-size: 20px; }
+    .dept-lib-carousel { padding: 14px; }
+    .dept-lib-carousel__stage { height: 280px; padding: 10px; }
+    .dept-lib-carousel__nav { width: 44px; height: 44px; }
+    .dept-lib-carousel__nav--prev { left: 6px; }
+    .dept-lib-carousel__nav--next { right: 6px; }
+}

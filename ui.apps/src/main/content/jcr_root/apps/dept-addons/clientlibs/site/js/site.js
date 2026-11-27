@@ -352,8 +352,11 @@
                 var rows = [];
                 i += 2;
                 while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { rows.push(mdTableCells(lines[i])); i++; }
-                out.push("<table><thead><tr>" + head.map(function (c) { return "<th>" + mdInline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-                    rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + mdInline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>");
+                /* The wrapper scrolls sideways on a narrow screen instead of stretching the whole page; it is focusable so a
+                   keyboard user can scroll it. */
+                out.push('<div class="dept-lib-readme__table' + (head.length > 3 ? " dept-lib-readme__table--wide" : "") + '" role="region" tabindex="0" aria-label="Table (scrolls sideways)">' +
+                    "<table><thead><tr>" + head.map(function (c) { return "<th>" + mdInline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+                    rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + mdInline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>");
                 continue;
             }
             var para = [];

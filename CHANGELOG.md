@@ -5,6 +5,12 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Fixed
+- README and pictures on phones, found by checking a real README and real pictures at desktop, tablet and phone widths: a wide README table
+  no longer stretches the page (the phone zoomed out and cards ran off the edge); it now scrolls inside its own box, keeps whole words, and
+  is keyboard-focusable. The gallery's phone height rule was being overridden (a tall grey box with a tiny picture); it now applies. Gallery
+  dots are a 24px tap target (were 8px) and the arrows are 44px on small screens. README padding is smaller on phones.
+
 ### Added
 - Console wording, crisp and consistent (owner request, console only): the tabs are now Page, Projects, Components, Detail page, Refresh &
   publish and Manual (were Library, Projects, Components, Display, Refresh and publish, Manual), and the Manual is rewritten with short
