@@ -1,75 +1,73 @@
 # Component Library manual
 
-The Component Library is a web page that shows the components of your projects, so business users, designers and authors can see what exists and how to use it. This tool sets it up. You do not need to write code.
+Shows your components on one web page, so business users, designers and authors can see what exists and how to use it. This console sets it up. No code needed.
 
-## What the library gives you
+## Quick start
 
-- **A page of component cards.** Each card has a picture, a name, a short description and how many pages use the component.
-- **Search and filters.** Visitors search by name, group, tag or dialog option, filter by category, status or owner, sort the list, and star favourites (kept in their own browser).
-- **A page for each component** with three sections: **Business** (what it is for, status, where it is used, how it can be placed and edited), **Authors** (every option in the component dialog, grouped by tab: its property name, the data type it stores, default value, validation, limits, choices and tooltip text, plus the settings template authors can change) and **Tech** (technical name, the full chain of components it is built on, how it behaves in the editor, the files it is made of, its properties and code samples).
-- **Pictures and a README for each component**, shown on its page. You add them in Assets (see "Add pictures and a README").
-- **A top and a footer that you write yourself** in the page editor. Changing them needs no refresh.
-- **Two brands (looks).** A black-and-white DEPT look (near-black header and footer, light grey page, white cards) and a Client look (cool white, navy and teal). Choose one per library page.
-- **An automatic refresh** that keeps the list up to date, and an optional **publish** to the Publish servers.
+1. **Page tab.** Pick the folder for the library page. The default is fine. The title and description are used once, when the page is created.
+2. **Projects tab.** Click **Add** and pick a project. Its Pages, Assets and Templates folders fill in. Fix anything marked red. Every folder must already exist.
+3. **Components tab.** Keep helper components hidden. Hide more by name, path or group.
+4. **Detail page tab.** Choose which sections a component page shows, and which pages count as "Where used".
+5. **Refresh & publish tab.** Set the schedule, press **Save**, then **Refresh now**.
 
-## Set it up in 5 steps
+**Save** is off while a problem is listed at the top. Click the problem to jump to its field. Ctrl+S (Cmd+S on a Mac) saves.
 
-1. **Library tab.** Choose the folder for the page (the default is fine). The title and description are used once, when the page is first created.
-2. **Projects tab.** Click **Add** and pick your project. Its Pages, Assets and Templates folders are filled in for you. Fix any folder marked in red. All folders must already exist.
-3. **Components tab.** Leave "Hide helper components" ticked. Hide anything else you do not want shown, by name, by path or by group. A component in the `.hidden` group is never shown.
-4. **Display tab.** Choose which sections appear on a component page, and which pages count under "Where used".
-5. **Refresh and publish tab.** Choose how often the library refreshes. Then press **Save**, and **Refresh now**.
+After the first refresh the page is at `/content/dept-addons/component-library`. Components are always read from `/apps/<project>/components`.
 
-Save stays off while a problem is listed at the top. Click a problem to jump to its field.
+## What visitors see
 
-## Open the library
+- **The listing:** a card per component, with search, category chips, Status and Owner filters, sorting and favourites (kept in the visitor's browser). Keys: `/` search, `f` favourites, `?` help.
+- **A component page:**
+  - **Overview:** what it is, what it is built on, where it is used.
+  - **Authoring options:** every dialog option with its property name, data type, default, validation, limits, choices and tooltip.
+  - **Template settings:** what template authors can set.
+  - **Technical details:** where each part is defined, the inheritance chain, editor behaviour, files, properties, code to copy.
+  - **README and pictures**, when you add them.
 
-After the first refresh, the page is at `/content/dept-addons/component-library` in Sites. Open it from Sites like any page. Components are always read from `/apps/<project>/components`.
+## Document a component
 
-## Add pictures and a README
-
-For a component at `/apps/<project>/components/content/hero`, create this folder in Assets:
+For `/apps/<project>/components/content/hero`, create this folder in Assets:
 
 `<Assets folder>/catalog/content/hero/`
 
-For example `/content/dam/<project>/catalog/content/hero/`. Put these files in it:
+For example `/content/dam/<project>/catalog/content/hero/`. Add:
 
-- `README.md`: the text shown on the component page. It is read live, so a change shows at once.
-- `thumbnail.png` (or `.svg`, `.jpg`): the picture on the card. If there is none, the first image is used.
-- Other images (`.png`, `.jpg`, `.svg`, `.webp`): the gallery on the component page. Files named `desktop...` come first, then `mobile...`.
+- `README.md`: the text on the component page. Read live, so edits show at once.
+- `thumbnail.png` (or `.svg`, `.jpg`): the card picture. Without it, the first image is used.
+- Other images (`.png`, `.jpg`, `.svg`, `.webp`): the gallery. Files named `desktop...` come first, then `mobile...`.
 
-Pictures and README files must be published to show on Publish.
+Publish these files for them to show on Publish.
 
-## Add owner, status and tags
-
-Set these properties on the component's own node in `/apps` (next to `jcr:title`):
+Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 
 - `catalogOwner`: the team that looks after it.
-- `catalogStatus`: for example `active` or `deprecated`.
+- `catalogStatus`: `active`, `deprecated` and so on.
 - `catalogVersion`: for example `1.2.0`.
 - `catalogTags`: words that help search.
 - `catalogSubCategory`: the heading it is listed under.
 
-## Change the top and the footer
+## Shape the page
 
-Open the library page in the Sites page editor. Click the top or the footer, then edit the Title or Text, or add one. Nothing else on the page can be changed. After editing, publish the page like any page.
+- **Top and footer:** open the library page in the Sites page editor and edit the Title or Text. Nothing else on the page can change. Publish the page afterwards. No refresh needed.
+- **Brand:** in Sites, select the page, open **Properties**, tab **Library brand**. Choose **DEPT** (black and white) or **Client** (navy and teal), save, publish.
 
-## Choose the brand
+## Control what shows
 
-In Sites, select the library page and open **Properties**, then the **Library brand** tab. Choose **DEPT** or **Client**, save, and publish the page. A project can add its own colours with its own client library.
+- **Hide components:** Components tab. A component in the `.hidden` group is never shown, even when pages use it.
+- **Pick sections:** Detail page tab. An unticked section is left out of the page, data included.
+- **Show fewer sections for one visit:** add `?sections=business` or `?sections=authors,tech` to the address.
+- **Where used:** Detail page tab. Published pages only, all pages on Author, or counts only.
 
-## Show only some sections
+## Refresh and publish
 
-Add `?sections=` to the address of a component page, for example `?sections=business` or `?sections=authors,tech`.
+- **Automatic:** tick **Refresh the library by itself** and set the schedule. The next run times are shown.
+- **Now:** **Refresh now** uses the saved settings, so save first.
+- **Publish:** tick **Publish the library to the Publish servers** only when you know who should see it. Anyone who can open that website can read it.
 
-## Publish
-
-Tick **Publish the library to the Publish servers** only when you know who should see it: anyone who can open that website can read it.
-
-## If something looks wrong
+## Fix it
 
 - **Save is off:** read the problems at the top and fix them.
-- **The library is empty:** check that the project has components under `/apps/<project>/components`, then press **Refresh now**.
-- **A new component is missing:** it appears after the next refresh. A component in the `.hidden` group, or with a name you chose to hide, is never shown.
-- **A README or picture does not show:** check the folder name matches the component path, and that the file is published (on Publish).
-- **The refresh failed:** the earlier library stays. The message under **Refresh now** says why.
+- **Library is empty:** check that the project has components under `/apps/<project>/components`, then **Refresh now**.
+- **New component missing:** it appears after the next refresh, unless it is hidden.
+- **README or picture missing:** the folder name must match the component path, and the file must be published (on Publish).
+- **Refresh failed:** the earlier library stays. The message under **Refresh now** says why.

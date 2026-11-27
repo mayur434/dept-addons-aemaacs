@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Component Library Setup. A standard Granite form in six tabs (the last, Manual, shows the add-on's README.md and holds no fields): the fields are Granite components, the saved settings are shown
-  by Granite itself (the form's dataPath is the settings node: Granite fills each field from the property of the same name, and
-  the projects multifield from the child nodes), and the project list and the path pickers read the repository of this
-  instance. console.js turns the form into one JSON request, validates it against the server while it is edited (shape and
-  folders that must exist), fills a project's folders when the project is chosen, and runs and stops a refresh.
+  Component Library Setup. A standard Granite form in six tabs: Page, Projects, Components, Detail page, Refresh and publish, and
+  Manual (the add-on's README.md; it holds no fields). The fields are Granite components, and the saved settings are shown by
+  Granite itself (the form's dataPath is the settings node: Granite fills each field from the property of the same name, and the
+  projects multifield from the child nodes). The project list and the path pickers read the repository of this instance.
+  console.js turns the form into one JSON request, validates it against the server while it is edited (shape and folders that must
+  exist), fills a project's folders when the project is chosen, and runs and stops a refresh.
 
   Wording: plain English, short sentences, no jargon. Every field has a fieldDescription, which Granite shows as the (i) tooltip
   next to its label. The Save bar is the last item, and console.css keeps it at the bottom edge of the window.
@@ -58,10 +59,10 @@
                         granite:id="dept-tabs">
                         <items jcr:primaryType="nt:unstructured">
 
-                            <!-- 1. LIBRARY -->
+                            <!-- 1. PAGE -->
                             <library
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="Library"
+                                jcr:title="Page"
                                 sling:resourceType="granite/ui/components/coral/foundation/container">
                                 <items jcr:primaryType="nt:unstructured">
                                     <intro
@@ -220,10 +221,10 @@
                                 </items>
                             </components>
 
-                            <!-- 4. DISPLAY -->
+                            <!-- 4. DETAIL PAGE -->
                             <display
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="Display"
+                                jcr:title="Detail page"
                                 sling:resourceType="granite/ui/components/coral/foundation/container">
                                 <items jcr:primaryType="nt:unstructured">
                                     <sectionsIntro
@@ -289,10 +290,10 @@
                                 </items>
                             </display>
 
-                            <!-- 5. REFRESH AND PUBLISH -->
+                            <!-- 5. REFRESH &amp; PUBLISH -->
                             <publishing
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="Refresh and publish"
+                                jcr:title="Refresh &amp; publish"
                                 sling:resourceType="granite/ui/components/coral/foundation/container">
                                 <items jcr:primaryType="nt:unstructured">
                                     <intro

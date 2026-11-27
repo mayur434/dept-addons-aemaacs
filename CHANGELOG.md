@@ -6,6 +6,11 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Console wording, crisp and consistent (owner request, console only): the tabs are now Page, Projects, Components, Detail page, Refresh &
+  publish and Manual (were Library, Projects, Components, Display, Refresh and publish, Manual), and the Manual is rewritten with short
+  sections: Quick start, What visitors see, Document a component, Shape the page, Control what shows, Refresh and publish, Fix it. It
+  now describes the current component page, shortcuts (Ctrl+S, and the library's `/`, `f`, `?`) and the brand choice. The library site's
+  own section names are unchanged.
 - Authoring options in detail (owner request): every dialog field is a card with the property name (with a copy button), the data type it
   stores (declared with `./name@TypeHint` or the usual type of that kind of field), the default value, the validation (validators and any
   regex or pattern the dialog sets), limits (minimum, maximum, length, step, folder a picker starts in), placeholder, the tooltip text the
