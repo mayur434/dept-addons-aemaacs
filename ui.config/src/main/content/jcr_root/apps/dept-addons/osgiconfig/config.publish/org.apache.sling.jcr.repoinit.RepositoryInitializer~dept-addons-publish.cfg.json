@@ -1,0 +1,7 @@
+{
+  "scripts": [
+    "create path (sling:Folder) /conf/dept-addons",
+    "create path (sling:Folder) /conf/dept-addons/settings",
+    "set ACL for everyone\n  allow jcr:read on /conf/dept-addons/settings\nend"
+  ]
+}

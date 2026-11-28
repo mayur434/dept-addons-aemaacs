@@ -6,6 +6,11 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- On the AEM 6.5 LTS Publish the library page showed only its top and footer, without styling, and not the library itself. Visitors cannot
+  read `/conf` there, so the page could not read the template structure or the policies ("template has no structure support" in the log).
+  The Publish configuration now lets everyone read `/conf/dept-addons/settings` (the template and its policies) and nothing else: the
+  add-on's settings and the saved template copies stay private on Author. The Cloud Service Publish reads the template itself and did
+  not need this; the rule is harmless there. Found by publishing end to end on a 6.5 LTS Publish.
 - Update template with publishing on was allowed for a person who may not publish the library page (found by trying it as a user in the
   administrators group on AEM 6.5 LTS). That group has every right on `/conf/dept-addons`, so the template check passed, but the step
   that follows publishes the page under `/content` as the service user. Like Refresh now, the update now needs the right to publish
