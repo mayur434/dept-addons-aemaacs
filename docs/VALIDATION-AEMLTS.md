@@ -48,6 +48,24 @@ Publish, with the checks that were run, what they found and what is still not pr
 5. **Refresh now could look as if nothing happened.** For about a second after a run is queued the status shows nothing active and the
    previous run on top, and the console stopped looking at that moment. It now keeps looking until the new run appears.
 
+## Refresh now limit, checked on 6.5 and on the Cloud Service SDK (2026-11-28)
+
+Refresh now is accepted once every 3 hours (`manualRefreshMinutes`, from `DEPT_LIBRARY_MANUAL_REFRESH_MINUTES`). Checked live on both
+platforms, all passing: the first press accepted and a second refused with 429, `Retry-After` of about 3 hours and a message that says
+what the library already holds and when changes made now will appear (the next automatic refresh first when it comes earlier, and
+"the automatic refresh is off" when the schedule is off); eight presses at the same moment accepted exactly one and refused the other
+seven as "too soon", also on an idle server; the window remembered after the add-on's bundle was stopped and started; the window
+opening again after the interval; unusable settings (text, negative, an unfilled placeholder, empty) meaning 180 minutes; `0`
+meaning no limit; the update of the template and the settings still working while Refresh now is locked; and, in the console, the
+disabled button with the explanation and the countdown, a reload keeping it locked, a stale tab refused by the server, the button
+opening by itself with the announcement, and no accessibility violations. Not run live: the automatic refresh itself (it is a
+scheduled job that never passes through the servlet, so it cannot be refused by this rule, and it does not reset the window).
+
+Found while checking: with "Published pages only", the platform's replication status service on 6.5 LTS lags by up to about a minute
+(a page published 4 seconds earlier was not yet counted, 65 seconds later it was). The count then catches up by itself. The Manual
+tells people to wait a minute after publishing. Reading every page's status one by one would remove the lag and cost more reads, so it
+was not done.
+
 ## Seen and not changed
 
 - **Who can set projects up.** The checks count only what the person can read. The administrators group can read none of the project

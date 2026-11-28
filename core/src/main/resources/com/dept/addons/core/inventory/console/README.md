@@ -57,7 +57,7 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 - **Hide components:** Components tab. A component in the `.hidden` group is never shown, even when pages use it.
 - **Pick sections:** Detail page tab. An unticked section is left out of the page, data included.
 - **Show fewer sections for one visit:** add `?sections=business` or `?sections=authors,tech` to the address.
-- **Where used:** Detail page tab. Published pages only, all pages on Author, or counts only.
+- **Where used:** Detail page tab. Published pages only, all pages on Author, or counts only. Published pages are counted from the server's own publishing status, which can take about a minute to catch up after you publish a page, so wait a minute before you press **Refresh now**.
 
 ## Refresh and publish
 
