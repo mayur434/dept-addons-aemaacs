@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Merge mode: a redeploy adds what is new and never overwrites or removes what a project changed in its own template or
-  policies. Template structure is only upgraded through the console's explicit "Update template" action.
+  policies. That also means an instance that already has the template keeps its old one; the console's "Update template" action
+  (Page tab) brings it up to date on request, keeping what a project chose (its page policy). The same files are applied by that
+  action: the build copies them into the core bundle, so they are never written twice.
   The settings node /conf/dept-addons/component-inventory is excluded on purpose: it is written by the console.
 -->
 <workspaceFilter version="1.0">

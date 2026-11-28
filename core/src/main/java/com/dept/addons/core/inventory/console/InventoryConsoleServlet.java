@@ -13,6 +13,7 @@ import com.dept.addons.core.inventory.settings.RepositoryCheck;
 import com.dept.addons.core.inventory.settings.SettingsValidator;
 import com.dept.addons.core.inventory.settings.ValidationIssue;
 import com.dept.addons.core.inventory.snapshot.Json;
+import com.dept.addons.core.inventory.template.TemplateUpdater;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -50,7 +51,11 @@ import org.slf4j.LoggerFactory;
  *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
  *       refresh and, when the publish switch changed, queues the (un)publish;</li>
  *   <li>{@code POST .run.json}: queues a refresh now (one at a time); {@code POST .stop.json?jobId=..} stops one;</li>
- *   <li>{@code GET .status.json}: the running job, the last runs and whether a schedule is active.</li>
+ *   <li>{@code GET .status.json}: the running job, the last runs and whether a schedule is active;</li>
+ *   <li>{@code GET .template.json}: whether the page template on this instance is the shipped one;</li>
+ *   <li>{@code POST .update-template.json}: brings the page template and its policies up to the shipped version (a package
+ *       install never replaces an existing template), keeping what a project chose, then queues the step that gives the library
+ *       page the new areas and, when publishing is on, sends the template and the page to Publish.</li>
  * </ul>
  *
  * Settings are written as the caller, so repository permissions decide who may save. Discovery and the "root exists"
@@ -70,6 +75,8 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=stop",
         "sling.servlet.selectors=status",
         "sling.servlet.selectors=manual",
+        "sling.servlet.selectors=template",
+        "sling.servlet.selectors=update-template",
         "sling.servlet.extensions=json"
 })
 public class InventoryConsoleServlet extends SlingAllMethodsServlet {
@@ -94,6 +101,8 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             status(response);
         } else if ("resolve".equals(selector)) {
             resolve(request, response);
+        } else if ("template".equals(selector)) {
+            templateStatus(request, response);
         } else if ("manual".equals(selector)) {
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("html", ConsoleManual.html());
@@ -116,6 +125,10 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         if ("validate".equals(selector)) {
             validate(request, response);
+            return;
+        }
+        if ("update-template".equals(selector)) {
+            updateTemplate(request, response);
             return;
         }
         if (!"save".equals(selector)) {
@@ -277,6 +290,59 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         write(response, 200, body);
     }
 
+    private void templateStatus(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        TemplateUpdater.Status status = TemplateUpdater.status(caller);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("exists", Boolean.valueOf(status.exists));
+        body.put("installed", Long.valueOf(status.installed));
+        body.put("shipped", Long.valueOf(status.shipped));
+        body.put("upToDate", Boolean.valueOf(status.upToDate()));
+        body.put("canUpdate", Boolean.valueOf(canUpdateTemplate(caller)));
+        write(response, 200, body);
+    }
+
+    private void updateTemplate(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        if (!canUpdateTemplate(caller)) {
+            write(response, 403, error("You do not have permission to change the page template."));
+            return;
+        }
+        InventorySettings saved = SettingsStore.load(caller);
+        if (saved.publishEnabled && !canReplicate(replicator, caller, TemplateUpdater.TEMPLATE)) {
+            write(response, 403, error("Publishing is on, and you do not have permission to publish the template."));
+            return;
+        }
+        if (isBusy()) {
+            write(response, 409, error("A refresh is already running or waiting for its turn. Try again when it is done."));
+            return;
+        }
+        TemplateUpdater.Result result;
+        try {
+            result = TemplateUpdater.update(caller);
+        } catch (PersistenceException | RuntimeException e) {
+            LOG.error("The page template could not be updated", e);
+            caller.revert(); // the backup and the changes are one save, so nothing is half done
+            write(response, 500, error("The page template could not be updated, and nothing was changed. " + e.getMessage()));
+            return;
+        }
+        LOG.info("Page template updated by {} from version {} to {} (backup {})", caller.getUserID(), result.from, result.to, result.backup);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("updated", Boolean.TRUE);
+        body.put("from", Long.valueOf(result.from));
+        body.put("to", Long.valueOf(result.to));
+        body.put("backup", result.backup);
+        body.put("replaced", new ArrayList<Object>(result.replaced));
+        body.put("kept", new ArrayList<Object>(result.kept));
+        // The library page gets the new areas, and Publish the template, only when the settings say where the page is.
+        boolean followUp = SettingsValidator.validate(saved, ZoneId.systemDefault(), Instant.now()).isEmpty();
+        body.put("followUp", Boolean.valueOf(followUp));
+        if (followUp) {
+            body.put("jobId", queue(caller, RefreshJob.APPLY_TEMPLATE).getId());
+        }
+        write(response, 200, body);
+    }
+
     private void stop(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         if (!canWrite(request.getResourceResolver())) {
             write(response, 403, error("You do not have permission to stop the refresh."));
@@ -358,6 +424,22 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         try {
             return session.hasPermission("/conf/dept-addons/component-inventory", Session.ACTION_ADD_NODE + "," + Session.ACTION_SET_PROPERTY);
+        } catch (javax.jcr.RepositoryException e) {
+            LOG.warn("The permission check failed", e);
+            return false;
+        }
+    }
+
+    /** True when the caller may change the template, its policies and the place where the saved copies go. */
+    static boolean canUpdateTemplate(ResourceResolver caller) {
+        Session session = caller.adaptTo(Session.class);
+        if (session == null) {
+            return false;
+        }
+        String actions = Session.ACTION_ADD_NODE + "," + Session.ACTION_SET_PROPERTY + "," + Session.ACTION_REMOVE;
+        try {
+            return session.hasPermission(TemplateUpdater.TEMPLATE, actions) && session.hasPermission(TemplateUpdater.POLICIES, actions)
+                    && session.hasPermission(SettingsStore.ROOT, Session.ACTION_ADD_NODE + "," + Session.ACTION_SET_PROPERTY);
         } catch (javax.jcr.RepositoryException e) {
             LOG.warn("The permission check failed", e);
             return false;

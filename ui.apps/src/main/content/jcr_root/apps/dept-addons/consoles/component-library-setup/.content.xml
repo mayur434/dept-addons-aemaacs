@@ -99,6 +99,11 @@
                                         fieldLabel="Page name in the address"
                                         name="./pageName"
                                         value="component-library"/>
+                                    <!-- The page template: status and the Update template button are built by console.js -->
+                                    <template
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:id="dept-template"/>
                                 </items>
                             </library>
 

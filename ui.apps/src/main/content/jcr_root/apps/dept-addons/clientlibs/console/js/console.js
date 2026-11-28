@@ -7,6 +7,7 @@
  *     own field, marks the tab that holds it, and does not save while there is one;
  *   - when a project is chosen, fills in its page, asset and configuration folders and says which exist;
  *   - previews the refresh schedule, runs and stops a refresh, and shows the last runs;
+ *   - says whether the page template is the latest and, on request, updates it (an install never replaces an existing template);
  *   - shows the manual (a Markdown file of the add-on, turned into HTML on the server by CommonMark, which escapes raw HTML).
  * Everything the server sends is inserted as text, except the manual's HTML.
  */
@@ -615,6 +616,115 @@
         stopButton.addEventListener("click", stopRun);
     }
 
+    // --------------------------------------------------------------------- page template
+
+    var templateEl, templateButton, templateMsg, templateNote, templateResult;
+
+    var TEMPLATE_WARNING = [
+        "This replaces the structure of the library page (the top, the library and the footer) and the settings of the top and the footer with the latest version.",
+        "We keep: the page policy (your own client libraries), whether the template is switched on, and any policies you added yourself.",
+        "A copy of the current template is saved first.",
+        "If publishing is on, the template and the library page are also sent to the Publish servers, together with any change on the page that is not published yet."
+    ];
+
+    function templateText(b) {
+        if (!b.exists) { return "The page template is not on this server yet. Update it to install it."; }
+        if (b.upToDate) { return "Your page template is up to date."; }
+        return "A newer page template is available. Update it so the library page gets the latest top and footer areas.";
+    }
+
+    function loadTemplate() {
+        if (!templateEl) { return; }
+        get(API + ".template.json").then(function (r) {
+            var b = r.body || {};
+            templateMsg.textContent = templateText(b);
+            templateButton.hidden = !!b.upToDate;
+            templateButton.disabled = !b.canUpdate;
+            templateNote.textContent = b.canUpdate || b.upToDate ? "" : "You do not have permission to change the page template.";
+        }).catch(function () { templateMsg.textContent = "We could not check the page template."; });
+    }
+
+    /** Asks first: a Coral dialog (focus is trapped and Escape closes it), or the browser's own question without Coral. */
+    function confirmTemplate(onYes) {
+        if (!(window.Coral && window.Coral.Dialog && window.Coral.Button)) {
+            if (window.confirm("Update the page template?\n\n" + TEMPLATE_WARNING.join("\n\n"))) { onYes(); }
+            return;
+        }
+        var dlg = new window.Coral.Dialog();
+        dlg.id = "dept-template-dialog";
+        dlg.header.textContent = "Update the page template?";
+        TEMPLATE_WARNING.forEach(function (line) { dlg.content.appendChild(el("p", {}, line)); });
+        var cancel = new window.Coral.Button();
+        cancel.label.textContent = "Cancel";
+        cancel.setAttribute("coral-close", "");
+        var ok = new window.Coral.Button();
+        ok.variant = "primary";
+        ok.label.textContent = "Update template";
+        ok.addEventListener("click", function () { dlg.hide(); onYes(); });
+        dlg.footer.appendChild(cancel);
+        dlg.footer.appendChild(ok);
+        dlg.addEventListener("coral-overlay:close", function () { window.setTimeout(function () { if (dlg.parentNode) { dlg.parentNode.removeChild(dlg); } }, 300); });
+        document.body.appendChild(dlg);
+        dlg.show();
+    }
+
+    function listOf(title, items, cls) {
+        if (!items || !items.length) { return null; }
+        var box = el("div", { "class": cls || "dept-help" });
+        box.appendChild(el("strong", {}, title));
+        var ul = el("ul");
+        items.forEach(function (t) { ul.appendChild(el("li", {}, t)); });
+        box.appendChild(ul);
+        return box;
+    }
+
+    function updateTemplate() {
+        templateButton.disabled = true;
+        templateResult.textContent = "";
+        templateMsg.textContent = "Updating…";
+        post(API + ".update-template.json", {}).then(function (r) {
+            var b = r.body || {};
+            if (r.status !== 200) {
+                // shown in the result area, which loadTemplate does not rewrite
+                templateResult.appendChild(el("p", { "class": "dept-status dept-status--error" }, b.error || "The template was not updated."));
+                loadTemplate();
+                return;
+            }
+            templateResult.appendChild(el("p", {}, "Done. The page template is now version " + b.to + "." + (b.backup ? " A copy of the old one is saved in " + b.backup + "." : "")));
+            var replaced = listOf("Updated", b.replaced), kept = listOf("Kept as it was", b.kept);
+            if (replaced) { templateResult.appendChild(replaced); }
+            if (kept) { templateResult.appendChild(kept); }
+            templateResult.appendChild(el("p", { "class": "dept-help" }, b.followUp
+                ? "The library page is getting its new areas now, and is sent to Publish if publishing is on. The Refresh & publish tab shows when it is done."
+                : "Save your settings and press Refresh now on the Refresh & publish tab to give the library page its new areas."));
+            if (b.followUp) { refreshStatus(); }
+            loadTemplate();
+        }).catch(function () {
+            templateResult.appendChild(el("p", { "class": "dept-status dept-status--error" }, "The template was not updated. We could not reach the server."));
+            loadTemplate();
+        });
+    }
+
+    function buildTemplateSection() {
+        templateEl = document.getElementById("dept-template");
+        if (!templateEl) { return; }
+        templateEl.appendChild(el("h2", {}, "Page template"));
+        templateEl.appendChild(el("p", { "class": "dept-help" }, "The template gives the library page its structure: the top, the library and the footer. A new version of the add-on can change it, but installing a new version never changes a template that already exists. When a newer one is available, update it here."));
+        templateMsg = el("p", { id: "dept-template-msg", role: "status", "class": "dept-status" }, "Checking the page template…");
+        templateNote = el("p", { "class": "dept-help" });
+        templateButton = button("dept-template-update", "Update template", "secondary");
+        templateButton.hidden = true;
+        templateResult = el("div", { id: "dept-template-result", role: "status", "aria-live": "polite" });
+        templateEl.appendChild(templateMsg);
+        var actions = el("div", { "class": "dept-actions" });
+        actions.appendChild(templateButton);
+        templateEl.appendChild(actions);
+        templateEl.appendChild(templateNote);
+        templateEl.appendChild(templateResult);
+        tip(wrapForTip(templateButton), "Bring the page template up to the latest version. You are asked to confirm first, and a copy of the old one is saved.", "bottom");
+        templateButton.addEventListener("click", function () { confirmTemplate(updateTemplate); });
+    }
+
     // ---------------------------------------------------------------------- manual
 
     function loadManual() {
@@ -650,6 +760,8 @@
         statusEl.setAttribute("role", "status");
         statusEl.setAttribute("aria-live", "polite");
         buildRefreshSection();
+        buildTemplateSection();
+        loadTemplate();
         loadManual();
         form.addEventListener("submit", function (e) { e.preventDefault(); e.stopPropagation(); }, true);
         saveButton.addEventListener("click", save);

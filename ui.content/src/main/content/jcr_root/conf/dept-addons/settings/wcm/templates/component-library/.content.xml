@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  templateVersion: raise it whenever the template or its policies change in a way that must reach instances that already have
+  an older one. The package install never replaces an existing template; the console's "Update template" does, and compares this
+  number with the one on the instance (an instance without it counts as 0).
+-->
 <jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0"
     jcr:primaryType="cq:Template"
     allowedPaths="[/content/dept-addons(/.*)?]"
@@ -8,5 +13,6 @@
         jcr:primaryType="cq:PageContent"
         jcr:title="Component Library"
         cq:templateType="/libs/settings/wcm/template-types/empty-page"
-        status="enabled"/>
+        status="enabled"
+        templateVersion="{Long}1"/>
 </jcr:root>

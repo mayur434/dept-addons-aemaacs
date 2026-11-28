@@ -59,6 +59,37 @@
         </executions>
       </plugin>
       <plugin>
+        <!--
+          The shipped template and policies (the definition files of the ui.content package) travel inside the bundle too, so the
+          console's "Update template" can apply them to an instance that already has an older template. One source of truth:
+          they are copied at build time, never written twice. TemplateSource lists the files it reads, and a test fails the build
+          if that list and the package ever differ.
+        -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>embed-template</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/com/dept/addons/core/inventory/template</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/../ui.content/src/main/content/jcr_root/conf/dept-addons/settings/wcm</directory>
+                  <includes>
+                    <include>**/.content.xml</include>
+                  </includes>
+                </resource>
+              </resources>
+              <addDefaultExcludes>false</addDefaultExcludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>biz.aQute.bnd</groupId>
         <artifactId>bnd-maven-plugin</artifactId>
         <dependencies>

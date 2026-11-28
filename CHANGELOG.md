@@ -19,6 +19,16 @@ per repository and is published next to every release.
   dots are a 24px tap target (were 8px) and the arrows are 44px on small screens. README padding is smaller on phones.
 
 ### Added
+- Update template (owner request): existing installs keep the template they were installed with, because a package install never
+  replaces an existing one. The Page tab of the console now says whether the page template is the latest and, when it is not, offers
+  **Update template** (after a confirmation). It replaces the structure of the page (top, library, footer), the content of a new page,
+  the policy mappings and the policies of the top, the footer and the title, text and image. It keeps what a project chose (its page
+  policy with its client libraries, the page policy the template uses, whether the template is switched on, policies it added), and
+  saves a copy of the old template first (newest five are kept under `/conf/dept-addons/component-inventory/template-backups`). The
+  library page then gets the new top and footer areas, and, when publishing is on, the template, its policies and the page are sent to
+  Publish (the page goes with any change not yet published). The shipped files are the content package's own definition files, copied
+  into the bundle at build time; the template carries a `templateVersion` to compare. The refresh job's service user may now replicate
+  `/conf/dept-addons`.
 - Console wording, crisp and consistent (owner request, console only): the tabs are now Page, Projects, Components, Detail page, Refresh &
   publish and Manual (were Library, Projects, Components, Display, Refresh and publish, Manual), and the Manual is rewritten with short
   sections: Quick start, What visitors see, Document a component, Shape the page, Control what shows, Refresh and publish, Fix it. It

@@ -50,6 +50,7 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 
 - **Top and footer:** open the library page in the Sites page editor and edit the Title or Text. Nothing else on the page can change. Publish the page afterwards. No refresh needed.
 - **Brand:** in Sites, select the page, open **Properties**, tab **Library brand**. Choose **DEPT** (black and white) or **Client** (navy and teal), save, publish.
+- **Update template:** installing a new version never changes a page template that already exists. After an upgrade, open the **Page tab**. When it says a newer page template is available, press **Update template** and confirm. We keep your own client libraries and policies, and save a copy of the old template first. If publishing is on, the template and the page also go to Publish.
 
 ## Control what shows
 

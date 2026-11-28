@@ -352,8 +352,15 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   Sites like any page (the refresh publishes the page only when it was never activated).
 - **Existing installs.** The content package merges and never overwrites a template or policies, so an instance that already has
   the template keeps the old structure (a `container` instead of `hero` and `footer`) until the explicit "Update template" action
-  (section 11, not built). On the owner's local Author the template and policies were removed and reinstalled once (backups in the
-  session scratchpad).
+  (built 2026-11-28, console Page tab). It compares the template's `templateVersion` (shipped in the template, 0 when missing) with the
+  instance, asks for confirmation, saves a copy under `/conf/dept-addons/component-inventory/template-backups` (newest 5 kept), then
+  replaces what is the product's (structure, initial content, policy mappings, the hero, footer, title, text and image policies) and keeps
+  what a project chose (the page policy with its client libraries, the page policy the template points at, the template's status, and
+  policies under other names). It runs as the signed-in person; a job then gives the existing page its new areas and, when publishing is
+  on, sends the template, policies and page to Publish (the page goes with any unpublished author edit). The shipped files are the
+  `ui.content` definition files, copied into the bundle at build time and read by a small reader of the package's document view; a test
+  fails the build if the package gains a file the reader does not list. Raise `templateVersion` whenever the template changes in a way
+  existing installs must get.
 - **Removed.** The quality strip (Avg quality, Documented, Governed, Authorable) and `averageQualityScore` in the page data; all
   `data-tip` tooltips and "?" marks on the library page. The per-component quality score, the Quality filter and the detail row stay.
 

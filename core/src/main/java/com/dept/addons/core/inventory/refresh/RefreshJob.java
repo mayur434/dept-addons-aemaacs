@@ -38,11 +38,13 @@ import org.slf4j.LoggerFactory;
  * The refresh job. Author only: it needs the configuration that exists only under {@code config.author}, so nothing is
  * registered on Publish. It runs on the queue {@code dept-addons} (one job at a time, lowest thread priority).
  *
- * <p>Two actions, chosen by the job property {@code action}:
+ * <p>Three actions, chosen by the job property {@code action}:
  * <ul>
  *   <li>{@code refresh} (default): scan, build the snapshot, write it to the DAM, make sure the library page exists, then
  *       publish or unpublish according to the settings;</li>
- *   <li>{@code apply-publish}: only publish or unpublish what is already there (used when the setting changes).</li>
+ *   <li>{@code apply-publish}: only publish or unpublish what is already there (used when the setting changes);</li>
+ *   <li>{@code apply-template}: after the console updated the page template, give the library page the areas the new template
+ *       has (the top and the footer, once) and, when publishing is on, send the template, its policies and the page to Publish.</li>
  * </ul>
  * A stopped or timed-out run, or a run in which a project failed, never replaces the previous library.
  */
@@ -53,6 +55,7 @@ public class RefreshJob implements JobExecutor {
     public static final String TOPIC = "dept/addons/componentinventory/refresh";
     public static final String ACTION = "action";
     public static final String APPLY_PUBLISH = "apply-publish";
+    public static final String APPLY_TEMPLATE = "apply-template";
     static final String SUBSERVICE = "inventory";
     static final long MAX_NODES = 20_000_000L;
     private static final Logger LOG = LoggerFactory.getLogger(RefreshJob.class);
@@ -98,6 +101,9 @@ public class RefreshJob implements JobExecutor {
             }
             if (APPLY_PUBLISH.equals(str(job, ACTION, ""))) {
                 return applyPublish(resolver, settings, rec, ctx);
+            }
+            if (APPLY_TEMPLATE.equals(str(job, ACTION, ""))) {
+                return applyTemplate(resolver, settings, rec, ctx);
             }
             return refresh(resolver, settings, rec, ctx, start);
         } catch (RunBudget.Aborted stopped) {
@@ -155,6 +161,18 @@ public class RefreshJob implements JobExecutor {
         }
         publishOrUnpublish(resolver, settings, rec);
         return finish(resolver, rec, RunRecord.SUCCEEDED, rec.published ? "Queued for publishing" : "Not published", ctx, false);
+    }
+
+    private JobExecutionResult applyTemplate(ResourceResolver resolver, InventorySettings settings, RunRecord rec, JobExecutionContext ctx)
+            throws Exception {
+        // creates the page when it is missing, and gives an older page the top and the footer the new template has (once)
+        String page = LibraryPage.ensure(resolver, settings);
+        if (settings.publishEnabled) {
+            new PublishService(replicator).publishTemplate(resolver, page);
+            rec.published = true;
+        }
+        return finish(resolver, rec, RunRecord.SUCCEEDED,
+                "Page template updated" + (rec.published ? "; template, policies and page queued for publishing" : ""), ctx, false);
     }
 
     private void publishOrUnpublish(ResourceResolver resolver, InventorySettings settings, RunRecord rec) throws Exception {

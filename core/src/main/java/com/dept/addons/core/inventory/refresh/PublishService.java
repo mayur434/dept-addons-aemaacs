@@ -4,6 +4,7 @@ import com.day.cq.replication.ReplicationActionType;
 import com.day.cq.replication.ReplicationException;
 import com.day.cq.replication.ReplicationStatus;
 import com.day.cq.replication.Replicator;
+import com.dept.addons.core.inventory.template.TemplateUpdater;
 import java.util.ArrayList;
 import java.util.List;
 import javax.jcr.Session;
@@ -41,6 +42,22 @@ public final class PublishService {
         String library = SnapshotStore.ROOT + "/" + SnapshotStore.LIBRARY;
         replicator.replicate(session, ReplicationActionType.ACTIVATE, library);
         done.add(library);
+        return done;
+    }
+
+    /**
+     * After the page template was updated: sends the template and its policies, then the library page (it has the areas the new
+     * template has, and Publish renders the page from the template it has). The page goes with whatever authors changed on it, so
+     * this is for the explicit update only. Returns the paths queued.
+     */
+    public List<String> publishTemplate(ResourceResolver resolver, String pagePath) throws ReplicationException {
+        Session session = resolver.adaptTo(Session.class);
+        List<String> done = new ArrayList<String>();
+        done.addAll(replicate(resolver, session, ReplicationActionType.ACTIVATE, TemplateUpdater.publishPaths(resolver)));
+        if (resolver.getResource(pagePath) != null) {
+            replicator.replicate(session, ReplicationActionType.ACTIVATE, pagePath);
+            done.add(pagePath);
+        }
         return done;
     }
 
