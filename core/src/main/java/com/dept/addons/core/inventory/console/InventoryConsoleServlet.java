@@ -58,8 +58,10 @@ import org.slf4j.LoggerFactory;
  *       page the new areas and, when publishing is on, sends the template and the page to Publish.</li>
  * </ul>
  *
- * Settings are written as the caller, so repository permissions decide who may save. Discovery and the "root exists"
- * checks run as the read-only service user.
+ * Settings are written as the caller, so repository permissions decide who may save. The "folder exists" checks also run as the
+ * caller: only what the person can read counts as existing, which is why the messages say "or you may not read it". The project list
+ * the picker offers comes from the read-only service user, so a person who cannot read a project's folders sees the project there
+ * and is told so when they pick it. Give people who set up projects read access to those folders.
  */
 @Component(service = Servlet.class, configurationPolicy = ConfigurationPolicy.REQUIRE, property = {
         // Plain OSGi properties, not @SlingServletResourceTypes: that annotation is not in the AEM 6.5 or 6.6 API jars.

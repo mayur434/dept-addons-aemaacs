@@ -69,7 +69,7 @@ public final class ProjectResolution {
         String componentRoot = d.componentRoot();
         Resource components = resolver.getResource(componentRoot);
         boolean has = ComponentFolder.holdsAComponent(components);
-        String message = components == null ? componentRoot + " does not exist"
+        String message = components == null ? componentRoot + " does not exist, or you may not read it"
                 : has ? "" : componentRoot + " has no components yet.";
         return new ProjectResolution(project, true, message, componentRoot, components != null, has,
                 folder(resolver, d.contentRoots.get(0), "/content", project), folder(resolver, d.damRoots.get(0), "/content/dam", project),

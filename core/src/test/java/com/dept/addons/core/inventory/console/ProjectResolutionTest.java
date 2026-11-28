@@ -70,7 +70,7 @@ class ProjectResolutionTest {
         ProjectResolution none = resolve("ghost");
         assertTrue(none.valid);
         assertFalse(none.componentRootExists);
-        assertEquals("/apps/ghost/components does not exist", none.message);
+        assertEquals("/apps/ghost/components does not exist, or you may not read it", none.message);
         context.create().resource("/apps/empty/components/readme");
         ProjectResolution empty = resolve("empty");
         assertTrue(empty.componentRootExists);

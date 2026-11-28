@@ -6,6 +6,11 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- A person in the add-on's administrators group, who cannot read a project's folders, was told "/apps/<project>/components does not
+  exist" when saving settings for it (found on AEM 6.5 LTS with a user who is only in that group). The check has always counted only what
+  the person can read, but the message sent them looking for a missing folder. It now says "does not exist, or you may not read it",
+  and the servlet's comment, which said these checks run as the service user, is corrected. Who may read what is unchanged: give the
+  people who set up projects read access to those folders.
 - Console, Refresh now: for about a second after a run is queued, the status can show nothing active and the previous run on top
   (measured on AEM 6.5 LTS). The console used to stop looking at that moment, so a refresh could look as if nothing had happened until
   the page was reloaded. It now keeps looking, for up to 30 seconds, until the new run appears, and then until it ends. The same
