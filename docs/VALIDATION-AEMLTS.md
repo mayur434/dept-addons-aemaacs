@@ -66,6 +66,23 @@ Found while checking: with "Published pages only", the platform's replication st
 tells people to wait a minute after publishing. Reading every page's status one by one would remove the lag and cost more reads, so it
 was not done.
 
+## Refresh when available (the waiting refresh), checked on both platforms (2026-11-29)
+
+While Refresh now is locked, a person can ask for a refresh to start as soon as the window opens. One request waits at a time. A
+one-off scheduled job on the topic `dept/addons/componentinventory/deferred` fires 5 seconds after the window opens. It is dropped
+when any refresh started after the request was made; otherwise it starts a refresh (trigger `deferred`), which counts as the
+window's manual refresh. The request can be cancelled, and a manual refresh clears it. The record is kept in
+`/conf/dept-addons/component-inventory/state`; the service user's write access is on the parent folder, limited to `/state*`, so
+deleting and recreating the record does not break a waiting refresh.
+
+Checked live on the SDK and on 6.5 LTS (the scenario script `defer.py`, all passed, and the console script `defer-ui.js`): a request
+is refused while the window is open; asking, asking twice and cancelling; the refresh starting by itself; a cancelled request never
+firing; a manual press clearing the request; an automatic refresh that started first dropping it; and the settings restored
+afterwards. Permissions of the waiting refresh were checked on 6.5 (`defer-perm.py`).
+
+Not tested: a full instance restart while a refresh is waiting (only a restart of the add-on's bundle was), and a scheduled run that
+overlaps the waiting refresh.
+
 ## The server log, checked on both platforms (2026-11-29)
 
 The error log of the Cloud Service SDK Author and of the 6.5 LTS Author and Publish was read after a full run, and every WARN and
