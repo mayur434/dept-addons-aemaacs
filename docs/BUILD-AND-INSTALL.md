@@ -45,7 +45,14 @@ baseline may fail to resolve the bundle: the Felix console (`/system/console/bun
 ## Prerequisites
 
 The library page extends the Core Components page and uses their container, title, text and image. AEM as a Cloud Service has them.
-On AEM 6.5 the Core Components must already be installed (a project with a website embeds them in its own `all` package).
+On AEM 6.5 the Core Components must already be installed (a project with a website embeds them in its own `all` package). On a bare
+6.5 LTS (checked with 2.33.0) take the plain `core.wcm.components.all` zip, not the `-cloud` one, and install it **and** its sub-packages
+`core.wcm.components.config`, `core.wcm.components.content` and `core.wcm.components.extensions.amp.content`: installing the container
+alone leaves the components out. Without them the page cannot find its parent component and the library does not render.
+
+On a 6.5 Publish the add-on's configuration lets visitors read `/conf/dept-addons/settings` (the library template and its policies);
+without that read access the page renders without the library. To publish from a local Author, enable the replication agent `publish`
+and give it a real user: the shipped placeholder user makes activation fail silently.
 
 ## Tests
 

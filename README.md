@@ -34,7 +34,7 @@ project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). B
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, compatibility facts, runtime design, phases, open decisions.
 - [docs/context.md](docs/context.md): how the retired VS Code extension implemented every feature (rules, report
   layout, generated runtime, history). The reference for what to build here.
-- Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md).
+- Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md); the finished add-on end to end on [AEM 6.5 LTS](docs/VALIDATION-AEMLTS.md).
 - [docs/PUBLIC-CONTEXT.md](docs/PUBLIC-CONTEXT.md): the text published next to every release.
 - [CHANGELOG.md](CHANGELOG.md).
 
