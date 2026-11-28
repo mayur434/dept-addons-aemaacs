@@ -71,7 +71,7 @@ class ComponentScannerTest {
     }
 
     @Test
-    void readsTheFieldsOfTheExtensionsCatalogEntry() {
+    void readsTheFieldsOfTheCatalogEntryAndIgnoresTheOwnerAndStatusOfEarlierVersions() {
         component(ROOT + "/content/hero", "Acme Content", "jcr:title", "Hero", "jcr:description", "Big banner", "cq:isContainer", true,
                 "catalogOwner", "web", "catalogStatus", "active", "catalogVersion", "2.1.0", "catalogTags", new String[] {"hero", "banner"},
                 "jcr:created", new GregorianCalendar(2026, 0, 1), "jcr:lastModified", new GregorianCalendar(2026, 5, 1));
@@ -99,8 +99,6 @@ class ComponentScannerTest {
         assertFalse(c.hasDesignDialog);
         assertEquals(Arrays.asList("./title", "./text"), Arrays.asList(c.dialog.get(0).name, c.dialog.get(1).name));
         assertEquals("Headline", c.dialog.get(0).label);
-        assertEquals("web", c.owner);
-        assertEquals("active", c.status);
         assertEquals("2.1.0", c.version);
         assertEquals(Arrays.asList("hero", "banner"), c.tags);
         assertEquals(new GregorianCalendar(2026, 0, 1).getTimeInMillis(), c.createdAt);

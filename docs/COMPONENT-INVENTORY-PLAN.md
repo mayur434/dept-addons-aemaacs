@@ -95,7 +95,7 @@ artifacts (decision 7 of the review); the owner's answer so far concerned the Di
 | Console | optimistic save version, dedicated group with the caller's own rights, export / import, dry run, change audit | OSGi seed for defaults | |
 | Generation | explicit empty state, single-flight run, stop, restart-safe, per-project failure isolation, whole-snapshot replace, dialog defaults not exported | incremental scan | |
 | Publish | enable / disable (disable also removes the Publish copy), queue check, per-agent status, one `library.json` plus one usage file per project, each overwritten in place and replicated with the library last | | closed-user-group mode |
-| Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score and facets, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, deprecation banner, relationships and inheritance chain, HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | component duplicate check, Sling Model detection (both removed from the micro-site by the owner; any later return belongs to Content Analysis) |
+| Micro-site | **every feature of the extension's micro-site (owner: all v1, end to end)**: fuzzy search, category pills with the "N more" menu, favourites, sort, quality score, scope filter, deep links, "where used" with the filterable page list, stale banner, empty and error states, preview carousel with lightbox, relationships and inheritance chain, HTL and Content XML snippets, README, keyboard shortcuts, accessibility; plus noindex, no external CDN, no inline script | translated UI text | component duplicate check, Sling Model detection (both removed from the micro-site by the owner; any later return belongs to Content Analysis) |
 | Authoring | page created once by the console, repair if moved or deleted, excluded from language copies, live-copy rollout, navigation and sitemap | more than one library page | |
 | Theme | tokens, isolated CSS, validated client category | brand theme package | |
 | Lifecycle | `schemaVersion`, tolerant front end, explicit template update, uninstall checklist, CI against the newest SDK and 6.5 LTS | | |
@@ -389,6 +389,11 @@ goes into the template, and the page is frozen. The quality dashboard strip and 
   `ui.content` definition files, copied into the bundle at build time and read by a small reader of the package's document view; a test
   fails the build if the package gains a file the reader does not list. Raise `templateVersion` whenever the template changes in a way
   existing installs must get.
+- **Owner and Status removed (owner, 2026-11-28).** Nothing reads, stores or shows a component's `catalogOwner` and `catalogStatus` any
+  more: not the scan, not `library.json` (schema 1.2; an older file still reads, the fields are ignored), not the page data, and on the
+  page not the Status and Owner filters (and with them the whole filter row and its Reset), the overview rows, the card attributes,
+  the owner in the search text and the Deprecated banner (driven only by the status). The quality score re-weighted to dialog 35,
+  README 30, thumbnail 20, version 15. `catalogVersion`, `catalogTags` and `catalogSubCategory` stay.
 - **Removed.** The quality strip (Avg quality, Documented, Governed, Authorable) and `averageQualityScore` in the page data; all
   `data-tip` tooltips and "?" marks on the library page. The per-component quality score, the Quality filter and the detail row stay.
 

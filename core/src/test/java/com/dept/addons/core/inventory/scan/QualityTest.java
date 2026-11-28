@@ -9,28 +9,27 @@ class QualityTest {
 
     @Test
     void aCompleteComponentScoresOneHundred() {
-        Quality q = Quality.of(true, true, true, "team", "active", "1.0");
+        Quality q = Quality.of(true, true, true, "1.0");
         assertEquals(100, q.score);
         assertEquals("A", q.grade);
         assertEquals(0, q.missing.size());
     }
 
     @Test
-    void theWeightsAreTheExtensions() {
-        assertEquals(25, Quality.of(true, false, false, "", "", "").score);
-        assertEquals(20, Quality.of(false, true, false, "", "", "").score);
-        assertEquals(15, Quality.of(false, false, true, "", "", "").score);
-        assertEquals(15, Quality.of(false, false, false, "o", "", "").score);
-        assertEquals(15, Quality.of(false, false, false, "", "s", "").score);
-        assertEquals(10, Quality.of(false, false, false, "", "", "v").score);
+    void theWeightsAddUpToOneHundredWithoutTheOwnerAndTheStatus() {
+        assertEquals(35, Quality.of(true, false, false, "").score);
+        assertEquals(30, Quality.of(false, true, false, "").score);
+        assertEquals(20, Quality.of(false, false, true, "").score);
+        assertEquals(15, Quality.of(false, false, false, "v").score);
+        assertEquals(100, 35 + 30 + 20 + 15);
     }
 
     @Test
-    void missingItemsAreNamedInTheExtensionsWords() {
-        Quality q = Quality.of(false, false, false, "", "", "");
+    void missingItemsAreNamed() {
+        Quality q = Quality.of(false, false, false, "");
         assertEquals(0, q.score);
         assertEquals("F", q.grade);
-        assertEquals(Arrays.asList("author dialog", "README documentation", "thumbnail", "owner", "lifecycle status", "version"), q.missing);
+        assertEquals(Arrays.asList("author dialog", "README documentation", "thumbnail", "version"), q.missing);
     }
 
     @Test

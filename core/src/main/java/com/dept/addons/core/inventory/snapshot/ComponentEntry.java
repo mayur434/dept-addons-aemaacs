@@ -31,9 +31,6 @@ public final class ComponentEntry {
     public final boolean hasEditConfig;
     public final boolean hasDesignDialog;
     public final List<DialogField> dialog;
-    public final String owner;
-    /** Lifecycle status: draft, active or deprecated (empty when the component does not say). */
-    public final String status;
     public final String version;
     public final List<String> tags;
     public final long createdAt;
@@ -65,8 +62,6 @@ public final class ComponentEntry {
         this.hasEditConfig = b.hasEditConfig;
         this.hasDesignDialog = b.hasDesignDialog;
         this.dialog = Collections.unmodifiableList(new ArrayList<DialogField>(b.dialog));
-        this.owner = b.owner;
-        this.status = b.status;
         this.version = b.version;
         this.tags = Collections.unmodifiableList(new ArrayList<String>(b.tags));
         this.createdAt = b.createdAt;
@@ -95,8 +90,6 @@ public final class ComponentEntry {
         b.hasEditConfig = hasEditConfig;
         b.hasDesignDialog = hasDesignDialog;
         b.dialog = dialog;
-        b.owner = owner;
-        b.status = status;
         b.version = version;
         b.tags = tags;
         b.createdAt = createdAt;
@@ -133,8 +126,6 @@ public final class ComponentEntry {
         private boolean hasEditConfig;
         private boolean hasDesignDialog;
         private List<DialogField> dialog = new ArrayList<DialogField>();
-        private String owner = "";
-        private String status = "";
         private String version = "";
         private List<String> tags = new ArrayList<String>();
         private long createdAt;
@@ -168,9 +159,7 @@ public final class ComponentEntry {
             this.dialog = fields;
             return this;
         }
-        public Builder governance(String owner, String status, String version, List<String> tags) {
-            this.owner = owner;
-            this.status = status;
+        public Builder governance(String version, List<String> tags) {
             this.version = version;
             this.tags = tags;
             return this;

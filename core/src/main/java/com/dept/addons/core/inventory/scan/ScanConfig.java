@@ -14,8 +14,8 @@ import java.util.Set;
 /**
  * What the component scan excludes and which property names it reads. {@link #defaults()} are the extension's defaults
  * ({@code defaults.ts}): hidden components and structural ones (containers, parsys, pages) are not in a component
- * library, and the governance properties are {@code catalogOwner}, {@code catalogStatus}, {@code catalogVersion},
- * {@code catalogTags} and {@code catalogSubCategory}.
+ * library, and the properties read from a component are {@code catalogVersion}, {@code catalogTags} and
+ * {@code catalogSubCategory}.
  */
 public final class ScanConfig {
 
@@ -27,14 +27,12 @@ public final class ScanConfig {
     public final List<String> thumbnailNames;
     /** Category key (first folder under the component root) to display label. */
     public final Map<String, String> categoryLabels;
-    public final String ownerProperty;
-    public final String statusProperty;
     public final String versionProperty;
     public final String tagsProperty;
     public final String subCategoryProperty;
 
     public ScanConfig(Set<String> excludedGroups, Set<String> excludedLeafNames, List<String> excludedSuperTypeTokens,
-            List<String> thumbnailNames, Map<String, String> categoryLabels, String ownerProperty, String statusProperty,
+            List<String> thumbnailNames, Map<String, String> categoryLabels,
             String versionProperty, String tagsProperty, String subCategoryProperty) {
         this.excludedGroups = Collections.unmodifiableSet(new HashSet<String>(excludedGroups));
         Set<String> leaf = new HashSet<String>();
@@ -49,8 +47,6 @@ public final class ScanConfig {
         this.excludedSuperTypeTokens = Collections.unmodifiableList(tokens);
         this.thumbnailNames = Collections.unmodifiableList(new java.util.ArrayList<String>(thumbnailNames));
         this.categoryLabels = Collections.unmodifiableMap(new HashMap<String, String>(categoryLabels));
-        this.ownerProperty = ownerProperty;
-        this.statusProperty = statusProperty;
         this.versionProperty = versionProperty;
         this.tagsProperty = tagsProperty;
         this.subCategoryProperty = subCategoryProperty;
@@ -86,7 +82,7 @@ public final class ScanConfig {
         }
         return new ScanConfig(groups, names, superTypes,
                 Arrays.asList("thumbnail.png", "thumbnail.svg", "thumbnail.jpg"), Collections.<String, String>emptyMap(),
-                "catalogOwner", "catalogStatus", "catalogVersion", "catalogTags", "catalogSubCategory");
+                "catalogVersion", "catalogTags", "catalogSubCategory");
     }
 
     /**
@@ -114,7 +110,7 @@ public final class ScanConfig {
 
     /** Same configuration with other category labels. */
     public ScanConfig withCategoryLabels(Map<String, String> labels) {
-        return new ScanConfig(excludedGroups, excludedLeafNames, excludedSuperTypeTokens, thumbnailNames, labels, ownerProperty,
-                statusProperty, versionProperty, tagsProperty, subCategoryProperty);
+        return new ScanConfig(excludedGroups, excludedLeafNames, excludedSuperTypeTokens, thumbnailNames, labels,
+                versionProperty, tagsProperty, subCategoryProperty);
     }
 }

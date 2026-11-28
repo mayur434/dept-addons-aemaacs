@@ -25,8 +25,7 @@ import org.apache.sling.api.resource.ValueMap;
  *   <li>helper components (container, grid, parsys, page) are left out unless the console switched that off, as are the names
  *       and super types the console lists ({@link ScanConfig#hides});</li>
  *   <li>its {@code name} is the folder path under the component root, its category the first folder of that path;</li>
- *   <li>the dialog is its own or the inherited one, the quality score counts dialog, README, thumbnail, owner, status and
- *       version;</li>
+ *   <li>the dialog is its own or the inherited one, the quality score counts dialog, README, thumbnail and version;</li>
  *   <li>README and thumbnail are only looked up by path in {@code <assetRoot>/<name>/} (the DAM) to record that they exist; the
  *       library page reads them from the DAM when it is requested.</li>
  * </ul>
@@ -85,8 +84,6 @@ public final class ComponentScanner {
             RunBudget budget) {
         ValueMap props = c.getProperties();
         String name = c.getPath().substring(project.componentRoot().length() + 1);
-        String owner = props.get(cfg.ownerProperty, "");
-        String status = props.get(cfg.statusProperty, "");
         String version = props.get(cfg.versionProperty, "");
 
         DialogReader.Found dialog = DialogReader.find(resolver, c);
@@ -104,7 +101,7 @@ public final class ComponentScanner {
             }
             thumbnail = ImageSelection.of(names, cfg.thumbnailNames).thumbnail != null;
         }
-        Quality q = Quality.of(hasDialog, readme, thumbnail, owner, status, version);
+        Quality q = Quality.of(hasDialog, readme, thumbnail, version);
 
         int slash = name.indexOf('/');
         String categoryKey = slash > 0 ? name.substring(0, slash) : "";
@@ -131,7 +128,7 @@ public final class ComponentScanner {
                 .container(c.isContainer())
                 .dialog(hasDialog, hasDialog && !dialog.own, c.getLocalResource("cq:editConfig") != null,
                         c.getLocalResource("cq:design_dialog") != null, fields)
-                .governance(owner, status, version, tags(props, cfg.tagsProperty))
+                .governance(version, tags(props, cfg.tagsProperty))
                 .dates(created, updated)
                 .quality(readme, q.score, q.grade, q.missing)
                 .tech(TechnicalReader.read(resolver, c, project.name, dialog, budget))

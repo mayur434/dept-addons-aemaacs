@@ -19,7 +19,7 @@ class ConsoleManualTest {
     @Test
     void everyTabAndTheFileNamesTheManualPromisesAreMentioned() {
         String html = ConsoleManual.html();
-        for (String word : new String[] { "Page tab", "Projects tab", "Components tab", "Detail page tab", "Refresh &amp; publish tab", "catalogOwner",
+        for (String word : new String[] { "Page tab", "Projects tab", "Components tab", "Detail page tab", "Refresh &amp; publish tab", "catalogVersion",
                 "thumbnail.png", "?sections=", "Update template", "once every 3 hours", "Refresh now is locked", "Refresh when available" }) {
             assertTrue(html.contains(word), word);
         }

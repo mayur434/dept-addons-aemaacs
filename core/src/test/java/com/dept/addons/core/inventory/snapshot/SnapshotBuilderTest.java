@@ -26,7 +26,7 @@ class SnapshotBuilderTest {
                 .title(title).description("Shows " + title).group("Content").category("content", "Content").subCategory("Content")
                 .dialog(true, false, false, false, Arrays.asList(new DialogField("./title", "Title", "textfield", true),
                         new DialogField("./text", "Text", "richtext", false)))
-                .governance("web-team", "active", "1.0.0", Arrays.asList("hero", "marketing"))
+                .governance("1.0.0", Arrays.asList("hero", "marketing"))
                 .dates(1_700_000_000_000L, 1_760_000_000_000L)
                 .quality(true, 90, "A", Collections.<String>emptyList())
                 .usage(2, Arrays.asList(new PageRef("/content/" + project + "/en", "Home"), new PageRef("/content/" + project + "/en/a", "A")));
@@ -73,7 +73,7 @@ class SnapshotBuilderTest {
     void theLibraryHoldsTheSettingsTheProjectsAndEveryComponentInOneFile() {
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/a", "A"), comp("acme", "content/b", "B"))));
         String m = text(f.library());
-        assertTrue(m.contains("\"schemaVersion\":\"1.1\""), m);
+        assertTrue(m.contains("\"schemaVersion\":\"1.2\""), m);
         assertTrue(m.contains("\"generatedAt\":\"2026-11-22T10:00:00Z\""), m);
         assertTrue(m.contains("\"assetRoot\":\"/content/dam/acme/catalog\""), m);
         assertTrue(m.contains("\"componentCount\":2"), m);
@@ -96,11 +96,14 @@ class SnapshotBuilderTest {
         SnapshotFiles f = SnapshotBuilder.build(input(Arrays.asList(comp("acme", "content/hero", "Hero"))));
         String library = text(f.library());
         for (String expected : new String[] {"\"key\":\"acme:content/hero\"", "\"name\":\"content/hero\"", "\"title\":\"Hero\"",
-            "\"category\":\"Content\"", "\"categoryKey\":\"content\"", "\"subCategory\":\"Content\"", "\"owner\":\"web-team\"",
-            "\"status\":\"active\"", "\"qualityGrade\":\"A\"", "\"usageCount\":2", "\"hasDialog\":true", "\"documented\":true",
+            "\"category\":\"Content\"", "\"categoryKey\":\"content\"", "\"subCategory\":\"Content\"",
+            "\"qualityGrade\":\"A\"", "\"usageCount\":2", "\"hasDialog\":true", "\"documented\":true",
             "\"version\":\"1.0.0\"", "\"tags\":[\"hero\",\"marketing\"]", "\"name\":\"./title\""}) {
             assertTrue(library.contains(expected), expected + " missing from " + library);
         }
+        // the owner and the lifecycle status of a component are not read, stored or shown any more (owner decision 2026-11-28)
+        assertFalse(library.contains("\"owner\":"), library);
+        assertFalse(library.contains("\"status\":"), library);
     }
 
     @Test

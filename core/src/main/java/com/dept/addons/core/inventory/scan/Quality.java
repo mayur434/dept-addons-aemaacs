@@ -5,8 +5,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The extension's quality score (context.md section 4.6): author dialog 25, README 20, thumbnail 15, owner 15, lifecycle
- * status 15, version 10, so 100 in all. Grades: A from 90, B 80, C 70, D 60, otherwise F.
+ * The quality score: author dialog 35, README 30, thumbnail 20, version 15, so 100 in all. (The owner and the lifecycle status of the
+ * extension's score are gone with those two properties, and their 30 points went to what is left.) Grades: A from 90, B 80, C 70,
+ * D 60, otherwise F.
  */
 public final class Quality {
 
@@ -20,36 +21,26 @@ public final class Quality {
         this.missing = Collections.unmodifiableList(missing);
     }
 
-    public static Quality of(boolean dialog, boolean readme, boolean thumbnail, String owner, String status, String version) {
+    public static Quality of(boolean dialog, boolean readme, boolean thumbnail, String version) {
         int score = 0;
         List<String> missing = new ArrayList<String>();
         if (dialog) {
-            score += 25;
+            score += 35;
         } else {
             missing.add("author dialog");
         }
         if (readme) {
-            score += 20;
+            score += 30;
         } else {
             missing.add("README documentation");
         }
         if (thumbnail) {
-            score += 15;
+            score += 20;
         } else {
             missing.add("thumbnail");
         }
-        if (!owner.isEmpty()) {
-            score += 15;
-        } else {
-            missing.add("owner");
-        }
-        if (!status.isEmpty()) {
-            score += 15;
-        } else {
-            missing.add("lifecycle status");
-        }
         if (!version.isEmpty()) {
-            score += 10;
+            score += 15;
         } else {
             missing.add("version");
         }

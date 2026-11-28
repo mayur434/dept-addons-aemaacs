@@ -16,7 +16,7 @@ After the first refresh the page is at `/content/dept-addons/component-library`.
 
 ## What visitors see
 
-- **The listing:** a card per component, with search, category chips, Status and Owner filters, sorting and favourites (kept in the visitor's browser). Keys: `/` search, `f` favourites, `?` help.
+- **The listing:** a card per component, with search, category chips, sorting and favourites (kept in the visitor's browser). Keys: `/` search, `f` favourites, `?` help.
 - **A component page:**
   - **Overview:** what it is, what it is built on, where it is used.
   - **Authoring options:** every dialog option with its property name, data type, default, validation, limits, choices and tooltip.
@@ -40,8 +40,6 @@ Publish these files for them to show on Publish.
 
 Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 
-- `catalogOwner`: the team that looks after it.
-- `catalogStatus`: `active`, `deprecated` and so on.
 - `catalogVersion`: for example `1.2.0`.
 - `catalogTags`: words that help search.
 - `catalogSubCategory`: the heading it is listed under.

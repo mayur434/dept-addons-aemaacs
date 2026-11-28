@@ -27,7 +27,7 @@ import java.util.TreeMap;
  */
 public final class SnapshotBuilder {
 
-    public static final String SCHEMA_VERSION = "1.1";
+    public static final String SCHEMA_VERSION = "1.2";
     static final int HASH_LENGTH = 16;
 
     private SnapshotBuilder() {
@@ -134,8 +134,6 @@ public final class SnapshotBuilder {
         r.put("categoryKey", c.categoryKey);
         r.put("subCategory", Redactor.clean(c.subCategory));
         r.put("superType", c.superType.isEmpty() ? "" : normalise(c.superType));
-        r.put("owner", Redactor.clean(c.owner));
-        r.put("status", Redactor.clean(c.status));
         r.put("hasDialog", c.hasDialog);
         r.put("documented", c.documented);
         r.put("qualityScore", c.qualityScore);

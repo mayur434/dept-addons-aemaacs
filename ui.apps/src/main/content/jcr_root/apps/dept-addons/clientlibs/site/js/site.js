@@ -7,13 +7,13 @@
 (function () {
     "use strict";
 
-    /* Full catalog dataset, shared between listing, facets, and detail relationships. */
+    /* Full catalog dataset, shared between listing and detail relationships. */
     var catalogData = null;
     /* leaf component name -> count of distinct categories (sites) instantiating it. */
     var reuseCounts = {};
 
     /* ------ helpers ------ */
-    /* Escapes quotes as well as <, > and &: values (titles, owners, DAM file names) are written inside
+    /* Escapes quotes as well as <, > and &: values (titles, DAM file names) are written inside
        quoted HTML attributes, where an unescaped " lets authored content break out and add handlers. */
     function esc(s) {
         return String(s == null ? "" : s)
@@ -420,7 +420,7 @@
         var uc = comp.usageCount || 0;
         var fieldNames = (comp.dialogFields || []).map(function (f) { return (f.label || "") + " " + String(f.name || "").replace(/^\.\//, ""); }).join(", ");
         var tagsList = (comp.tags || []).join(", ");
-        var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-owner="' + esc(comp.owner) + '" data-status="' + esc(comp.status) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
+        var html = '<div class="dept-lib-card' + (uc === 0 ? ' dept-lib-card--unused' : '') + '" data-title="' + esc(comp.title) + '" data-desc="' + esc(comp.description) + '" data-group="' + esc(comp.group) + '" data-category="' + esc(category) + '" data-subcategory="' + esc(sub) + '" data-name="' + esc(comp.name) + '" data-usage="' + uc + '" data-fields="' + esc(fieldNames) + '" data-tags="' + esc(tagsList) + '">';
         html += '<button type="button" class="dept-lib-card__fav" aria-label="Add to favorites"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
         html += '<a class="dept-lib-card__link" href="' + esc(href) + '">';
         html += '<div class="dept-lib-card__arrow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
@@ -510,8 +510,6 @@
         pillsContainer.innerHTML = pillsHtml;
         buildMoreMenu(pillsContainer, overflow, categories);
 
-                renderFacets(data.components);
-
         renderSections(data, getSortMode());
 
         var searchInput = document.querySelector(".dept-lib-search__input");
@@ -535,7 +533,7 @@
                 searchTimer = setTimeout(function () {
                     _searchState.needle = input.value.trim();
                     writeUrlState({ search: _searchState.needle });
-                    applyFilters(input.value, getActiveFilter(), getFacetState());
+                    applyFilters(input.value, getActiveFilter());
                 }, 120);
             });
         }
@@ -543,16 +541,15 @@
             scopeSelect.addEventListener("change", function () {
                 _searchState.scope = this.value;
                 writeUrlState({ scope: _searchState.scope });
-                applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
+                applyFilters(searchInput ? searchInput.value : "", getActiveFilter());
             });
         }
         bindPills(searchInput);
-        bindFacets(searchInput);
         bindSort(searchInput, data);
         bindFavorites();
 
         var hasActiveFilter = urlState.search || (urlState.searchScope && urlState.searchScope !== "all") || urlState.favorites || activeCategory;
-        if (hasActiveFilter) applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
+        if (hasActiveFilter) applyFilters(searchInput ? searchInput.value : "", getActiveFilter());
     }
 
     /* ------ sorting (default: usage high -> low) ------ */
@@ -644,62 +641,10 @@
         if (!el) return;
         el.addEventListener("change", function () {
             renderSections(data, el.value);
-            applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
+            applyFilters(searchInput ? searchInput.value : "", getActiveFilter());
             bindFavorites(data);
             writeUrlState({ sort: el.value });
         });
-    }
-
-    /* ------ facets (Status / Owner) ------ */
-    function uniqueValues(components, key) {
-        var seen = {};
-        var out = [];
-        for (var i = 0; i < components.length; i++) {
-            var v = (components[i][key] || "").trim();
-            if (v && !seen[v]) { seen[v] = true; out.push(v); }
-        }
-        return out.sort();
-    }
-
-    function selectFacet(id, label, values) {
-        var html = '<label class="dept-lib-facet"><span class="dept-lib-facet__label">' + esc(label) + '</span>';
-        html += '<select class="dept-lib-facet__select" id="' + id + '"><option value="">All</option>';
-        for (var i = 0; i < values.length; i++) {
-            html += '<option value="' + esc(values[i]) + '">' + esc(values[i]) + "</option>";
-        }
-        return html + "</select></label>";
-    }
-
-    function renderFacets(components) {
-        var container = document.getElementById("dept-lib-facets");
-        if (!container) return;
-        var html = selectFacet("dept-lib-facet-status", "Status", uniqueValues(components, "status"));
-        html += selectFacet("dept-lib-facet-owner", "Owner", uniqueValues(components, "owner"));
-        html += '<button type="button" class="dept-lib-facet__reset" id="dept-lib-facet-reset">Reset</button>';
-        container.innerHTML = html;
-    }
-
-    function getFacetState() {
-        function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
-        return { status: val("dept-lib-facet-status"), owner: val("dept-lib-facet-owner") };
-    }
-
-    function bindFacets(searchInput) {
-        var container = document.getElementById("dept-lib-facets");
-        if (!container) return;
-        container.addEventListener("change", function () {
-            applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
-        });
-        var reset = document.getElementById("dept-lib-facet-reset");
-        if (reset) {
-            reset.addEventListener("click", function () {
-                ["dept-lib-facet-status", "dept-lib-facet-owner"].forEach(function (id) {
-                    var el = document.getElementById(id);
-                    if (el) el.value = "";
-                });
-                applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
-            });
-        }
     }
 
     function getActiveFilter() {
@@ -800,7 +745,7 @@
                 closeMoreMenu();
                 btn.focus();
                 writeUrlState({ category: filter });
-                applyFilters(searchInput ? searchInput.value : "", filter, getFacetState());
+                applyFilters(searchInput ? searchInput.value : "", filter);
             });
         });
         document.addEventListener("click", closeMoreMenu);
@@ -818,7 +763,7 @@
                     _searchState.showFavOnly = pill.classList.contains("dept-lib-pill--active");
                     pill.setAttribute("aria-pressed", _searchState.showFavOnly ? "true" : "false");
                     writeUrlState({ favorites: _searchState.showFavOnly });
-                    applyFilters(searchInput ? searchInput.value : "", getActiveFilter(), getFacetState());
+                    applyFilters(searchInput ? searchInput.value : "", getActiveFilter());
                     return;
                 }
                 clearCategoryPills();
@@ -826,7 +771,7 @@
                 pill.setAttribute("aria-pressed", "true");
                 writeUrlState({ category: filter });
                 var query = searchInput ? searchInput.value : "";
-                applyFilters(query, filter, getFacetState());
+                applyFilters(query, filter);
             });
         });
         bindMoreMenu(searchInput);
@@ -834,9 +779,8 @@
 
     var _searchState = { needle: "", scope: "all", showFavOnly: false };
 
-    function applyFilters(query, category, facets) {
+    function applyFilters(query, category) {
         query = (query || "").trim();
-        facets = facets || {};
         var scope = _searchState.scope;
         var favOnly = _searchState.showFavOnly;
         var cards = document.querySelectorAll(".dept-lib-card");
@@ -855,14 +799,12 @@
             } else {
                 hay = (card.getAttribute("data-title") || "") + " " + (card.getAttribute("data-desc") || "") + " " +
                     (card.getAttribute("data-group") || "") + " " + cat + " " + (card.getAttribute("data-subcategory") || "") + " " +
-                    fieldsVal + " " + (card.getAttribute("data-tags") || "") + " " + (card.getAttribute("data-owner") || "");
+                    fieldsVal + " " + (card.getAttribute("data-tags") || "");
             }
             var score = fuzzyScore(query, hay);
             var matchCategory = !category || cat === category;
             var matchFav = !favOnly || isFavorite(card.getAttribute("data-name") || "");
-            var matchStatus = !facets.status || (card.getAttribute("data-status") || "") === facets.status;
-            var matchOwner = !facets.owner || (card.getAttribute("data-owner") || "") === facets.owner;
-            var show = score > 0 && matchCategory && matchFav && matchStatus && matchOwner;
+            var show = score > 0 && matchCategory && matchFav;
             card.style.display = show ? "" : "none";
             card.setAttribute("data-score", score);
             var titleEl = card.querySelector(".dept-lib-card__title");
@@ -927,14 +869,6 @@
         html += '<h1 class="dept-lib-detail__title">' + esc(comp.title) + "</h1>";
         html += '<p class="dept-lib-detail__desc">' + esc(comp.description || "A shared component from the " + groupLabel(comp.group) + " group.") + "</p>";
         html += "</div>";
-
-        if (comp.deprecated || String(comp.status || "").toLowerCase() === "deprecated") {
-            html += '<div class="dept-lib-deprecation-banner" role="alert">';
-            html += '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-            html += '<div class="dept-lib-deprecation-banner__text"><strong>Deprecated</strong>';
-            html += '<span>' + esc(comp.deprecationNote || "This component is deprecated and should not be used in new pages.") + '</span>';
-            html += '</div></div>';
-        }
 
         html += carouselSection(comp);
 
@@ -1008,8 +942,6 @@
         if (ov.inplaceEditing) html += infoRow("Editing", "Can be edited in place on the page");
         html += infoRow("Example images", esc((comp.layouts || []).length));
         if (carried.indexOf("tech") >= 0 && comp.resourceType) html += infoRow("Resource type", "<code>" + esc(comp.resourceType) + "</code>");
-        if (comp.owner) html += infoRow("Owner", esc(comp.owner));
-        if (comp.status) html += infoRow("Status", esc(comp.status));
         if (comp.version) html += infoRow("Version", esc(comp.version));
         if (comp.tags && comp.tags.length) html += infoRow("Tags", esc(comp.tags.join(", ")));
         var updatedLabel = formatDate(comp.updatedAt);
@@ -1607,7 +1539,7 @@
                 }
                 // An open dialog handles its own Escape; never also clear the search behind it.
                 if (anyModalOpen) return;
-                // Only the search box clears itself: Escape in a facet select or any other field must not wipe the search.
+                // Only the search box clears itself: Escape in any other field must not wipe the search.
                 if (input && e.target === input) {
                     input.value = ""; input.dispatchEvent(new Event("input")); input.blur();
                     focusedIdx = -1; setCardFocus(getVisibleCards(), -1); e.preventDefault(); return;

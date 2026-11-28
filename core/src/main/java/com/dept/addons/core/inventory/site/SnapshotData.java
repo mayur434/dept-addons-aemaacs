@@ -119,8 +119,6 @@ public final class SnapshotData {
         public String categoryKey = "";
         public String subCategory = "";
         public String superType = "";
-        public String owner = "";
-        public String status = "";
         public String qualityGrade = "";
         public boolean hasDialog;
         public boolean documented;

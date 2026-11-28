@@ -407,7 +407,12 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 
 /* ---------- COMPONENT GRID ---------- */
 .dept-lib-content {
-    max-width: calc(var(--dept-lib-max-width) + 80px);
+    /* The padding sits outside the max width (content-box), so the column is the max width
+       plus 2 x 40px. This used to be calc(var(--dept-lib-max-width) + 80px), but the AEM 6.5
+       clientlib minifier drops the spaces around "+", which makes the rule invalid and left
+       the page uncentred on 6.5. Keep this file free of calc() with + or -. */
+    box-sizing: content-box;
+    max-width: var(--dept-lib-max-width);
     margin: 0 auto;
     padding: 40px;
 }
@@ -1311,70 +1316,8 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 }
 
 /* ============================================================
-   Facets and detail relationships
+   Detail relationships
    ============================================================ */
-.dept-lib-facets {
-    max-width: var(--dept-lib-max-width);
-    margin-left: auto;
-    margin-right: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 14px;
-    padding: 14px 0 2px;
-    border-top: 1px solid var(--dept-lib-border-light);
-    margin-top: 14px;
-}
-.dept-lib-facet {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
-}
-.dept-lib-facet__label {
-    color: var(--dept-lib-text-muted);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-}
-.dept-lib-facet__select {
-    appearance: none;
-    background: var(--dept-lib-surface);
-    border: 1px solid var(--dept-lib-border);
-    border-radius: var(--dept-lib-radius-sm);
-    padding: 7px 28px 7px 12px;
-    font: inherit;
-    font-size: 13px;
-    color: var(--dept-lib-text);
-    cursor: pointer;
-    min-width: 150px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A94A6' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-}
-.dept-lib-facet__select:focus {
-    outline: none;
-    border-color: var(--dept-lib-accent);
-    box-shadow: 0 0 0 3px var(--dept-lib-focus-ring);
-}
-.dept-lib-facet__reset {
-    margin-left: auto;
-    align-self: flex-end;
-    background: none;
-    border: 1px solid var(--dept-lib-border);
-    border-radius: var(--dept-lib-radius-sm);
-    padding: 8px 14px;
-    font: inherit;
-    font-size: 13px;
-    color: var(--dept-lib-text-secondary);
-    cursor: pointer;
-    transition: var(--dept-lib-transition);
-}
-.dept-lib-facet__reset:hover {
-    background: var(--dept-lib-surface-hover);
-    color: var(--dept-lib-text);
-}
-
 .dept-lib-relations {
     margin-top: 28px;
     padding: 24px;
@@ -1451,14 +1394,6 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
     font-size: 11px;
     color: var(--dept-lib-text-muted);
     white-space: nowrap;
-}
-@media (max-width: 768px) {
-    .dept-lib-facet__select {
-        min-width: 120px;
-    }
-    .dept-lib-facet__reset {
-        margin-left: 0;
-    }
 }
 
 /* Authoring options list (designer-facing detail view) */
@@ -1593,13 +1528,6 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 .dept-lib-card--unused { border-left: 3px solid var(--dept-lib-text-muted); }
 .dept-lib-card--unused .dept-lib-usage--none { color: #b45309; font-weight: 600; }
 
-/* ---------- DEPRECATION BANNER ---------- */
-.dept-lib-deprecation-banner { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; padding: 16px 20px; background: #FEF3C7; border: 1px solid #F59E0B; border-radius: var(--dept-lib-radius); }
-.dept-lib-deprecation-banner svg { flex-shrink: 0; width: 22px; height: 22px; color: #B45309; margin-top: 1px; }
-.dept-lib-deprecation-banner__text { display: flex; flex-direction: column; gap: 4px; }
-.dept-lib-deprecation-banner__text strong { font-size: 15px; color: #7c2d12; }
-.dept-lib-deprecation-banner__text span { font-size: 14px; color: #78350F; line-height: 1.5; }
-
 /* ---------- DEPENDENCY CHAIN ---------- */
 .dept-lib-dep-chain { margin: 0 0 32px; padding: 24px; background: var(--dept-lib-surface); border: 1px solid var(--dept-lib-border); border-radius: var(--dept-lib-radius-lg); }
 .dept-lib-dep-chain__title { margin: 0 0 16px; font-size: 16px; font-weight: 700; color: var(--dept-lib-text); }
@@ -1661,7 +1589,6 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 /* Controls above remove the default outline and only tint their border on :focus; keyboard users need a visible ring. */
 .dept-lib-library .dept-lib-search__input:focus-visible,
 .dept-lib-library .dept-lib-search-scope__select:focus-visible,
-.dept-lib-library .dept-lib-facet__select:focus-visible,
 .dept-lib-library .dept-lib-usage-modal__filter:focus-visible,
 .dept-lib-library .dept-lib-carousel:focus-visible,
 .dept-lib-library .dept-lib-card__link:focus-visible,
@@ -1730,7 +1657,7 @@ body { margin: 0; background: var(--dept-lib-bg); color: var(--dept-lib-text); }
 .dept-lib-skip:focus { top: 12px; outline: 3px solid #fff; box-shadow: 0 0 0 6px #111; }
 .dept-lib-library:focus { outline: none; }
 @media (forced-colors: active) {
-    .dept-lib-card, .dept-lib-pill, .dept-lib-search__input, .dept-lib-facet__select, .dept-lib-search-scope__select,
+    .dept-lib-card, .dept-lib-pill, .dept-lib-search__input, .dept-lib-search-scope__select,
     .dept-lib-sort__select, .dept-lib-card__fav, .dept-lib-more, .dept-lib-usage-modal__panel, .dept-lib-shortcuts-modal__panel { border: 1px solid CanvasText; }
     .dept-lib-pill--active, .dept-lib-pill[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

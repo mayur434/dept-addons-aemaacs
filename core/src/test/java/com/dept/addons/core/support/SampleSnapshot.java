@@ -21,7 +21,7 @@ public final class SampleSnapshot {
         ComponentEntry e = ComponentEntry.builder("acme", "content/hero", "acme/components/content/hero").title(title).description("Big banner")
                 .group("G").category("content", "Content").subCategory("G").superType("core/wcm/components/teaser/v2/teaser")
                 .dialog(true, false, true, false, Arrays.asList(new DialogField("./title", "Headline", "granite/ui/x/textfield", true)))
-                .governance("web", "active", "2.1.0", Arrays.asList("hero")).dates(1_700_000_000_000L, 1_760_000_000_000L)
+                .governance("2.1.0", Arrays.asList("hero")).dates(1_700_000_000_000L, 1_760_000_000_000L)
                 .quality(true, 90, "A", Collections.<String>emptyList())
                 .usage(2, Arrays.asList(new PageRef("/content/acme/en", "Home"), new PageRef("/content/acme/en/a", "A"))).build();
         return SnapshotBuilder.build(new SnapshotInput(Instant.parse("2026-11-22T10:00:00Z"), "0.1.0", "Acme Library", "d", "published", "h",

@@ -120,8 +120,6 @@ public final class LibraryBootstrap {
         c.put("hasEditConfig", Boolean.valueOf(detail.hasEditConfig));
         c.put("hasDesignDialog", Boolean.valueOf(detail.hasDesignDialog));
         c.put("dialogFields", authors ? fields(detail, selected) : new ArrayList<Object>());
-        c.put("owner", row.owner);
-        c.put("status", row.status);
         c.put("version", detail.version);
         c.put("tags", detail.tags);
         c.put("usageCount", Integer.valueOf(row.usageCount));

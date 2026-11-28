@@ -6,6 +6,19 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- The library page was not centred on AEM 6.5 (cards and sections ran to the left edge while AEMaaCS was centred). The 6.5 clientlib
+  minifier removes the spaces around `+` in `calc(var(--dept-lib-max-width) + 80px)`, which made the rule invalid. The content column now
+  uses `max-width: var(--dept-lib-max-width)` with the padding outside it (same 1280px column), and has no `calc()` with `+` or `-`.
+
+### Removed
+- Status and Owner (owner request: they were not used). A component's `catalogOwner` and `catalogStatus` are no longer read, stored
+  in the library file (schema 1.2) or sent to the page, and the library page has no Status and Owner filters (so no filter row and no
+  Reset), no Owner and Status rows in the overview, no `data-owner` and `data-status` on the cards, no owner in the search text and no
+  Deprecated banner (it was driven only by the status). The quality score no longer counts them: dialog 35, README 30, thumbnail 20,
+  version 15 (still 100 in all, still stored, not shown). A library file written by an earlier version still reads; the two fields
+  are ignored. The properties may stay on components and do no harm.
+
+### Fixed
 - On the AEM 6.5 LTS Publish the library page showed only its top and footer, without styling, and not the library itself. Visitors cannot
   read `/conf` there, so the page could not read the template structure or the policies ("template has no structure support" in the log).
   The Publish configuration now lets everyone read `/conf/dept-addons/settings` (the template and its policies) and nothing else: the

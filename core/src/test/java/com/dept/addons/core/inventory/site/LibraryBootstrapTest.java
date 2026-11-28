@@ -27,8 +27,6 @@ class LibraryBootstrapTest {
         r.category = "Content";
         r.categoryKey = "content";
         r.subCategory = "Content";
-        r.owner = "web";
-        r.status = "active";
         r.qualityScore = 80;
         r.qualityGrade = "B";
         r.usageCount = 3;
@@ -124,6 +122,8 @@ class LibraryBootstrapTest {
         assertEquals("content", c.get("categoryKey"));
         assertEquals("acme/components/content/hero", c.get("resourceType"));
         assertEquals(3, c.get("usageCount"));
+        assertFalse(c.containsKey("owner"), "a component's owner is not sent to the page any more");
+        assertFalse(c.containsKey("status"), "nor its lifecycle status");
         assertEquals("README.md", c.get("readmePath"), "the listing's Documented count");
         assertEquals("/content/dam/acme/catalog/content/hero/thumbnail.png", c.get("thumbnailPath"));
         assertEquals(2, c.get("layoutCount"));
