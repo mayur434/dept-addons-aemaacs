@@ -1,10 +1,9 @@
-package com.dept.addons.core.inventory.settings;
+package com.dept.addons.core.common.validation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-
-import com.dept.addons.core.inventory.settings.PathPolicy.Kind;
+import com.dept.addons.core.common.validation.PathPolicy.Kind;
 import org.junit.jupiter.api.Test;
 
 class PathPolicyTest {

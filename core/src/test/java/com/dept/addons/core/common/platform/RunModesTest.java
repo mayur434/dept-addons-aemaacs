@@ -1,8 +1,7 @@
-package com.dept.addons.core.platform;
+package com.dept.addons.core.common.platform;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.HashSet;

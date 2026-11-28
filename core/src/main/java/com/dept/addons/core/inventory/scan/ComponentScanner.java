@@ -2,9 +2,11 @@ package com.dept.addons.core.inventory.scan;
 
 import com.day.cq.wcm.api.components.Component;
 import com.day.cq.wcm.api.components.ComponentManager;
+import com.dept.addons.core.common.component.DialogField;
+import com.dept.addons.core.common.component.DialogReader;
+import com.dept.addons.core.common.run.RunBudget;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.snapshot.ComponentEntry;
-import com.dept.addons.core.inventory.snapshot.DialogField;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;

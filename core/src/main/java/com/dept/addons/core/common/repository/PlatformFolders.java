@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.settings;
+package com.dept.addons.core.common.repository;
 
 import java.util.Arrays;
 import java.util.Collections;

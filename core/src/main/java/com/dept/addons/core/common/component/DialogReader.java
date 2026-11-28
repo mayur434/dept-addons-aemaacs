@@ -1,7 +1,7 @@
-package com.dept.addons.core.inventory.scan;
+package com.dept.addons.core.common.component;
 
 import com.day.cq.wcm.api.components.Component;
-import com.dept.addons.core.inventory.snapshot.DialogField;
+import com.dept.addons.core.common.run.RunBudget;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,7 +22,7 @@ import org.apache.sling.api.resource.ValueMap;
  * path; what the API does not give is the content of a Granite dialog, so the fields are read from the dialog's resources: the
  * nodes named {@code ./something}, without the helper fields ({@code ./title@Delete}) and the hidden {@code ./sling:*} and
  * {@code ./jcr:*} fields. Besides the name, label, type and "required", each field carries the title of its tab, its help text
- * and a short summary of its choices or limits. Default values are never read.
+ * and a short summary of its choices or limits. Default values are only the ones the dialog definition ships with; nothing an author entered is read.
  */
 public final class DialogReader {
 

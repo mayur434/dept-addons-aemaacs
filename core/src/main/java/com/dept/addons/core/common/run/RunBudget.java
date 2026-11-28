@@ -1,17 +1,17 @@
-package com.dept.addons.core.inventory.scan;
+package com.dept.addons.core.common.run;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /**
- * Keeps one run polite and bounded. Every node the scan touches calls {@link #checkpoint()}, which
+ * Keeps one background run polite and bounded. Every node a run touches calls {@link #checkpoint()}, which
  * <ul>
  *   <li>stops the run when it is cancelled (the console's Stop button, a job stop, a shutdown),</li>
  *   <li>stops it when it has used its time or node allowance, so a run can never go on for ever,</li>
  *   <li>and pauses briefly every so many nodes, so editors on the same Author instance keep their repository throughput.</li>
  * </ul>
- * A stopped run throws {@link Aborted}; the caller keeps the last good snapshot and reports the reason.
+ * A stopped run throws {@link Aborted}; the caller keeps its last good result and reports the reason.
  */
 public final class RunBudget {
 

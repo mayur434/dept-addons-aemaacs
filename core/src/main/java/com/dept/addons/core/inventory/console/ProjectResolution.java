@@ -1,10 +1,10 @@
 package com.dept.addons.core.inventory.console;
 
-import com.dept.addons.core.inventory.settings.ComponentFolder;
-import com.dept.addons.core.inventory.settings.PlatformFolders;
-import com.dept.addons.core.inventory.settings.PathPolicy;
+import com.dept.addons.core.common.repository.ComponentFolder;
+import com.dept.addons.core.common.repository.PlatformFolders;
+import com.dept.addons.core.common.validation.PathPolicy;
+import com.dept.addons.core.common.validation.ProjectNames;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
-import com.dept.addons.core.inventory.settings.SettingsValidator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -60,7 +60,7 @@ public final class ProjectResolution {
     }
 
     public static ProjectResolution of(ResourceResolver resolver, String project) {
-        if (!SettingsValidator.isProjectName(project) || PlatformFolders.isPlatform(project)) {
+        if (!ProjectNames.isValid(project) || PlatformFolders.isPlatform(project)) {
             String why = PlatformFolders.isPlatform(project) ? "'" + project + "' is a system folder, not a project."
                     : "A project name can only have letters, numbers and - _ .";
             return new ProjectResolution(String.valueOf(project), false, why, "", false, false, null, null, null);

@@ -1,15 +1,15 @@
-package com.dept.addons.core.models;
+package com.dept.addons.core.inventory.models;
 
 import com.day.cq.replication.Replicator;
 import com.day.cq.wcm.api.Page;
 import com.day.cq.wcm.api.PageManager;
+import com.dept.addons.core.common.platform.RunModes;
+import com.dept.addons.core.common.util.Json;
 import com.dept.addons.core.inventory.scan.ScanConfig;
 import com.dept.addons.core.inventory.site.LibraryBootstrap;
 import com.dept.addons.core.inventory.site.RepositoryAssets;
 import com.dept.addons.core.inventory.site.SnapshotData;
 import com.dept.addons.core.inventory.site.SnapshotReader;
-import com.dept.addons.core.inventory.snapshot.Json;
-import com.dept.addons.core.platform.RunModes;
 import java.util.Map;
 import javax.annotation.PostConstruct;
 import org.apache.sling.api.SlingHttpServletRequest;

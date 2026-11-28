@@ -1,5 +1,9 @@
 package com.dept.addons.core.inventory.settings;
 
+import com.dept.addons.core.common.repository.PlatformFolders;
+import com.dept.addons.core.common.validation.PathPolicy;
+import com.dept.addons.core.common.validation.ProjectNames;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import com.dept.addons.core.inventory.cron.ScheduleCheck;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +23,6 @@ public final class SettingsValidator {
 
     public static final Duration MIN_REFRESH_INTERVAL = Duration.ofHours(1);
 
-    static final Pattern PROJECT_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}");
     static final Pattern PAGE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
     static final int MAX_TITLE = 120;
     static final int MAX_DESCRIPTION = 1000;
@@ -27,11 +30,6 @@ public final class SettingsValidator {
     static final int MAX_NAMES = 200;
 
     private SettingsValidator() {
-    }
-
-    /** True when the text is acceptable as a project name (an {@code /apps} folder name). */
-    public static boolean isProjectName(String name) {
-        return name != null && PROJECT_NAME.matcher(name).matches() && !name.contains("..");
     }
 
     public static List<ValidationIssue> validate(InventorySettings s, ZoneId zone, Instant now) {
@@ -98,7 +96,7 @@ public final class SettingsValidator {
     }
 
     private static void project(List<ValidationIssue> out, String field, ProjectSettings p, Set<String> seen) {
-        if (p.name == null || !PROJECT_NAME.matcher(p.name).matches() || p.name.contains("..")) {
+        if (!ProjectNames.isValid(p.name)) {
             out.add(new ValidationIssue(field + ".name", "name", "A project name can only have letters, numbers and - _ ."));
             return;
         }

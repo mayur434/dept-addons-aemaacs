@@ -3,7 +3,7 @@
     The model embeds the whole snapshot as JSON in the script block below; clientlibs/site renders the listing or the detail
     view from it. Detail address: <page>.html/<project>/<component>. Author and Publish render the same markup.
 */-->
-<sly data-sly-use.model="com.dept.addons.core.models.LibraryModel"/>
+<sly data-sly-use.model="com.dept.addons.core.inventory.models.LibraryModel"/>
 <main class="dept-lib-library" id="dept-lib-library" tabindex="-1" aria-label="Component library" data-page-path="${model.pagePath}">
     <script type="application/json" id="dept-lib-data">${model.dataJson @ context='unsafe'}</script>
     <a class="dept-lib-skip" href="#dept-lib-main">Skip to the components</a>

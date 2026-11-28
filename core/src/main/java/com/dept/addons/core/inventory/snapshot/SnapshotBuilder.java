@@ -1,10 +1,12 @@
 package com.dept.addons.core.inventory.snapshot;
 
+import com.dept.addons.core.common.component.DialogField;
+import com.dept.addons.core.common.util.Json;
+import com.dept.addons.core.common.util.ResourceTypes;
 import com.dept.addons.core.inventory.settings.DetailSection;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import org.apache.commons.codec.digest.DigestUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -12,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.apache.commons.codec.digest.DigestUtils;
 
 /**
  * Turns the result of one run into the files that the library page reads.

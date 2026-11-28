@@ -1,7 +1,7 @@
 package com.dept.addons.core.inventory.settings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import com.dept.addons.core.common.validation.ValidationIssue;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.util.ArrayList;

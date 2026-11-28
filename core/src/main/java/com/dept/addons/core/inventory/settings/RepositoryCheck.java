@@ -1,5 +1,10 @@
 package com.dept.addons.core.inventory.settings;
 
+import com.dept.addons.core.common.repository.ComponentFolder;
+import com.dept.addons.core.common.repository.PlatformFolders;
+import com.dept.addons.core.common.validation.PathPolicy;
+import com.dept.addons.core.common.validation.ProjectNames;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.sling.api.resource.Resource;
@@ -22,7 +27,7 @@ public final class RepositoryCheck {
         }
         for (int i = 0; i < s.projects.size(); i++) {
             ProjectSettings p = s.projects.get(i);
-            if (!SettingsValidator.isProjectName(p.name) || PlatformFolders.isPlatform(p.name)) {
+            if (!ProjectNames.isValid(p.name) || PlatformFolders.isPlatform(p.name)) {
                 continue; // the shape check already reports it
             }
             String field = "projects[" + i + "]";

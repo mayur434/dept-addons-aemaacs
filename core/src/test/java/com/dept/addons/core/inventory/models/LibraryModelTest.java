@@ -1,4 +1,4 @@
-package com.dept.addons.core.models;
+package com.dept.addons.core.inventory.models;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-
 import com.day.cq.replication.Replicator;
 import com.dept.addons.core.inventory.refresh.SnapshotStore;
 import com.dept.addons.core.inventory.site.SnapshotReader;

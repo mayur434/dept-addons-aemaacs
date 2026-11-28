@@ -2,7 +2,7 @@ package com.dept.addons.core.inventory.settings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import com.dept.addons.core.common.validation.ValidationIssue;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;

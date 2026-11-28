@@ -1,6 +1,6 @@
 {
   "queue.name": "dept-addons",
-  "queue.topics": [ "dept/addons/*" ],
+  "queue.topics": [ "dept/addons/componentinventory/*" ],
   "queue.type": "UNORDERED",
   "queue.maxparallel": 1.0,
   "queue.retries": 1,

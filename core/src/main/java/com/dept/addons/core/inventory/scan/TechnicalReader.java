@@ -1,13 +1,16 @@
 package com.dept.addons.core.inventory.scan;
 
 import com.day.cq.wcm.api.components.Component;
+import com.dept.addons.core.common.component.ComponentNodes;
+import com.dept.addons.core.common.component.DialogField;
+import com.dept.addons.core.common.component.DialogReader;
+import com.dept.addons.core.common.run.RunBudget;
+import com.dept.addons.core.common.util.ResourceTypes;
 import com.dept.addons.core.inventory.snapshot.ComponentTech;
 import com.dept.addons.core.inventory.snapshot.ComponentTech.ChainNode;
 import com.dept.addons.core.inventory.snapshot.ComponentTech.NameValue;
 import com.dept.addons.core.inventory.snapshot.ComponentTech.Part;
-import com.dept.addons.core.inventory.snapshot.DialogField;
 import com.dept.addons.core.inventory.snapshot.Redactor;
-import com.dept.addons.core.inventory.snapshot.ResourceTypes;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;

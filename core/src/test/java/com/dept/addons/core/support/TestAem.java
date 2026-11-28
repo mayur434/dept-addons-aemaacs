@@ -7,13 +7,12 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
 import com.day.cq.dam.api.AssetManager;
 import com.day.cq.replication.ReplicationStatus;
 import com.day.cq.wcm.api.Page;
 import com.day.cq.wcm.api.components.Component;
 import com.day.cq.wcm.api.components.ComponentManager;
-import com.dept.addons.core.inventory.scan.RunBudget;
+import com.dept.addons.core.common.run.RunBudget;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.scan;
+package com.dept.addons.core.common.component;
 
 import com.day.cq.wcm.api.components.Component;
 import org.apache.sling.api.resource.Resource;
@@ -10,13 +10,13 @@ import org.apache.sling.api.resource.ResourceResolver;
  * Core Component's dialog. To tell what is defined here from what is inherited, the child is looked up on the component's own
  * node.
  */
-final class ComponentNodes {
+public final class ComponentNodes {
 
     private ComponentNodes() {
     }
 
     /** The child node of this component's own repository node, or null when the component does not hold it. */
-    static Resource own(ResourceResolver resolver, Component component, String childName) {
+    public static Resource own(ResourceResolver resolver, Component component, String childName) {
         Resource node = resolver.getResource(component.getPath());
         return node == null ? null : node.getChild(childName);
     }

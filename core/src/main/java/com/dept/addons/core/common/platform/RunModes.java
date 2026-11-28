@@ -1,4 +1,4 @@
-package com.dept.addons.core.platform;
+package com.dept.addons.core.common.platform;
 
 import org.apache.sling.settings.SlingSettingsService;
 
