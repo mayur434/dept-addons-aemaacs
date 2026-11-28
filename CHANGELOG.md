@@ -6,6 +6,8 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- On AEM 6.5 every view of the library page logged `ERROR Failed to locate script structureddata.html` (Core Components 2.x includes that optional script
+  from the page head). The page component now provides an empty one; the library has no schema.org markup to add.
 - The library page was not centred on AEM 6.5 (cards and sections ran to the left edge while AEMaaCS was centred). The 6.5 clientlib
   minifier removes the spaces around `+` in `calc(var(--dept-lib-max-width) + 80px)`, which made the rule invalid. The content column now
   uses `max-width: var(--dept-lib-max-width)` with the padding outside it (same 1280px column), and has no `calc()` with `+` or `-`.
