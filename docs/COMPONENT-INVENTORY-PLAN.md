@@ -293,8 +293,21 @@ the request. Both groups of choices apply from the next refresh, because Publish
   the window up. **It explains, it does not just refuse:** the status and the refusal say that the library was refreshed recently and
   already has every change made before then, when Refresh now is available again, and when the next automatic refresh is, so the
   person knows when a change made now will appear (the earlier of the two). The console shows this before the button is pressed,
-  disables the button with a countdown, and opens it by itself when the time comes. Not built: a refresh that waits for the window and
-  then runs by itself.
+  disables the button with a countdown, and opens it by itself when the time comes.
+- **Refresh when available (owner, 2026-11-28).** While Refresh now is locked, `.defer.json` takes a request for one refresh to start
+  by itself when the window opens (`.defer-cancel.json` withdraws it). The request (who, when, due time, an id) is kept in the same
+  record as the last manual refresh, and a one-off Sling **scheduled job** on its own topic `dept/addons/componentinventory/deferred`
+  (stored by Sling, so it survives a restart; not the refresh topic, whose scheduled jobs are removed when the settings are saved)
+  fires a few seconds after the window opens. `DeferredRefreshJob` then does one of three things (rules in `DeferredRefresh`): it ignores
+  a request that was cancelled or replaced; it drops one when a refresh of any kind (finished, running or queued, not the light
+  publish and template jobs) started after the request, because that refresh already has the person's changes; or it starts the
+  refresh with the trigger `deferred` and the person's name, and records that moment as the manual refresh, so the 3 hours begin again
+  from there. So it adds no load beyond the limit. Only one request waits; a manual refresh that gets accepted clears it; the
+  refusal and the console say a refresh is waiting and what happened to the last one (ran, not needed, cancelled, could not start).
+  It needs the rights of Refresh now (and the right to publish when publishing is on). The executor runs as the service user, which
+  was given write access to the one record `/conf/dept-addons/component-inventory/state` (repoinit creates the record, because the
+  access control lives on the node and goes with it if the node is deleted). A request whose job did not run is shown as overdue after
+  ten minutes.
 
 ## 10f. The library page: how it renders (built 2026-11-23)
 

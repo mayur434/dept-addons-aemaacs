@@ -96,6 +96,62 @@ class ManualRefreshInfoTest {
         assertFalse(j.containsKey("lastManual"));
     }
 
+    private static ManualRefreshInfo withWaiting(String by, Instant nextScheduled, ManualRefreshState.Outcome outcome) {
+        Instant manual = NOW.minus(Duration.ofMinutes(8));
+        ManualRefreshGuard.Decision d = ManualRefreshGuard.decide(NOW, manual, Duration.ofMinutes(180));
+        ManualRefreshState.Pending p = by == null ? null
+                : new ManualRefreshState.Pending("req-1", by, NOW.minus(Duration.ofMinutes(2)), d.nextAllowedAt.plusSeconds(5));
+        return new ManualRefreshInfo(180, NOW, d, manual, "admin", manual, "manual", "admin", nextScheduled, p, outcome);
+    }
+
+    @Test
+    void aRefusalSaysWhenARefreshIsAlreadyWaiting() {
+        String m = withWaiting("maria", null, null).message(ZONE);
+        assertTrue(m.contains("A refresh asked for by maria is already waiting and will start by itself at 28 Nov 12:52 (in 2 h 52 min), unless a refresh runs before then."), m);
+    }
+
+    @Test
+    void theWaitingRefreshIsInTheJsonForTheConsole() {
+        Map<String, Object> j = withWaiting("maria", null, null).toJson(ZONE);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> d = (Map<String, Object>) j.get("deferred");
+        assertEquals(Boolean.TRUE, d.get("pending"));
+        assertEquals("maria", d.get("by"));
+        assertEquals("2026-11-28T09:58:00Z", d.get("requestedAt"));
+        assertEquals("2026-11-28T12:52:05Z", d.get("runAt"));
+        assertEquals(Boolean.FALSE, d.get("overdue"));
+    }
+
+    @Test
+    void nothingWaitingMeansNoDeferredEntry() {
+        Map<String, Object> j = withWaiting(null, null, null).toJson(ZONE);
+        assertFalse(j.containsKey("deferred"));
+        assertFalse(j.containsKey("lastDeferred"));
+        assertFalse(withWaiting(null, null, null).message(ZONE).contains("already waiting"));
+    }
+
+    @Test
+    void whatHappenedToTheLastWaitingRefreshIsInTheJson() {
+        Instant covered = NOW.minus(Duration.ofMinutes(30));
+        Map<String, Object> j = withWaiting(null, null, new ManualRefreshState.Outcome("skipped", NOW, covered, "schedule", null)).toJson(ZONE);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> o = (Map<String, Object>) j.get("lastDeferred");
+        assertEquals("skipped", o.get("kind"));
+        assertEquals(covered.toString(), o.get("refreshAt"));
+        assertEquals("schedule", o.get("refreshTrigger"));
+        assertFalse(o.containsKey("reason"));
+        Map<String, Object> f = (Map<String, Object>) withWaiting(null, null, new ManualRefreshState.Outcome("failed", NOW, null, null, "the refresh could not be queued")).toJson(ZONE).get("lastDeferred");
+        assertEquals("the refresh could not be queued", f.get("reason"));
+    }
+
+    @Test
+    void aRefreshThatStartedByItselfIsDescribedAsSuch() {
+        Instant started = NOW.minus(Duration.ofMinutes(3));
+        ManualRefreshGuard.Decision d = ManualRefreshGuard.decide(NOW, started, Duration.ofMinutes(180));
+        String m = new ManualRefreshInfo(180, NOW, d, started, "maria", started, "deferred", "maria", null).message(ZONE);
+        assertTrue(m.contains("refreshed recently (for maria, as asked, when it was due at 28 Nov 09:57)"), m);
+    }
+
     @Test
     void noLimitIsReportedAsSuchAndAlwaysAllowed() {
         ManualRefreshInfo i = new ManualRefreshInfo(0, NOW, ManualRefreshGuard.decide(NOW, NOW, Duration.ZERO), NOW, "admin", NOW, "manual", "admin", null);

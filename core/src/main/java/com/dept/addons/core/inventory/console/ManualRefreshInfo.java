@@ -29,9 +29,19 @@ final class ManualRefreshInfo {
     final String lastRefreshBy;
     /** The next automatic refresh, or null when the schedule is off. */
     final Instant nextScheduledAt;
+    /** A refresh that waits for the window to open, or null. */
+    final ManualRefreshState.Pending pending;
+    /** What happened to the last waiting refresh, or null. */
+    final ManualRefreshState.Outcome outcome;
 
     ManualRefreshInfo(int minMinutes, Instant now, ManualRefreshGuard.Decision decision, Instant lastManualAt, String lastManualBy,
             Instant lastRefreshAt, String lastRefreshTrigger, String lastRefreshBy, Instant nextScheduledAt) {
+        this(minMinutes, now, decision, lastManualAt, lastManualBy, lastRefreshAt, lastRefreshTrigger, lastRefreshBy, nextScheduledAt, null, null);
+    }
+
+    ManualRefreshInfo(int minMinutes, Instant now, ManualRefreshGuard.Decision decision, Instant lastManualAt, String lastManualBy,
+            Instant lastRefreshAt, String lastRefreshTrigger, String lastRefreshBy, Instant nextScheduledAt, ManualRefreshState.Pending pending,
+            ManualRefreshState.Outcome outcome) {
         this.minMinutes = minMinutes;
         this.now = now;
         this.decision = decision;
@@ -41,6 +51,8 @@ final class ManualRefreshInfo {
         this.lastRefreshTrigger = lastRefreshTrigger;
         this.lastRefreshBy = lastRefreshBy;
         this.nextScheduledAt = nextScheduledAt;
+        this.pending = pending;
+        this.outcome = outcome;
     }
 
     Map<String, Object> toJson(ZoneId zone) {
@@ -64,6 +76,30 @@ final class ManualRefreshInfo {
             m.put("lastRefresh", last);
         }
         m.put("nextScheduledAt", nextScheduledAt == null ? null : nextScheduledAt.toString());
+        if (pending != null) {
+            Map<String, Object> d = new LinkedHashMap<String, Object>();
+            d.put("pending", Boolean.TRUE);
+            d.put("by", pending.by);
+            d.put("requestedAt", pending.requestedAt.toString());
+            d.put("runAt", pending.runAt.toString());
+            d.put("overdue", Boolean.valueOf(DeferredRefresh.overdue(pending, now)));
+            m.put("deferred", d);
+        }
+        if (outcome != null) {
+            Map<String, Object> o = new LinkedHashMap<String, Object>();
+            o.put("kind", outcome.kind);
+            o.put("at", outcome.at.toString());
+            if (outcome.refreshAt != null) {
+                o.put("refreshAt", outcome.refreshAt.toString());
+            }
+            if (outcome.refreshTrigger != null) {
+                o.put("refreshTrigger", outcome.refreshTrigger);
+            }
+            if (outcome.reason != null) {
+                o.put("reason", outcome.reason);
+            }
+            m.put("lastDeferred", o);
+        }
         m.put("serverZone", zone.getId());
         m.put("message", message(zone));
         return m;
@@ -86,6 +122,12 @@ final class ManualRefreshInfo {
                     .append("), so it already has every change made before then. ");
         }
         s.append("Refresh now can be used once every ").append(interval).append(", to protect the performance of this server. ");
+        if (pending != null) {
+            // the few seconds of margin after the window opens are an internal detail: say "when it opens"
+            Instant opens = pending.runAt.minus(DeferredRefresh.MARGIN);
+            s.append("A refresh asked for by ").append(pending.by.isEmpty() ? "someone" : pending.by).append(" is already waiting and will start by itself at ")
+                    .append(at(opens, zone)).append(" (in ").append(in(opens)).append("), unless a refresh runs before then. ");
+        }
         Instant allowed = decision.nextAllowedAt;
         if (nextScheduledAt != null && nextScheduledAt.isBefore(allowed)) {
             s.append("Changes you make now will appear in the next automatic refresh at ").append(at(nextScheduledAt, zone)).append(" (in ")
@@ -105,6 +147,9 @@ final class ManualRefreshInfo {
     private String who() {
         if ("schedule".equals(lastRefreshTrigger)) {
             return "automatically";
+        }
+        if ("deferred".equals(lastRefreshTrigger)) {
+            return lastRefreshBy == null || lastRefreshBy.isEmpty() ? "as asked, when it was due" : "for " + lastRefreshBy + ", as asked, when it was due";
         }
         return lastRefreshBy == null || lastRefreshBy.isEmpty() ? "by hand" : "by " + lastRefreshBy;
     }

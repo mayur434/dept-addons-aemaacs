@@ -33,6 +33,7 @@ import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
 import org.apache.sling.event.jobs.Job;
 import org.apache.sling.event.jobs.JobManager;
+import org.apache.sling.event.jobs.ScheduledJobInfo;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -56,6 +57,8 @@ import org.slf4j.LoggerFactory;
  *       without saving;</li>
  *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
  *       refresh and, when the publish switch changed, queues the (un)publish;</li>
+ *   <li>{@code POST .defer.json}: while Refresh now is locked, asks for one refresh to start by itself when it opens (it is dropped
+ *       if a refresh runs first); {@code POST .defer-cancel.json} withdraws the request;</li>
  *   <li>{@code POST .run.json}: queues a refresh now (one at a time, and at most once in the configured time, 3 hours by default:
  *       a refusal is a 429 with a {@code Retry-After} header that says what the library already holds and when changes made now will
  *       appear); {@code POST .stop.json?jobId=..} stops one;</li>
@@ -83,6 +86,8 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=schedule",
         "sling.servlet.selectors=save",
         "sling.servlet.selectors=run",
+        "sling.servlet.selectors=defer",
+        "sling.servlet.selectors=defer-cancel",
         "sling.servlet.selectors=stop",
         "sling.servlet.selectors=status",
         "sling.servlet.selectors=manual",
@@ -97,7 +102,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
     private static final Logger LOG = LoggerFactory.getLogger(InventoryConsoleServlet.class);
 
     /** Makes the check of the limit and the record of the accepted run one step, so two presses at once cannot both pass. */
-    private static final Object RUN_LOCK = new Object();
+    private static final Object RUN_LOCK = DeferredRefresh.LOCK;
 
     @ObjectClassDefinition(name = "DEPT Addons - Component Library console",
             description = "The console of the component library. Author only.")
@@ -170,6 +175,14 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         if ("update-template".equals(selector)) {
             updateTemplate(request, response);
+            return;
+        }
+        if ("defer".equals(selector)) {
+            defer(request, response);
+            return;
+        }
+        if ("defer-cancel".equals(selector)) {
+            deferCancel(request, response);
             return;
         }
         if (!"save".equals(selector)) {
@@ -326,8 +339,9 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             // refreshes itself only about once a second); the record of the accepted run must be seen, so look again first.
             caller.refresh();
             Instant now = Instant.now();
-            ManualRefreshState.Marker last = ManualRefreshState.read(caller);
-            ManualRefreshInfo info = manualInfo(caller, now, last);
+            ManualRefreshState.Snapshot snap = ManualRefreshState.snapshot(caller);
+            ManualRefreshState.Marker last = snap.marker;
+            ManualRefreshInfo info = manualInfo(caller, now, snap);
             if (!info.decision.allowed) {
                 ZoneId zone = ZoneId.systemDefault();
                 body.put("started", Boolean.FALSE);
@@ -360,14 +374,141 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
                 write(response, 500, error("The refresh could not be queued. Ask an administrator to check the server log."));
                 return;
             }
+            clearWaiting(caller, now);
             body.put("started", Boolean.TRUE);
             body.put("jobId", job.getId());
             write(response, 200, body);
         }
     }
 
+    /** A refresh by hand makes a waiting refresh unnecessary: it is dropped, and its scheduled job removed. */
+    private void clearWaiting(ResourceResolver caller, Instant now) {
+        try {
+            ManualRefreshState.Pending pending = ManualRefreshState.pending(caller);
+            unscheduleWaiting();
+            if (pending != null) {
+                ManualRefreshState.finish(caller, new ManualRefreshState.Outcome("skipped", now, now, "manual", null));
+            }
+        } catch (PersistenceException | RuntimeException e) {
+            // the waiting request then finds a refresh that started after it and drops itself at its due time
+            LOG.warn("The waiting refresh could not be cleared after a manual refresh", e);
+            caller.revert();
+        }
+    }
+
+    private void unscheduleWaiting() {
+        for (ScheduledJobInfo info : jobManager.getScheduledJobs(DeferredRefresh.TOPIC, 100)) {
+            info.unschedule();
+        }
+    }
+
+    /**
+     * Asks for one refresh to start by itself when Refresh now opens. It is the one manual refresh the window allows, so it adds no
+     * load beyond the limit; it needs the same rights as Refresh now, and it is dropped at its due time if a refresh of any kind
+     * started after it was requested.
+     */
+    private void defer(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        if (!canWrite(caller)) {
+            write(response, 403, error("You do not have permission to run the refresh."));
+            return;
+        }
+        InventorySettings saved = SettingsStore.load(caller);
+        List<ValidationIssue> issues = SettingsValidator.validate(saved, ZoneId.systemDefault(), Instant.now());
+        if (!issues.isEmpty()) {
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("queued", Boolean.FALSE);
+            body.put("error", "Save your settings first. They must be valid.");
+            body.put("issues", issuesJson(issues));
+            write(response, 422, body);
+            return;
+        }
+        if (saved.publishEnabled && !canReplicate(replicator, caller, saved.pageParentPath)) {
+            write(response, 403, error("Publishing is on, and you do not have permission to publish."));
+            return;
+        }
+        synchronized (RUN_LOCK) {
+            caller.refresh();
+            Instant now = Instant.now();
+            ManualRefreshState.Snapshot snap = ManualRefreshState.snapshot(caller);
+            ManualRefreshInfo info = manualInfo(caller, now, snap);
+            ZoneId zone = ZoneId.systemDefault();
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("manualRefresh", info.toJson(zone));
+            if (info.decision.allowed) {
+                body.put("queued", Boolean.FALSE);
+                body.put("error", "Refresh now is available, so there is nothing to wait for. Press Refresh now.");
+                write(response, 409, body);
+                return;
+            }
+            if (snap.pending != null) {
+                body.put("queued", Boolean.FALSE);
+                body.put("error", "A refresh is already waiting and will start by itself. " + info.message(zone));
+                write(response, 409, body);
+                return;
+            }
+            Instant runAt = DeferredRefresh.dueAt(info.decision.nextAllowedAt);
+            String requestId = java.util.UUID.randomUUID().toString();
+            Map<String, Object> props = new java.util.HashMap<String, Object>();
+            props.put("requestId", requestId);
+            props.put("requestedBy", caller.getUserID());
+            List<String> errors = new ArrayList<String>();
+            ScheduledJobInfo scheduled = jobManager.createJob(DeferredRefresh.TOPIC).properties(props).schedule().at(java.util.Date.from(runAt)).add(errors);
+            if (scheduled == null || !errors.isEmpty()) {
+                LOG.error("The waiting refresh could not be scheduled: {}", errors);
+                write(response, 500, error("The refresh could not be scheduled. Ask an administrator to check the server log."));
+                return;
+            }
+            try {
+                ManualRefreshState.setPending(caller, new ManualRefreshState.Pending(requestId, caller.getUserID(), now, runAt));
+            } catch (PersistenceException e) {
+                LOG.error("The waiting refresh could not be recorded", e);
+                caller.revert();
+                scheduled.unschedule();
+                write(response, 500, error("The refresh could not be scheduled: it could not be recorded. Ask an administrator to check the server log."));
+                return;
+            }
+            LOG.info("{} asked for a refresh when Refresh now opens: due at {}", caller.getUserID(), runAt);
+            body.put("queued", Boolean.TRUE);
+            body.put("runAt", runAt.toString());
+            body.put("manualRefresh", manualInfo(caller, now, ManualRefreshState.snapshot(caller)).toJson(zone));
+            write(response, 200, body);
+        }
+    }
+
+    /** Withdraws a waiting refresh. Safe to repeat: when nothing is waiting it says so and changes nothing. */
+    private void deferCancel(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
+        ResourceResolver caller = request.getResourceResolver();
+        if (!canWrite(caller)) {
+            write(response, 403, error("You do not have permission to run the refresh."));
+            return;
+        }
+        synchronized (RUN_LOCK) {
+            caller.refresh();
+            Instant now = Instant.now();
+            ManualRefreshState.Pending pending = ManualRefreshState.pending(caller);
+            unscheduleWaiting();
+            if (pending != null) {
+                try {
+                    ManualRefreshState.finish(caller, ManualRefreshState.Outcome.of("cancelled", now));
+                } catch (PersistenceException e) {
+                    LOG.error("The waiting refresh could not be cancelled", e);
+                    caller.revert();
+                    write(response, 500, error("The waiting refresh could not be cancelled. Ask an administrator to check the server log."));
+                    return;
+                }
+                LOG.info("{} cancelled the waiting refresh", caller.getUserID());
+            }
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("cancelled", Boolean.valueOf(pending != null));
+            body.put("manualRefresh", manualInfo(caller, now, ManualRefreshState.snapshot(caller)).toJson(ZoneId.systemDefault()));
+            write(response, 200, body);
+        }
+    }
+
     /** What Refresh now may do now and why, from the record of the last manual refresh, the run history and the schedule. */
-    private ManualRefreshInfo manualInfo(ResourceResolver caller, Instant now, ManualRefreshState.Marker last) {
+    private ManualRefreshInfo manualInfo(ResourceResolver caller, Instant now, ManualRefreshState.Snapshot snap) {
+        ManualRefreshState.Marker last = snap.marker;
         int minutes = manualMinutes;
         ManualRefreshGuard.Decision decision = ManualRefreshGuard.decide(now, last == null ? null : last.at, Duration.ofMinutes(minutes));
         Instant lastRefreshAt = null;
@@ -396,7 +537,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             }
         }
         return new ManualRefreshInfo(minutes, now, decision, last == null ? null : last.at, last == null ? null : last.by, lastRefreshAt, lastTrigger,
-                lastBy, nextScheduled);
+                lastBy, nextScheduled, snap.pending, snap.outcome);
     }
 
     private void templateStatus(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
@@ -485,7 +626,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         body.put("scheduled", Boolean.valueOf(ScheduleService.isScheduled(jobManager)));
         body.put("runs", RunRecords.newest(jobManager.findJobs(JobManager.QueryType.HISTORY, RefreshJob.TOPIC, 20), 5));
         ResourceResolver caller = request.getResourceResolver();
-        body.put("manualRefresh", manualInfo(caller, Instant.now(), ManualRefreshState.read(caller)).toJson(ZoneId.systemDefault()));
+        body.put("manualRefresh", manualInfo(caller, Instant.now(), ManualRefreshState.snapshot(caller)).toJson(ZoneId.systemDefault()));
         write(response, 200, body);
     }
 

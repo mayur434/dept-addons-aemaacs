@@ -42,6 +42,13 @@ per repository and is published next to every release.
   dots are a 24px tap target (were 8px) and the arrows are 44px on small screens. README padding is smaller on phones.
 
 ### Added
+- Refresh when available (owner request): while Refresh now is locked, a person can ask for one refresh to start by itself when it
+  opens, so they do not have to come back. It is the one manual refresh the 3-hour limit allows, started for them, so it adds no load.
+  It is dropped when a refresh of any kind starts after it was asked for (the automatic refresh, for instance), because that refresh
+  already has their changes; it can be cancelled; only one waits at a time; and a manual refresh by hand clears it. The refusal and the
+  console say that a refresh is waiting and what happened to the last one (it ran, it was not needed, it was cancelled, or it could not
+  start). The request is kept in the add-on's own record and in a one-off scheduled Sling job, so it survives a restart. The service user
+  was given write access to that one record.
 - Refresh now is limited to once every 3 hours, to protect the performance of the instance (owner request). The rule is enforced by the
   server, not only by the button: a second press inside the window is refused with a 429 and a `Retry-After`. It explains instead of
   just refusing: the library was refreshed recently and already has every change made before then, Refresh now is available again at

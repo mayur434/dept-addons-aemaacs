@@ -62,7 +62,7 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 ## Refresh and publish
 
 - **Automatic:** tick **Refresh the library by itself** and set the schedule. The next run times are shown.
-- **Now:** **Refresh now** uses the saved settings, so save first. It can be used **once every 3 hours** (your administrators can change this), because a refresh reads every component and page and should not load the server again and again. After a refresh the tab says what the library already holds and when your newer changes will appear: at the next automatic refresh or when **Refresh now** opens again, whichever comes first. The automatic refresh is not affected.
+- **Now:** **Refresh now** uses the saved settings, so save first. It can be used **once every 3 hours** (your administrators can change this), because a refresh reads every component and page and should not load the server again and again. After a refresh the tab says what the library already holds and when your newer changes will appear: at the next automatic refresh or when **Refresh now** opens again, whichever comes first. While it is locked you can press **Refresh when available**: one refresh then starts by itself when **Refresh now** opens, so you do not have to come back. It is the one refresh the limit allows, it can be cancelled, and it is dropped if a refresh runs before then, because that refresh already has your changes. The automatic refresh is not affected.
 - **Publish:** tick **Publish the library to the Publish servers** only when you know who should see it. Anyone who can open that website can read it.
 
 ## Fix it
@@ -71,5 +71,5 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 - **Library is empty:** check that the project has components under `/apps/<project>/components`, then **Refresh now**.
 - **New component missing:** it appears after the next refresh, unless it is hidden.
 - **README or picture missing:** the folder name must match the component path, and the file must be published (on Publish).
-- **Refresh now is locked:** it was used less than 3 hours ago. The tab shows when it opens again and when the next automatic refresh is. Turn on the automatic refresh if you want changes picked up without waiting.
+- **Refresh now is locked:** it was used less than 3 hours ago. The tab shows when it opens again and when the next automatic refresh is. Press **Refresh when available** to have a refresh start by itself when it opens, or turn on the automatic refresh to have changes picked up without waiting.
 - **Refresh failed:** the earlier library stays. The message under **Refresh now** says why.

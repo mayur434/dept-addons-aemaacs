@@ -15,7 +15,7 @@
     "use strict";
 
     var API = "/apps/dept-addons/consoles/api";
-    var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview, manualEl, runTip, runWrap, lockTimer;
+    var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview, manualEl, runTip, runWrap, lockTimer, deferRow, deferButton, cancelButton, deferHelp;
     var state = { errorCount: 0, baseline: null, hasRun: false, lastRunId: null, awaiting: null, manual: null, unlockAt: 0, wasLocked: false, openedAnnounce: false, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
     var KINDS = [
         { key: "content", field: "contentRoots", label: "Pages folder" },
@@ -548,7 +548,7 @@
             var li = el("li", { "class": "dept-run dept-run--" + String(r.state).toLowerCase() });
             var head = el("div");
             head.appendChild(el("strong", {}, stateText(r)));
-            head.appendChild(el("span", {}, " – " + new Date(r.startedAt).toLocaleString() + (r.trigger ? " (" + r.trigger + (r.requestedBy ? ", " + r.requestedBy : "") + ")" : "")));
+            head.appendChild(el("span", {}, " – " + new Date(r.startedAt).toLocaleString() + (r.trigger ? " (" + (r.trigger === "deferred" ? "waited for the window" : r.trigger) + (r.requestedBy ? ", " + r.requestedBy : "") + ")" : "")));
             li.appendChild(head);
             li.appendChild(el("div", { "class": "dept-help" }, r.message || ""));
             if (r.state === "SUCCEEDED") {
@@ -592,7 +592,23 @@
     }
 
     function who(last) {
+        if (last.trigger === "deferred") { return last.by ? "for " + last.by + ", as asked, when it was due" : "as asked, when it was due"; }
         return last.trigger === "schedule" ? "by the automatic refresh" : last.by ? "by " + last.by : "by hand";
+    }
+
+    function how(trigger) {
+        return trigger === "schedule" ? "automatically" : trigger === "deferred" ? "as asked" : "by hand";
+    }
+
+    /** What happened to the last waiting refresh, for twelve hours; null when there is nothing to say. */
+    function outcomeText(m) {
+        var o = m && m.lastDeferred;
+        if (!o || Date.now() - new Date(o.at).getTime() > 12 * 3600 * 1000) { return null; }
+        if (o.kind === "ran") { return "The waiting refresh started at " + fmtTime(o.at) + "."; }
+        if (o.kind === "skipped") { return "The waiting refresh was not needed: the library was refreshed " + how(o.refreshTrigger) + " at " + fmtTime(o.refreshAt) + ", after it was asked for, so it already has your changes."; }
+        if (o.kind === "cancelled") { return "The waiting refresh was cancelled."; }
+        if (o.kind === "failed") { return "The waiting refresh could not start" + (o.reason ? ": " + o.reason : "") + ". Press Refresh now when it is available."; }
+        return null;
     }
 
     /** What a person needs before pressing the button: what the library already holds, and when new changes will appear. */
@@ -601,6 +617,7 @@
         if (!manualEl) { return; }
         manualEl.textContent = "";
         var m = state.manual;
+        if (deferRow) { deferRow.hidden = true; }
         if (!m) { return; }
         var locked = isLocked();
         if (state.wasLocked && !locked && m.allowedNow) {
@@ -616,6 +633,7 @@
             manualEl.appendChild(el("p", { "class": "dept-help" }, "Refresh now is not limited on this server (this is for local development)."));
             return;
         }
+        var waitingRefresh = m.deferred && m.deferred.pending ? m.deferred : null;
         var box = el("div", { "class": locked ? "dept-note dept-note--locked" : "dept-note" });
         if (locked) {
             box.appendChild(el("p", {}, m.lastRefresh
@@ -635,15 +653,55 @@
             box.appendChild(el("p", {}, text));
             box.appendChild(el("p", { "class": "dept-help" }, "Refresh now can be used once every " + fmtInterval(m.minIntervalMinutes) + ", to protect the performance of this server. Times are in your time zone."));
             lockTimer = window.setTimeout(function () {
-                if (Date.now() >= state.unlockAt) { refreshStatus(); } else { renderManual(); }
+                // while a refresh is waiting, look at the server too: someone else may have cancelled it
+                if (Date.now() >= state.unlockAt || waitingRefresh) { refreshStatus(); } else { renderManual(); }
             }, Math.min(30000, Math.max(1000, left)));
         } else {
             box.appendChild(el("p", {}, "Refresh now can be used once every " + fmtInterval(m.minIntervalMinutes) + ", to protect the performance of this server."));
             if (m.lastRefresh) {
                 box.appendChild(el("p", { "class": "dept-help" }, "The library was last refreshed at " + fmtTime(m.lastRefresh.at) + " (" + who(m.lastRefresh) + ")."));
             }
+            if (waitingRefresh) {
+                // it is due: the server starts it within seconds
+                lockTimer = window.setTimeout(refreshStatus, 4000);
+            }
         }
+        if (waitingRefresh) {
+            var due = locked ? fmtTime(m.nextAllowedAt) + " (in " + fmtWait(state.unlockAt - Date.now()) + ")" : "now";
+            var line = waitingRefresh.overdue
+                ? "A refresh asked for by " + (waitingRefresh.by || "someone") + " was due at " + fmtTime(waitingRefresh.runAt) + " and has not started. Cancel it and ask again, or press Refresh now."
+                : "A refresh asked for by " + (waitingRefresh.by || "someone") + " is waiting. It will start by itself at " + due + ", unless a refresh runs before then, and it will have every change made until it was asked for.";
+            box.appendChild(el("p", {}, line));
+        }
+        var outcome = waitingRefresh ? null : outcomeText(m);
+        if (outcome) { box.appendChild(el("p", { "class": "dept-help" }, outcome)); }
         manualEl.appendChild(box);
+        // the buttons live outside the note, so they keep their listeners when the note is drawn again
+        if (deferRow) {
+            deferButton.hidden = !(locked && !waitingRefresh) || !state.canWrite;
+            deferHelp.hidden = deferButton.hidden;
+            cancelButton.hidden = !waitingRefresh || !state.canWrite;
+            deferRow.hidden = deferButton.hidden && cancelButton.hidden;
+        }
+    }
+
+    function deferRefresh() {
+        deferButton.disabled = true;
+        post(API + ".defer.json", {}).then(function (r) {
+            deferButton.disabled = false;
+            if (r.body && r.body.manualRefresh) { setManual(r.body.manualRefresh); }
+            if (r.status === 200) { runStatusEl.textContent = "A refresh will start by itself when Refresh now opens."; }
+            else { runStatusEl.textContent = (r.body && r.body.error) ? r.body.error.split(". ")[0] + "." : "The refresh was not queued."; }
+        }).catch(function () { deferButton.disabled = false; runStatusEl.textContent = "The refresh was not queued. We could not reach the server."; });
+    }
+
+    function cancelDeferred() {
+        cancelButton.disabled = true;
+        post(API + ".defer-cancel.json", {}).then(function (r) {
+            cancelButton.disabled = false;
+            if (r.body && r.body.manualRefresh) { setManual(r.body.manualRefresh); }
+            runStatusEl.textContent = r.status === 200 ? "The waiting refresh was cancelled." : ((r.body && r.body.error) || "It was not cancelled.");
+        }).catch(function () { cancelButton.disabled = false; runStatusEl.textContent = "It was not cancelled. We could not reach the server."; });
     }
 
     function refreshStatus() {
@@ -717,6 +775,21 @@
         tip(stopButton, "Stop the refresh that is running. The old library stays.", "bottom");
         refreshEl.appendChild(actions);
         refreshEl.appendChild(manualEl);
+        deferRow = el("div", { "class": "dept-actions dept-actions--defer", hidden: "" });
+        deferButton = button("dept-defer", "Refresh when available", "secondary");
+        cancelButton = button("dept-defer-cancel", "Cancel the waiting refresh", "secondary");
+        deferHelp = el("span", { "class": "dept-help" }, "Starts one refresh by itself when Refresh now opens. You do not have to come back.");
+        deferButton.hidden = true;
+        cancelButton.hidden = true;
+        deferHelp.hidden = true;
+        deferRow.appendChild(deferButton);
+        deferRow.appendChild(cancelButton);
+        deferRow.appendChild(deferHelp);
+        tip(deferButton, "Start one refresh by itself when Refresh now opens. It is dropped if a refresh runs before then, and it uses the one refresh the limit allows.", "bottom");
+        tip(cancelButton, "Withdraw the waiting refresh. Nothing starts by itself.", "bottom");
+        deferButton.addEventListener("click", deferRefresh);
+        cancelButton.addEventListener("click", cancelDeferred);
+        refreshEl.appendChild(deferRow);
         refreshEl.appendChild(runsEl);
         runButton.addEventListener("click", runNow);
         stopButton.addEventListener("click", stopRun);
