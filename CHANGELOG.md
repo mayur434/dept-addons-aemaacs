@@ -5,6 +5,15 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Changed
+- Package layout: code both add-ons use moved to `com.dept.addons.core.common` (component, platform, repository, run, util,
+  validation); the Sling Models moved to `com.dept.addons.core.inventory.models` (the library component refers to the new name).
+  Add-ons may use `common` only, checked at build time. No OSGi configuration PID changed.
+
+### Fixed
+- The Component Inventory job queue listed `dept/addons/*`, which would also have taken every other add-on's jobs. It now lists
+  only `dept/addons/componentinventory/*`.
+
 ### Added
 - Component Audit, safety core only (nothing can start a run yet): the request rules (1 to 4 projects, folder and filter
   limits), the stages each focus needs, the on/off switch (`DEPT_ADDONS_AUDIT_ENABLED`, off by default), the run limit per

@@ -1,5 +1,6 @@
 package com.dept.addons.core.inventory.snapshot;
 
+import com.dept.addons.core.common.component.DialogField;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

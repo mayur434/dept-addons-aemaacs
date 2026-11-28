@@ -6,8 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.dept.addons.core.inventory.scan.RunBudget;
+import com.dept.addons.core.common.run.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
 import com.dept.addons.core.inventory.settings.DetailSection;
 import com.dept.addons.core.inventory.settings.InventorySettings;

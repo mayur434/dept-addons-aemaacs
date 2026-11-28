@@ -286,6 +286,10 @@ Console: "Runs left: *n* of *max* in the last *h* hours; next run allowed at *ti
 boundary, exactly `maxRuns`, retries not double counted, failed runs counted, invalid config falls back, concurrent save
 conflict rejects one run.
 
+**Packages (2026-11-29).** The audit is `com.dept.addons.core.audit`; everything it shares with Component Inventory is in
+`com.dept.addons.core.common` (CONTRIBUTING.md, "Where code goes"). Where this document says the audit reuses an Inventory
+class, that class moves to `common` when the audit first needs it; the audit never imports `inventory`.
+
 **As built (2026-11-29).** The content step of 6.2 and 6.3 is three stages, `usage`, `templates` and `fragments`, so that a
 focus queues only what it needs (15.1). Run folders are `runs/<runId>` because a run can cover several projects. The lock
 and the run-cap ledger are properties of **one** node, `/var/dept-addons/audit/gate`, saved in one commit (replaces the

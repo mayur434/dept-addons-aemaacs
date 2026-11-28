@@ -4,8 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.dept.addons.core.inventory.snapshot.Json;
+import com.dept.addons.core.common.util.Json;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

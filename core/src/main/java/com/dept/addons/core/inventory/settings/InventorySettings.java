@@ -1,5 +1,6 @@
 package com.dept.addons.core.inventory.settings;
 
+import com.dept.addons.core.common.validation.PathPolicy;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;

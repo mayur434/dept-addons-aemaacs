@@ -1,7 +1,9 @@
 package com.dept.addons.core.audit;
 
-import com.dept.addons.core.inventory.settings.PathPolicy;
-import com.dept.addons.core.inventory.settings.ValidationIssue;
+import com.dept.addons.core.common.repository.PlatformFolders;
+import com.dept.addons.core.common.validation.PathPolicy;
+import com.dept.addons.core.common.validation.ProjectNames;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -279,7 +281,7 @@ public final class AuditRequest {
                 issue(issues, "projects", "too-many", "Choose at most " + AuditLimits.MAX_PROJECTS + " projects for one run.");
             }
             for (String project : projects) {
-                if (!NAME.matcher(project).matches() || "dept-addons".equals(project)) {
+                if (!ProjectNames.isValid(project) || PlatformFolders.isPlatform(project)) {
                     issue(issues, "projects", "invalid", "'" + project + "' is not a project that can be audited.");
                 }
             }
@@ -297,7 +299,7 @@ public final class AuditRequest {
                 String problem = PathPolicy.check(path, PathPolicy.Kind.CONTENT);
                 if (problem != null) {
                     issue(issues, "contentRoots", "invalid", problem);
-                } else if (isUnder(path, XF_ROOT)) {
+                } else if (PathPolicy.isUnder(path, XF_ROOT)) {
                     issue(issues, "contentRoots", "invalid", "This is an Experience Fragment folder. Choose it in the Experience Fragments field.");
                 }
             }
@@ -403,15 +405,11 @@ public final class AuditRequest {
         private static void checkOverlap(List<ValidationIssue> issues, String field, List<String> paths) {
             for (String outer : paths) {
                 for (String inner : paths) {
-                    if (!outer.equals(inner) && !outer.isEmpty() && isUnder(inner, outer)) {
+                    if (!outer.equals(inner) && !outer.isEmpty() && PathPolicy.isUnder(inner, outer)) {
                         issue(issues, field, "overlap", inner + " is already inside " + outer + ".");
                     }
                 }
             }
-        }
-
-        private static boolean isUnder(String path, String root) {
-            return path.equals(root) || path.startsWith(root + "/");
         }
 
         private static boolean hasControlCharacter(String value) {

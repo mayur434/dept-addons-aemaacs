@@ -3,7 +3,7 @@ package com.dept.addons.core.inventory.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import com.dept.addons.core.common.repository.PlatformFolders;
 import org.junit.jupiter.api.Test;
 
 class ProjectSettingsTest {

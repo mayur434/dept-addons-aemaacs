@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.snapshot;
+package com.dept.addons.core.common.component;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.day.cq.wcm.api.components.ComponentManager;
+import com.dept.addons.core.common.component.DialogField;
+import com.dept.addons.core.common.run.RunBudget;
 import com.dept.addons.core.inventory.settings.ProjectSettings;
 import com.dept.addons.core.inventory.snapshot.ComponentEntry;
-import com.dept.addons.core.inventory.snapshot.DialogField;
 import com.dept.addons.core.support.TestAem;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;

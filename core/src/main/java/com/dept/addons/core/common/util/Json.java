@@ -1,14 +1,14 @@
-package com.dept.addons.core.inventory.snapshot;
+package com.dept.addons.core.common.util;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * JSON output through Gson, which AEM provides on both platforms. Two properties of the snapshot depend on how it is used:
+ * JSON output through Gson, which AEM provides on both platforms. Two properties of stored files depend on how it is used:
  * <ul>
- *   <li>the same data must give the same bytes (the content hash is the file name), so every map handed in is a
- *       {@link java.util.TreeMap} (sorted keys) and no null values are written;</li>
+ *   <li>the same data must give the same bytes when the bytes are compared, so hand in a
+ *       {@link java.util.TreeMap} (sorted keys); no null values are written;</li>
  *   <li>the text may be inlined in an HTML page: Gson's default escapes {@code <}, {@code >}, {@code &}, {@code =},
  *       {@code '} and the JavaScript line separators, so it cannot end a script block.</li>
  * </ul>

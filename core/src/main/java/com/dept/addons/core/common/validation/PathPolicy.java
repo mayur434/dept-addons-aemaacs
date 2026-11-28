@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.settings;
+package com.dept.addons.core.common.validation;
 
 /**
  * The only place that decides which repository paths an administrator may type into the Setup console. Settings are
@@ -85,7 +85,8 @@ public final class PathPolicy {
         return null;
     }
 
-    static boolean isUnder(String path, String root) {
+    /** True when the path is the root itself or lies below it. */
+    public static boolean isUnder(String path, String root) {
         return path.equals(root) || path.startsWith(root + "/");
     }
 }

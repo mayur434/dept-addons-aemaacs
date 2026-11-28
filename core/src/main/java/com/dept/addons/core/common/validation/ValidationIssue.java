@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.settings;
+package com.dept.addons.core.common.validation;
 
 /** One problem found in the settings: which field, a stable code for tests and the UI, and a message for the person. */
 public final class ValidationIssue {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -12,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -78,6 +81,40 @@ class AuditBuildGuardsTest {
         assertLimit("config.author.prod", 1, 72);
         assertLimit("config.author.stage", 5, 24);
         assertLimit("config.author.dev", 5, 24);
+    }
+
+    /** In a queue configuration a topic ending in * covers every subpackage, so a broad pattern would take another add-on's jobs. */
+    @Test
+    void noOtherJobQueueTakesTheAuditJobs() throws IOException {
+        for (Path file : files(CONFIGS)) {
+            String name = file.getFileName().toString();
+            if (!name.contains("QueueConfiguration") || name.contains("dept-addons-audit")) {
+                continue;
+            }
+            for (JsonElement topic : json(CONFIGS.relativize(file).toString()).getAsJsonArray("queue.topics")) {
+                String pattern = topic.getAsString();
+                boolean wildcard = pattern.endsWith("*") || pattern.endsWith(".");
+                String prefix = wildcard ? pattern.substring(0, pattern.length() - 1) : pattern;
+                for (AuditStage stage : AuditStage.values()) {
+                    assertFalse(wildcard ? stage.getTopic().startsWith(prefix) : stage.getTopic().equals(prefix),
+                            name + " would take the audit job " + stage.getTopic());
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyComponentInventoryTopicStaysInsideItsOwnQueue() throws IOException {
+        Pattern literal = Pattern.compile("\"(dept/addons/[^\"]*)\"");
+        int found = 0;
+        for (Path file : files(SOURCES.resolveSibling("inventory"))) {
+            Matcher m = literal.matcher(read(file));
+            while (m.find()) {
+                found++;
+                assertTrue(m.group(1).startsWith("dept/addons/componentinventory/"), file + " uses the topic " + m.group(1));
+            }
+        }
+        assertTrue(found > 0);
     }
 
     private static void assertLimit(String folder, int runs, int hours) throws IOException {

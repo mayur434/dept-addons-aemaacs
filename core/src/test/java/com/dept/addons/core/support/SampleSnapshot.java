@@ -1,7 +1,7 @@
 package com.dept.addons.core.support;
 
+import com.dept.addons.core.common.component.DialogField;
 import com.dept.addons.core.inventory.snapshot.ComponentEntry;
-import com.dept.addons.core.inventory.snapshot.DialogField;
 import com.dept.addons.core.inventory.snapshot.PageRef;
 import com.dept.addons.core.inventory.snapshot.ProjectStatus;
 import com.dept.addons.core.inventory.snapshot.SnapshotBuilder;

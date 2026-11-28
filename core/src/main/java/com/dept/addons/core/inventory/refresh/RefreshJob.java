@@ -1,13 +1,13 @@
 package com.dept.addons.core.inventory.refresh;
 
-import com.day.cq.replication.Replicator;
 import com.day.cq.replication.ReplicationStatusProvider;
+import com.day.cq.replication.Replicator;
+import com.dept.addons.core.common.run.RunBudget;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import com.dept.addons.core.inventory.console.SettingsStore;
-import com.dept.addons.core.inventory.scan.RunBudget;
 import com.dept.addons.core.inventory.scan.ScanConfig;
 import com.dept.addons.core.inventory.settings.InventorySettings;
 import com.dept.addons.core.inventory.settings.SettingsValidator;
-import com.dept.addons.core.inventory.settings.ValidationIssue;
 import com.dept.addons.core.inventory.snapshot.ProjectStatus;
 import com.google.gson.Gson;
 import java.time.Instant;

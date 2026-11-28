@@ -18,6 +18,30 @@ resort.
 - **Contribute to the base:** open a pull request from a `feature/*` branch created from `main`, never from a project
   branch, so project specifics do not leak into the base.
 
+## Where code goes
+
+All Java lives in the `core` bundle under `com.dept.addons.core`. `ArchitectureTest` fails the build when a rule is broken.
+
+| Package | Holds | May use |
+| --- | --- | --- |
+| `common.component` | Reading components and their dialogs | other `common` packages |
+| `common.platform` | Run modes, bundle manifest checks | |
+| `common.repository` | Finding project and component folders | |
+| `common.run` | Time, node and stop limits of background runs | |
+| `common.util` | Small helpers without a domain (JSON, resource type spelling) | |
+| `common.validation` | Rules for paths and project names, `ValidationIssue` | |
+| `inventory` | Component Inventory (add-on 1); its Sling Models in `inventory.models`, the only exported package | `common` |
+| `audit` | Component Audit (add-on 2) | `common` |
+
+- An add-on never imports another add-on. When a second add-on needs a class, move it to `common` (with its test), without
+  anything feature-specific in it.
+- A class used by one add-on stays in that add-on, even if it looks reusable.
+- Job topics are `dept/addons/<add-on>/...`, and each add-on's queue configuration lists only its own topics
+  (`componentinventory`, `audit`). Service users, `/var` and `/conf` folders and client library categories carry the add-on's
+  name too.
+- Moving a class that is an OSGi component changes its configuration PID; rename its configuration files in the same change.
+- Java 8, no new runtime dependency that AEM does not provide, SDK or library APIs before own code.
+
 ## Keeping the two repositories equal
 
 The AEMaaCS repository and the AEM 6.5 repository ship the same functionality. Their `main` branches differ only in the

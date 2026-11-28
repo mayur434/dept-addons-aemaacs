@@ -1,6 +1,6 @@
 package com.dept.addons.core.audit;
 
-import com.dept.addons.core.platform.RunModes;
+import com.dept.addons.core.common.platform.RunModes;
 import org.apache.sling.settings.SlingSettingsService;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;

@@ -1,4 +1,4 @@
-package com.dept.addons.core.inventory.snapshot;
+package com.dept.addons.core.common.util;
 
 /** Resource type spelling shared by the scan and the snapshot, so both always use the same key. */
 public final class ResourceTypes {

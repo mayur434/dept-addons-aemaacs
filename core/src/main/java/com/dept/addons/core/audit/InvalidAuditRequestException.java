@@ -1,6 +1,6 @@
 package com.dept.addons.core.audit;
 
-import com.dept.addons.core.inventory.settings.ValidationIssue;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

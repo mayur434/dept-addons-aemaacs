@@ -3,8 +3,7 @@ package com.dept.addons.core.audit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.dept.addons.core.inventory.settings.ValidationIssue;
+import com.dept.addons.core.common.validation.ValidationIssue;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -48,7 +47,7 @@ class AuditRequestTest {
 
     @Test
     void projectsThatReachOutsideTheirFolderAreRefused() {
-        for (String bad : new String[] {"..", ".", "a/b", "/apps", "*", "", "dept-addons"}) {
+        for (String bad : new String[] {"..", ".", "a/b", "/apps", "*", "", "dept-addons", "wcm", "acs-commons"}) {
             assertTrue(has(check(AuditRequest.builder(AuditFocus.CODE_HEALTH, "u").project(bad)), "projects", "invalid"), bad);
         }
     }
