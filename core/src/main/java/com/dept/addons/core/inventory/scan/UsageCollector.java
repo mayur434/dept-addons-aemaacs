@@ -17,6 +17,8 @@ import java.util.Set;
 import javax.jcr.query.Query;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * "Where used": the pages that contain a component, found with one index-backed JCR-SQL2 query per component through the
@@ -29,6 +31,8 @@ import org.apache.sling.api.resource.ResourceResolver;
  * {@link ReplicationStatusProvider#getBatchReplicationStatus} (page by page where the platform has no such service).
  */
 public final class UsageCollector {
+
+    private static final Logger LOG = LoggerFactory.getLogger(UsageCollector.class);
 
     static final int STATUS_BATCH = 500;
 
@@ -85,6 +89,10 @@ public final class UsageCollector {
             }
             return out;
         }
+        Map<String, Page> byPath = new LinkedHashMap<String, Page>();
+        for (Page page : pages) {
+            byPath.put(page.getPath(), page);
+        }
         List<Resource> batch = new ArrayList<Resource>();
         for (Page page : pages) {
             Resource r = resolver.getResource(page.getPath());
@@ -92,23 +100,45 @@ public final class UsageCollector {
                 batch.add(r);
             }
             if (batch.size() == STATUS_BATCH) {
-                collect(provider, batch, out);
+                collect(provider, batch, byPath, out);
                 batch.clear();
             }
         }
         if (!batch.isEmpty()) {
-            collect(provider, batch, out);
+            collect(provider, batch, byPath, out);
         }
         return out;
     }
 
-    private static void collect(ReplicationStatusProvider provider, List<Resource> batch, Set<String> out) {
-        Map<String, ReplicationStatus> statuses = provider.getBatchReplicationStatus(batch.toArray(new Resource[0]));
-        for (Map.Entry<String, ReplicationStatus> e : statuses.entrySet()) {
-            if (e.getValue() != null && e.getValue().isActivated()) {
-                out.add(e.getKey());
+    /**
+     * Reads the status of a batch of pages from the platform's provider. Found on AEM 6.5 LTS: the provider caches what it
+     * returns, and a cached status still reads from the session of the run that asked first. That session is closed by the
+     * time a later run reads it, which fails with "This session has been closed", so a second refresh failed while the first
+     * worked. When the provider's answer cannot be read, the pages of the batch are asked one by one instead, which reads the
+     * page itself with the current session and gives the same answer.
+     */
+    private static void collect(ReplicationStatusProvider provider, List<Resource> batch, Map<String, Page> byPath, Set<String> out) {
+        Set<String> found = new HashSet<String>();
+        try {
+            Map<String, ReplicationStatus> statuses = provider.getBatchReplicationStatus(batch.toArray(new Resource[0]));
+            for (Map.Entry<String, ReplicationStatus> e : statuses.entrySet()) {
+                if (e.getValue() != null && e.getValue().isActivated()) {
+                    found.add(e.getKey());
+                }
+            }
+        } catch (RuntimeException unreadable) {
+            LOG.warn("The replication status provider gave a status that cannot be read ({}); reading {} page(s) one by one",
+                    unreadable.toString(), batch.size());
+            found.clear();
+            for (Resource r : batch) {
+                Page page = byPath.get(r.getPath());
+                ReplicationStatus status = page == null ? null : page.adaptTo(ReplicationStatus.class);
+                if (status != null && status.isActivated()) {
+                    found.add(r.getPath());
+                }
             }
         }
+        out.addAll(found);
     }
 
     /** The query for one resource type; the spelling with a leading /apps/ is included, as pages may use either. */

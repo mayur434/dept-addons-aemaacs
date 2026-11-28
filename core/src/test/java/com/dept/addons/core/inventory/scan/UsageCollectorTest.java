@@ -103,6 +103,47 @@ class UsageCollectorTest {
         assertEquals(Arrays.asList("/content/acme/home", "/content/acme/news"), Arrays.asList(u.pages.get(0).path, u.pages.get(1).path));
     }
 
+    /**
+     * Found on AEM 6.5 LTS: the provider's cached status reads from a session of an earlier run, which is closed, so a second
+     * refresh failed with "This session has been closed". The pages are then read one by one and the answer is the same.
+     */
+    @Test
+    void aStatusThatCannotBeReadFallsBackToReadingEachPage() {
+        Map<String, List<String>> hits = new HashMap<String, List<String>>();
+        hits.put(RT, Arrays.asList("/content/acme/home/jcr:content/root/a", "/content/acme/draft/jcr:content/root/a",
+                "/content/acme/news/jcr:content/root/a"));
+        TestAem.registerQueryHits(context, hits);
+        ReplicationStatusProvider closed = mock(ReplicationStatusProvider.class, invocation -> {
+            if (!invocation.getMethod().getName().equals("getBatchReplicationStatus")) {
+                return null;
+            }
+            Map<String, ReplicationStatus> out = new HashMap<String, ReplicationStatus>();
+            for (Object arg : invocation.getArguments()) {
+                ReplicationStatus st = mock(ReplicationStatus.class);
+                when(st.isActivated()).thenThrow(new IllegalStateException("This session has been closed"));
+                out.put(((Resource) arg).getPath(), st);
+            }
+            return out;
+        });
+        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(), closed,
+                Collections.singletonList("/content/acme"), RT, WhereUsedMode.PUBLISHED, 10, TestAem.unlimited());
+        assertEquals(2, u.total, "the same answer as with a working provider: home and news");
+        assertEquals(Arrays.asList("/content/acme/home", "/content/acme/news"), Arrays.asList(u.pages.get(0).path, u.pages.get(1).path));
+    }
+
+    @Test
+    void aProviderThatFailsOutrightFallsBackToo() {
+        Map<String, List<String>> hits = new HashMap<String, List<String>>();
+        hits.put(RT, Arrays.asList("/content/acme/home/jcr:content/root/a", "/content/acme/draft/jcr:content/root/a"));
+        TestAem.registerQueryHits(context, hits);
+        ReplicationStatusProvider broken = mock(ReplicationStatusProvider.class, invocation -> {
+            throw new IllegalStateException("This session has been closed");
+        });
+        UsageCollector.Usage u = UsageCollector.lookup(context.resourceResolver(), context.pageManager(), broken,
+                Collections.singletonList("/content/acme"), RT, WhereUsedMode.PUBLISHED, 10, TestAem.unlimited());
+        assertEquals(1, u.total, "only home is activated");
+    }
+
     @Test
     void theBatchIsNotAskedForInAllMode() {
         Map<String, List<String>> hits = new HashMap<String, List<String>>();

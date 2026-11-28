@@ -6,6 +6,10 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- A second refresh failed on AEM 6.5 LTS with "This session has been closed" (found by running the product end to end on a 6.5 LTS
+  Author). In the default "Published pages only" mode the usage count asks the platform's replication status provider, which on 6.5
+  LTS caches what it returns; a cached status still reads from the session of the run that asked first, and that session is closed.
+  When the provider's answer cannot be read, the pages are now asked one by one, which gives the same answer.
 - The library showed no styles and no listing on Publish (found by running the publish step against a local Publish). Publish does not
   serve `/apps` to visitors, so the site client libraries (`dept-addons.site`, `dept-addons.site.brand-client`) must be proxied
   (`allowProxy`); without it Publish left them out of the page. Checked signed out at desktop and phone widths: all components list, the
