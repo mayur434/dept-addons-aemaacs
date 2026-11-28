@@ -66,6 +66,38 @@ Found while checking: with "Published pages only", the platform's replication st
 tells people to wait a minute after publishing. Reading every page's status one by one would remove the lag and cost more reads, so it
 was not done.
 
+## The server log, checked on both platforms (2026-11-29)
+
+The error log of the Cloud Service SDK Author and of the 6.5 LTS Author and Publish was read after a full run, and every WARN and
+ERROR that this add-on causes was fixed or explained. What it looks like now, measured on both:
+
+| Action | Log lines (WARN and ERROR) |
+|---|---|
+| A refresh, library files written (twice in a row) | none from the add-on, on both |
+| 30 views of the library page | 6.5 Author: 0. 6.5 Publish: 0 once the scripts are compiled. SDK Author: 1 per view (see below) |
+| The waiting refresh starts by itself, with the record deleted before | none |
+| Update template (a rare action by an administrator) | a few warnings from Adobe's own code (see below) |
+
+Fixed in the add-on: the asset processing that every write of a library file started (several warnings per write, now none: the write
+carries the marker the platform's own launchers leave out); the ERROR with a stack trace from Adobe Campaign's page handler on 6.5 for
+every page of an Update template backup (a backed-up page is now plain nodes); the ERROR on every library page view on 6.5 (the empty
+`structureddata.html` the Core Components page expects); and the access rule of the waiting refresh, which was lost when the record
+was deleted (it is now on the parent, limited to the record, and a failure is one line that says what to check).
+
+What is left, and is not caused by this add-on:
+
+- **SDK Author, 1 WARN per page view** (`LaunchesAdapterFactory: Failed adapting resource to Launch`). It is logged for every Core
+  Components page there, including Adobe's own examples and the Pidilite site. Author only. Silencing it would mean lowering Adobe's
+  logger for the whole instance, which an add-on should not do.
+- **6.5, a few `SlingHTLMasterCompiler` warnings once, when a script is first compiled** (`Unknown option 'decorationTagName'` in the
+  Core Components 2.33 scripts). Not per view.
+- **Update template: the `PageImpl` lock-status warning and, on 6.5, `ModelManagerImpl` warnings.** The platform logs the same when an
+  administrator publishes the policies page by hand. A handful of lines per update.
+- Not the add-on's: an index of another project on the SDK used here (`/oak:index/knowlegecenter`) logs an ERROR on every index cycle.
+- **Not proven:** the asset-processing marker was checked on the SDK and on 6.5. On a real Cloud Service environment asset processing is
+  done by Asset Compute and was not available to test; the marker does no harm there, and if it is ignored the library files are
+  processed as before.
+
 ## Seen and not changed
 
 - **Who can set projects up.** The checks count only what the person can read. The administrators group can read none of the project
