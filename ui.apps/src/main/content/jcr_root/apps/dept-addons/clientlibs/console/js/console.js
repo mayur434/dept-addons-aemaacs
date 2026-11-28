@@ -16,7 +16,7 @@
 
     var API = "/apps/dept-addons/consoles/api";
     var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
-    var state = { errorCount: 0, baseline: null, hasRun: false, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
+    var state = { errorCount: 0, baseline: null, hasRun: false, lastRunId: null, awaiting: null, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
     var KINDS = [
         { key: "content", field: "contentRoots", label: "Pages folder" },
         { key: "dam", field: "damRoots", label: "Assets folder" },
@@ -377,7 +377,7 @@
                     takeBaseline();
                     showIssues([], true);
                     setStatus(notes.join(" "), cronOn && !b.scheduled);
-                    refreshStatus();
+                    if (b.publishQueued) { trackNewRun(); } else { refreshStatus(); }
                 } else if (r.status === 422) {
                     showIssues(b.issues || [], true);
                     setStatus("Not saved. Fix the problems listed at the top.", true);
@@ -569,14 +569,20 @@
         window.clearTimeout(statusTimer);
         get(API + ".status.json").then(function (r) {
             var b = r.body;
+            var newest = b.runs && b.runs[0] ? b.runs[0].id : null;
             state.active = b.active || null;
+            // A run that was just started is not in the status for about a second on some platforms (seen on AEM 6.5 LTS): the
+            // status then shows nothing active and the previous run on top. Keep looking until the new run shows up.
+            var waiting = state.awaiting;
+            if (waiting && (state.active || newest !== waiting.after || Date.now() > waiting.until)) { state.awaiting = waiting = null; }
+            state.lastRunId = newest;
             state.hasRun = (b.runs || []).some(function (run) { return run.state === "SUCCEEDED" || run.state === "KEPT_PREVIOUS"; });
             updateDirty();
             stopButton.hidden = !state.active;
-            runButton.disabled = !!state.active || !state.canWrite;
-            if (state.active) {
-                runStatusEl.textContent = state.active.state === "ACTIVE" ? "Refreshing…" : "Waiting for its turn…";
-                statusTimer = window.setTimeout(refreshStatus, 3000);
+            runButton.disabled = !!state.active || !!waiting || !state.canWrite;
+            if (state.active || waiting) {
+                runStatusEl.textContent = !state.active ? "Starting…" : state.active.state === "ACTIVE" ? "Refreshing…" : "Waiting for its turn…";
+                statusTimer = window.setTimeout(refreshStatus, state.active ? 3000 : 1000);
             } else {
                 runStatusEl.textContent = b.scheduled ? "The automatic refresh is on." : "";
             }
@@ -584,10 +590,16 @@
         }).catch(function () { runStatusEl.textContent = "We could not load the status."; });
     }
 
+    /** After a run was queued: look at the status until that run appears (for up to 30 seconds), then until it ends. */
+    function trackNewRun() {
+        state.awaiting = { after: state.lastRunId || null, until: Date.now() + 30000 };
+        refreshStatus();
+    }
+
     function runNow() {
         runStatusEl.textContent = "Starting…";
         post(API + ".run.json", {}).then(function (r) {
-            if (r.status === 200) { refreshStatus(); }
+            if (r.status === 200) { trackNewRun(); }
             else { runStatusEl.textContent = (r.body && r.body.error) || "Not started."; }
         }).catch(function () { runStatusEl.textContent = "Not started. We could not reach the server."; });
     }
@@ -697,7 +709,7 @@
             templateResult.appendChild(el("p", { "class": "dept-help" }, b.followUp
                 ? "The library page is getting its new areas now, and is sent to Publish if publishing is on. The Refresh & publish tab shows when it is done."
                 : "Save your settings and press Refresh now on the Refresh & publish tab to give the library page its new areas."));
-            if (b.followUp) { refreshStatus(); }
+            if (b.followUp) { trackNewRun(); }
             loadTemplate();
         }).catch(function () {
             templateResult.appendChild(el("p", { "class": "dept-status dept-status--error" }, "The template was not updated. We could not reach the server."));

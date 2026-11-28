@@ -6,6 +6,11 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- Console, Refresh now: for about a second after a run is queued, the status can show nothing active and the previous run on top
+  (measured on AEM 6.5 LTS). The console used to stop looking at that moment, so a refresh could look as if nothing had happened until
+  the page was reloaded. It now keeps looking, for up to 30 seconds, until the new run appears, and then until it ends. The same
+  applies to the run that starts after switching publishing on and after updating the template. The note about an unreadable
+  replication status is now logged once, not once per component.
 - A second refresh failed on AEM 6.5 LTS with "This session has been closed" (found by running the product end to end on a 6.5 LTS
   Author). In the default "Published pages only" mode the usage count asks the platform's replication status provider, which on 6.5
   LTS caches what it returns; a cached status still reads from the session of the run that asked first, and that session is closed.

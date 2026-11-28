@@ -36,6 +36,8 @@ public final class UsageCollector {
 
     static final int STATUS_BATCH = 500;
 
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED = new java.util.concurrent.atomic.AtomicBoolean();
+
     /** How often a component is used and, up to a cap, where. {@code total} keeps counting past the cap. */
     public static final class Usage {
         public final int total;
@@ -127,8 +129,13 @@ public final class UsageCollector {
                 }
             }
         } catch (RuntimeException unreadable) {
-            LOG.warn("The replication status provider gave a status that cannot be read ({}); reading {} page(s) one by one",
-                    unreadable.toString(), batch.size());
+            // said once: a project has hundreds of components, and every one of them would repeat it on every refresh
+            if (WARNED.compareAndSet(false, true)) {
+                LOG.warn("The replication status provider gave a status that cannot be read ({}); the pages are read one by one "
+                        + "instead (this is said once until the bundle restarts)", unreadable.toString());
+            } else {
+                LOG.debug("Reading {} page(s) one by one", batch.size());
+            }
             found.clear();
             for (Resource r : batch) {
                 Page page = byPath.get(r.getPath());
