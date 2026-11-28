@@ -5,6 +5,7 @@ import com.day.cq.replication.ReplicationException;
 import com.day.cq.replication.Replicator;
 import com.dept.addons.core.inventory.cron.ScheduleCheck;
 import com.dept.addons.core.inventory.refresh.RefreshJob;
+import com.dept.addons.core.inventory.refresh.RunRecord;
 import com.dept.addons.core.inventory.refresh.RunRecords;
 import com.dept.addons.core.inventory.refresh.ScheduleService;
 import com.dept.addons.core.inventory.settings.InventorySettings;
@@ -15,6 +16,7 @@ import com.dept.addons.core.inventory.settings.ValidationIssue;
 import com.dept.addons.core.inventory.snapshot.Json;
 import com.dept.addons.core.inventory.template.TemplateUpdater;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -31,9 +33,13 @@ import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
 import org.apache.sling.event.jobs.Job;
 import org.apache.sling.event.jobs.JobManager;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.metatype.annotations.AttributeDefinition;
+import org.osgi.service.metatype.annotations.Designate;
+import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,8 +56,11 @@ import org.slf4j.LoggerFactory;
  *       without saving;</li>
  *   <li>{@code POST .save.json} with {@code payload} (JSON) and the usual CSRF token: validates, saves, reschedules the
  *       refresh and, when the publish switch changed, queues the (un)publish;</li>
- *   <li>{@code POST .run.json}: queues a refresh now (one at a time); {@code POST .stop.json?jobId=..} stops one;</li>
- *   <li>{@code GET .status.json}: the running job, the last runs and whether a schedule is active;</li>
+ *   <li>{@code POST .run.json}: queues a refresh now (one at a time, and at most once in the configured time, 3 hours by default:
+ *       a refusal is a 429 with a {@code Retry-After} header that says what the library already holds and when changes made now will
+ *       appear); {@code POST .stop.json?jobId=..} stops one;</li>
+ *   <li>{@code GET .status.json}: the running job, the last runs, whether a schedule is active and what Refresh now may do
+ *       ({@code manualRefresh});</li>
  *   <li>{@code GET .template.json}: whether the page template on this instance is the shipped one;</li>
  *   <li>{@code POST .update-template.json}: brings the page template and its policies up to the shipped version (a package
  *       install never replaces an existing template), keeping what a project chose, then queues the step that gives the library
@@ -81,10 +90,40 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=update-template",
         "sling.servlet.extensions=json"
 })
+@Designate(ocd = InventoryConsoleServlet.Config.class)
 public class InventoryConsoleServlet extends SlingAllMethodsServlet {
 
     private static final long serialVersionUID = 1L;
     private static final Logger LOG = LoggerFactory.getLogger(InventoryConsoleServlet.class);
+
+    /** Makes the check of the limit and the record of the accepted run one step, so two presses at once cannot both pass. */
+    private static final Object RUN_LOCK = new Object();
+
+    @ObjectClassDefinition(name = "DEPT Addons - Component Library console",
+            description = "The console of the component library. Author only.")
+    public @interface Config {
+        @AttributeDefinition(name = "Minutes between manual refreshes",
+                description = "Refresh now is accepted at most once in this time, to protect the performance of the server. Default 180 (3 hours). "
+                        + "A text, so an environment variable placeholder can fill it. 0 means no limit and is for local development only. "
+                        + "The automatic refresh is not affected.")
+        String manualRefreshMinutes() default "180";
+    }
+
+    private volatile int manualMinutes = ManualRefreshGuard.DEFAULT_MINUTES;
+
+    @Activate
+    void activate(Config config) {
+        String text = config.manualRefreshMinutes();
+        manualMinutes = ManualRefreshGuard.parseMinutes(text);
+        if (manualMinutes == 0) {
+            LOG.warn("Manual refreshes are not limited (manualRefreshMinutes is 0). Use this for local development only.");
+        } else {
+            LOG.info("Refresh now is accepted once every {} minutes", Integer.valueOf(manualMinutes));
+        }
+        if (text != null && !text.trim().isEmpty() && !text.trim().equals(String.valueOf(manualMinutes))) {
+            LOG.warn("The setting manualRefreshMinutes ('{}') is not a usable number; {} minutes are used", text, Integer.valueOf(manualMinutes));
+        }
+    }
 
     @Reference
     private transient JobManager jobManager;
@@ -100,7 +139,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         } else if ("schedule".equals(selector)) {
             schedule(request, response);
         } else if ("status".equals(selector)) {
-            status(response);
+            status(request, response);
         } else if ("resolve".equals(selector)) {
             resolve(request, response);
         } else if ("template".equals(selector)) {
@@ -281,15 +320,83 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             write(response, 403, error("Publishing is on, and you do not have permission to publish."));
             return;
         }
-        if (isBusy()) {
-            write(response, 409, error("A refresh is already running or waiting for its turn."));
-            return;
-        }
-        Job job = queue(caller, null);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("started", Boolean.TRUE);
-        body.put("jobId", job.getId());
-        write(response, 200, body);
+        synchronized (RUN_LOCK) {
+            // A request that started before another one was accepted would still see the repository as it was then (a session
+            // refreshes itself only about once a second); the record of the accepted run must be seen, so look again first.
+            caller.refresh();
+            Instant now = Instant.now();
+            ManualRefreshState.Marker last = ManualRefreshState.read(caller);
+            ManualRefreshInfo info = manualInfo(caller, now, last);
+            if (!info.decision.allowed) {
+                ZoneId zone = ZoneId.systemDefault();
+                body.put("started", Boolean.FALSE);
+                body.put("error", info.message(zone));
+                body.put("manualRefresh", info.toJson(zone));
+                response.setHeader("Retry-After", String.valueOf(info.decision.retryAfterSeconds));
+                write(response, 429, body);
+                return;
+            }
+            if (isBusy()) {
+                write(response, 409, error("A refresh is already running or waiting for its turn."));
+                return;
+            }
+            try {
+                ManualRefreshState.write(caller, now, caller.getUserID());
+            } catch (PersistenceException e) {
+                LOG.error("The time of the manual refresh could not be recorded", e);
+                write(response, 500, error("The refresh was not started: its time could not be recorded. Ask an administrator to check the server log."));
+                return;
+            }
+            Job job = null;
+            try {
+                job = queue(caller, null);
+            } finally {
+                if (job == null) {
+                    ManualRefreshState.restore(caller, last); // nothing was queued, so the window is not used up
+                }
+            }
+            if (job == null) {
+                write(response, 500, error("The refresh could not be queued. Ask an administrator to check the server log."));
+                return;
+            }
+            body.put("started", Boolean.TRUE);
+            body.put("jobId", job.getId());
+            write(response, 200, body);
+        }
+    }
+
+    /** What Refresh now may do now and why, from the record of the last manual refresh, the run history and the schedule. */
+    private ManualRefreshInfo manualInfo(ResourceResolver caller, Instant now, ManualRefreshState.Marker last) {
+        int minutes = manualMinutes;
+        ManualRefreshGuard.Decision decision = ManualRefreshGuard.decide(now, last == null ? null : last.at, Duration.ofMinutes(minutes));
+        Instant lastRefreshAt = null;
+        String lastTrigger = null;
+        String lastBy = null;
+        for (RunRecord r : RunRecords.newest(jobManager.findJobs(JobManager.QueryType.HISTORY, RefreshJob.TOPIC, 50), 50)) {
+            if (r.snapshotWritten && RunRecord.SUCCEEDED.equals(r.state) && r.startedAt != null) {
+                try {
+                    lastRefreshAt = Instant.parse(r.startedAt);
+                    lastTrigger = r.trigger;
+                    lastBy = r.requestedBy;
+                    break;
+                } catch (java.time.format.DateTimeParseException ignored) {
+                    // a record without a usable time cannot say when the library was current; look at the one before
+                }
+            }
+        }
+        Instant nextScheduled = null;
+        if (ScheduleService.isScheduled(jobManager)) {
+            InventorySettings saved = SettingsStore.load(caller);
+            if (saved.schedule.enabled) {
+                ScheduleCheck c = ScheduleCheck.check(saved.schedule.cron, ZoneId.systemDefault(), now, SettingsValidator.MIN_REFRESH_INTERVAL, 1);
+                if (c.isValid() && !c.nextRuns().isEmpty()) {
+                    nextScheduled = c.nextRuns().get(0).toInstant();
+                }
+            }
+        }
+        return new ManualRefreshInfo(minutes, now, decision, last == null ? null : last.at, last == null ? null : last.by, lastRefreshAt, lastTrigger,
+                lastBy, nextScheduled);
     }
 
     private void templateStatus(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
@@ -362,7 +469,7 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         write(response, 200, body);
     }
 
-    private void status(SlingHttpServletResponse response) throws IOException {
+    private void status(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         Job active = first(JobManager.QueryType.ACTIVE);
         if (active == null) {
@@ -377,6 +484,8 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
         }
         body.put("scheduled", Boolean.valueOf(ScheduleService.isScheduled(jobManager)));
         body.put("runs", RunRecords.newest(jobManager.findJobs(JobManager.QueryType.HISTORY, RefreshJob.TOPIC, 20), 5));
+        ResourceResolver caller = request.getResourceResolver();
+        body.put("manualRefresh", manualInfo(caller, Instant.now(), ManualRefreshState.read(caller)).toJson(ZoneId.systemDefault()));
         write(response, 200, body);
     }
 

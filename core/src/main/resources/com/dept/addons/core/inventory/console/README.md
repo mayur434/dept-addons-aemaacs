@@ -62,7 +62,7 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 ## Refresh and publish
 
 - **Automatic:** tick **Refresh the library by itself** and set the schedule. The next run times are shown.
-- **Now:** **Refresh now** uses the saved settings, so save first.
+- **Now:** **Refresh now** uses the saved settings, so save first. It can be used **once every 3 hours** (your administrators can change this), because a refresh reads every component and page and should not load the server again and again. After a refresh the tab says what the library already holds and when your newer changes will appear: at the next automatic refresh or when **Refresh now** opens again, whichever comes first. The automatic refresh is not affected.
 - **Publish:** tick **Publish the library to the Publish servers** only when you know who should see it. Anyone who can open that website can read it.
 
 ## Fix it
@@ -71,4 +71,5 @@ Optional properties on the component's own node in `/apps`, next to `jcr:title`:
 - **Library is empty:** check that the project has components under `/apps/<project>/components`, then **Refresh now**.
 - **New component missing:** it appears after the next refresh, unless it is hidden.
 - **README or picture missing:** the folder name must match the component path, and the file must be published (on Publish).
+- **Refresh now is locked:** it was used less than 3 hours ago. The tab shows when it opens again and when the next automatic refresh is. Turn on the automatic refresh if you want changes picked up without waiting.
 - **Refresh failed:** the earlier library stays. The message under **Refresh now** says why.

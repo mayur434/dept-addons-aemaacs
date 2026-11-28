@@ -92,3 +92,9 @@
     .dept-setup coral-tab.dept-tab--invalid::after { forced-color-adjust: none; color: Highlight; }
     .dept-field-error, .dept-issues-head { forced-color-adjust: auto; }
 }
+
+/* what Refresh now holds right now: the limit, what the library already has, when new changes appear */
+.dept-manual-info { margin: 0 0 1rem; }
+.dept-note { border-left: 4px solid #12805c; background: #f5f5f5; padding: .5rem .75rem; max-width: 60rem; }
+.dept-note p { margin: .25rem 0; }
+.dept-note--locked { border-left-color: #e68619; }

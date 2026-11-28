@@ -1,1 +1,3 @@
-{ "enabled": true }
+{
+  "manualRefreshMinutes": "$[env:DEPT_LIBRARY_MANUAL_REFRESH_MINUTES;default=180]"
+}

@@ -15,8 +15,8 @@
     "use strict";
 
     var API = "/apps/dept-addons/consoles/api";
-    var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview;
-    var state = { errorCount: 0, baseline: null, hasRun: false, lastRunId: null, awaiting: null, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
+    var actionBar, dirtyEl, openEl, form, statusEl, issuesEl, previewEl, refreshEl, saveButton, runButton, stopButton, runStatusEl, runsEl, tabview, manualEl, runTip, runWrap, lockTimer;
+    var state = { errorCount: 0, baseline: null, hasRun: false, lastRunId: null, awaiting: null, manual: null, unlockAt: 0, wasLocked: false, openedAnnounce: false, canWrite: false, active: null, validated: false, touched: false, version: 0, sequence: 0, filling: 0 };
     var KINDS = [
         { key: "content", field: "contentRoots", label: "Pages folder" },
         { key: "dam", field: "damRoots", label: "Assets folder" },
@@ -565,6 +565,87 @@
         runsEl.appendChild(list);
     }
 
+    // ------------------------------------------------------- the limit on Refresh now
+
+    function fmtTime(iso) {
+        return new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function fmtWait(ms) {
+        var minutes = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(minutes / 60), m = minutes % 60;
+        return h === 0 ? m + " min" : m === 0 ? h + " h" : h + " h " + m + " min";
+    }
+
+    function fmtInterval(min) {
+        return min % 60 === 0 ? (min / 60) + (min === 60 ? " hour" : " hours") : min + (min === 1 ? " minute" : " minutes");
+    }
+
+    function isLocked() {
+        return !!(state.manual && state.manual.limited && !state.manual.allowedNow && Date.now() < state.unlockAt);
+    }
+
+    /** Keeps what the server said and counts down from its own "retry after", so a clock that is off here does not matter. */
+    function setManual(info) {
+        state.manual = info || null;
+        state.unlockAt = info && !info.allowedNow ? Date.now() + (info.retryAfterSeconds || 0) * 1000 : 0;
+        renderManual();
+    }
+
+    function who(last) {
+        return last.trigger === "schedule" ? "by the automatic refresh" : last.by ? "by " + last.by : "by hand";
+    }
+
+    /** What a person needs before pressing the button: what the library already holds, and when new changes will appear. */
+    function renderManual() {
+        window.clearTimeout(lockTimer);
+        if (!manualEl) { return; }
+        manualEl.textContent = "";
+        var m = state.manual;
+        if (!m) { return; }
+        var locked = isLocked();
+        if (state.wasLocked && !locked && m.allowedNow) {
+            state.openedAnnounce = true;
+            runStatusEl.textContent = "Refresh now is available again.";
+        }
+        state.wasLocked = locked;
+        if (runButton && !state.active && !state.awaiting) { runButton.disabled = locked || !state.canWrite; }
+        var tipText1 = locked ? "Locked to protect the performance of this server. Available again at " + fmtTime(m.nextAllowedAt) + " (in " + fmtWait(state.unlockAt - Date.now()) + ")."
+                : "Refresh the library now, using the settings you saved. Save first if you changed anything.";
+        tipText(runTip, runWrap, tipText1);
+        if (!m.limited) {
+            manualEl.appendChild(el("p", { "class": "dept-help" }, "Refresh now is not limited on this server (this is for local development)."));
+            return;
+        }
+        var box = el("div", { "class": locked ? "dept-note dept-note--locked" : "dept-note" });
+        if (locked) {
+            box.appendChild(el("p", {}, m.lastRefresh
+                ? "The library was refreshed recently, so it already has every change made up to " + fmtTime(m.lastRefresh.at) + " (" + who(m.lastRefresh) + ")."
+                : "A refresh was started recently."));
+            var left = state.unlockAt - Date.now();
+            var again = "Refresh now is available again at " + fmtTime(m.nextAllowedAt) + " (in " + fmtWait(left) + ").";
+            var auto = m.nextScheduledAt ? new Date(m.nextScheduledAt).getTime() : 0;
+            var text;
+            if (auto && auto < Date.now() + left) {
+                text = "Changes you make now will appear in the next automatic refresh at " + fmtTime(m.nextScheduledAt) + " (in " + fmtWait(auto - Date.now()) + "). " + again;
+            } else if (auto) {
+                text = "Changes you make now will appear when Refresh now is available again at " + fmtTime(m.nextAllowedAt) + " (in " + fmtWait(left) + "), or in the automatic refresh at " + fmtTime(m.nextScheduledAt) + " if you do not use it.";
+            } else {
+                text = "Changes you make now will appear when Refresh now is available again at " + fmtTime(m.nextAllowedAt) + " (in " + fmtWait(left) + "). The automatic refresh is off, so nothing refreshes by itself before then.";
+            }
+            box.appendChild(el("p", {}, text));
+            box.appendChild(el("p", { "class": "dept-help" }, "Refresh now can be used once every " + fmtInterval(m.minIntervalMinutes) + ", to protect the performance of this server. Times are in your time zone."));
+            lockTimer = window.setTimeout(function () {
+                if (Date.now() >= state.unlockAt) { refreshStatus(); } else { renderManual(); }
+            }, Math.min(30000, Math.max(1000, left)));
+        } else {
+            box.appendChild(el("p", {}, "Refresh now can be used once every " + fmtInterval(m.minIntervalMinutes) + ", to protect the performance of this server."));
+            if (m.lastRefresh) {
+                box.appendChild(el("p", { "class": "dept-help" }, "The library was last refreshed at " + fmtTime(m.lastRefresh.at) + " (" + who(m.lastRefresh) + ")."));
+            }
+        }
+        manualEl.appendChild(box);
+    }
+
     function refreshStatus() {
         window.clearTimeout(statusTimer);
         get(API + ".status.json").then(function (r) {
@@ -576,15 +657,19 @@
             var waiting = state.awaiting;
             if (waiting && (state.active || newest !== waiting.after || Date.now() > waiting.until)) { state.awaiting = waiting = null; }
             state.lastRunId = newest;
+            setManual(b.manualRefresh);
             state.hasRun = (b.runs || []).some(function (run) { return run.state === "SUCCEEDED" || run.state === "KEPT_PREVIOUS"; });
             updateDirty();
             stopButton.hidden = !state.active;
-            runButton.disabled = !!state.active || !!waiting || !state.canWrite;
+            runButton.disabled = !!state.active || !!waiting || !state.canWrite || isLocked();
             if (state.active || waiting) {
                 runStatusEl.textContent = !state.active ? "Starting…" : state.active.state === "ACTIVE" ? "Refreshing…" : "Waiting for its turn…";
                 statusTimer = window.setTimeout(refreshStatus, state.active ? 3000 : 1000);
+            } else if (isLocked()) {
+                runStatusEl.textContent = "Refresh now is locked for now.";
             } else {
-                runStatusEl.textContent = b.scheduled ? "The automatic refresh is on." : "";
+                // the line that tells a person (and a screen reader) the button is open again stays until they press it
+                runStatusEl.textContent = (state.openedAnnounce ? "Refresh now is available again. " : "") + (b.scheduled ? "The automatic refresh is on." : "");
             }
             renderRuns(b.runs);
         }).catch(function () { runStatusEl.textContent = "We could not load the status."; });
@@ -597,10 +682,16 @@
     }
 
     function runNow() {
+        state.openedAnnounce = false;
         runStatusEl.textContent = "Starting…";
         post(API + ".run.json", {}).then(function (r) {
             if (r.status === 200) { trackNewRun(); }
-            else { runStatusEl.textContent = (r.body && r.body.error) || "Not started."; }
+            else if (r.status === 429 && r.body && r.body.manualRefresh) {
+                // another person, or another tab, used it first: show what the library holds and when new changes appear
+                setManual(r.body.manualRefresh);
+                runButton.disabled = true;
+                runStatusEl.textContent = "Refresh now is locked for now.";
+            } else { runStatusEl.textContent = (r.body && r.body.error) || "Not started."; }
         }).catch(function () { runStatusEl.textContent = "Not started. We could not reach the server."; });
     }
 
@@ -620,9 +711,12 @@
         actions.appendChild(runButton);
         actions.appendChild(stopButton);
         actions.appendChild(runStatusEl);
-        tip(wrapForTip(runButton), "Refresh the library now, using the settings you saved. Save first if you changed anything.", "bottom");
+        runWrap = wrapForTip(runButton);
+        runTip = tip(runWrap, "Refresh the library now, using the settings you saved. Save first if you changed anything.", "bottom");
+        manualEl = el("div", { id: "dept-manual-info", "class": "dept-manual-info" });
         tip(stopButton, "Stop the refresh that is running. The old library stays.", "bottom");
         refreshEl.appendChild(actions);
+        refreshEl.appendChild(manualEl);
         refreshEl.appendChild(runsEl);
         runButton.addEventListener("click", runNow);
         stopButton.addEventListener("click", stopRun);

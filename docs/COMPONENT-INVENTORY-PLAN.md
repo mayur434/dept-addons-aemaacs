@@ -280,6 +280,21 @@ the request. Both groups of choices apply from the next refresh, because Publish
   chose themselves for an entry are not overwritten when the entry is re-resolved.
 - **Checked in a real browser** (headless Chrome against a local Author): the test drives all five tabs, the project change, each
   validation rule, the list of problems and Save.
+- **Refresh now is limited (owner, 2026-11-28).** A refresh reads every component and counts the pages that use it, so a manual one is
+  accepted at most **once every 3 hours**, to protect the performance of the instance. The rule is the server's, in `.run.json`
+  (`ManualRefreshGuard`), not the button's: a refusal is a **429 with `Retry-After`**. The interval is the OSGi value
+  `manualRefreshMinutes` of `InventoryConsoleServlet`, filled from `$[env:DEPT_LIBRARY_MANUAL_REFRESH_MINUTES;default=180]`, so each
+  environment can set its own; an unreadable or negative value means 180 (a typo cannot switch the guard off), more than a week is
+  cut to a week, and `0` means no limit, for local development, with a warning in the log. The time of the last accepted manual
+  refresh is kept in `/conf/dept-addons/component-inventory/state` (written in the same locked step that checks the limit, after the
+  session is refreshed, so presses at the same moment cannot both pass; read again after a restart or on another Author instance).
+  Only a manual full refresh counts: the automatic refresh is not limited and does not reset the window, and the light jobs that
+  follow switching publishing or updating the template are not limited. A run that was refused or could not be queued does not use
+  the window up. **It explains, it does not just refuse:** the status and the refusal say that the library was refreshed recently and
+  already has every change made before then, when Refresh now is available again, and when the next automatic refresh is, so the
+  person knows when a change made now will appear (the earlier of the two). The console shows this before the button is pressed,
+  disables the button with a countdown, and opens it by itself when the time comes. Not built: a refresh that waits for the window and
+  then runs by itself.
 
 ## 10f. The library page: how it renders (built 2026-11-23)
 

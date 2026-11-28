@@ -42,6 +42,15 @@ per repository and is published next to every release.
   dots are a 24px tap target (were 8px) and the arrows are 44px on small screens. README padding is smaller on phones.
 
 ### Added
+- Refresh now is limited to once every 3 hours, to protect the performance of the instance (owner request). The rule is enforced by the
+  server, not only by the button: a second press inside the window is refused with a 429 and a `Retry-After`. It explains instead of
+  just refusing: the library was refreshed recently and already has every change made before then, Refresh now is available again at
+  a given time, and the next automatic refresh is at another, so a person knows when a change made now will appear. The console shows
+  this before the button is pressed, disables the button with a countdown, and opens it again by itself. The interval is an OSGi
+  setting per environment (`DEPT_LIBRARY_MANUAL_REFRESH_MINUTES`, default 180; an unusable value means 180, so the guard cannot be
+  switched off by a typo; 0 means no limit, for local development only). The time of the last accepted manual refresh is kept in the
+  add-on's settings area, so it survives a restart. The automatic refresh is not limited and does not count; neither do switching
+  publishing or updating the template.
 - Update template (owner request): existing installs keep the template they were installed with, because a package install never
   replaces an existing one. The Page tab of the console now says whether the page template is the latest and, when it is not, offers
   **Update template** (after a confirmation). It replaces the structure of the page (top, library, footer), the content of a new page,
