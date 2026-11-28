@@ -36,6 +36,31 @@ class CanReplicateTest {
         assertFalse(InventoryConsoleServlet.canReplicate(replicator, caller, "/content/x"));
     }
 
+    /**
+     * Found on AEM 6.5 LTS: the administrators group has every right on /conf/dept-addons, so a template update with publishing on was
+     * allowed for a person who may not publish the library page, which the follow-up step publishes as the service user.
+     */
+    @Test
+    void aTemplateUpdateThatPublishesNeedsTheRightForTheTemplateAndForThePage() throws Exception {
+        when(caller.adaptTo(Session.class)).thenReturn(session);
+        doThrow(new ReplicationException("no permission")).when(replicator).checkPermission(session, ReplicationActionType.ACTIVATE, "/content/dept-addons");
+        assertFalse(InventoryConsoleServlet.canPublishTemplateUpdate(replicator, caller, "/content/dept-addons"), "the template alone is not enough");
+        verify(replicator).checkPermission(session, ReplicationActionType.ACTIVATE, "/conf/dept-addons/settings/wcm/templates/component-library");
+    }
+
+    @Test
+    void aTemplateUpdateThatPublishesIsAllowedWithBothRights() throws Exception {
+        when(caller.adaptTo(Session.class)).thenReturn(session);
+        assertTrue(InventoryConsoleServlet.canPublishTemplateUpdate(replicator, caller, "/content/dept-addons"));
+    }
+
+    @Test
+    void aTemplateUpdateThatPublishesIsRefusedWithoutTheTemplateRight() throws Exception {
+        when(caller.adaptTo(Session.class)).thenReturn(session);
+        doThrow(new ReplicationException("no permission")).when(replicator).checkPermission(session, ReplicationActionType.ACTIVATE, "/conf/dept-addons/settings/wcm/templates/component-library");
+        assertFalse(InventoryConsoleServlet.canPublishTemplateUpdate(replicator, caller, "/content/dept-addons"));
+    }
+
     @Test
     void notPermittedWithoutASession() throws Exception {
         when(caller.adaptTo(Session.class)).thenReturn(null);

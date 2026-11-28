@@ -6,6 +6,10 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- Update template with publishing on was allowed for a person who may not publish the library page (found by trying it as a user in the
+  administrators group on AEM 6.5 LTS). That group has every right on `/conf/dept-addons`, so the template check passed, but the step
+  that follows publishes the page under `/content` as the service user. Like Refresh now, the update now needs the right to publish
+  both the template and the page, and says so.
 - A person in the add-on's administrators group, who cannot read a project's folders, was told "/apps/<project>/components does not
   exist" when saving settings for it (found on AEM 6.5 LTS with a user who is only in that group). The check has always counted only what
   the person can read, but the message sent them looking for a missing folder. It now says "does not exist, or you may not read it",

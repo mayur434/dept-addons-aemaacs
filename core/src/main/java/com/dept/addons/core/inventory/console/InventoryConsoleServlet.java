@@ -311,8 +311,8 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             return;
         }
         InventorySettings saved = SettingsStore.load(caller);
-        if (saved.publishEnabled && !canReplicate(replicator, caller, TemplateUpdater.TEMPLATE)) {
-            write(response, 403, error("Publishing is on, and you do not have permission to publish the template."));
+        if (saved.publishEnabled && !canPublishTemplateUpdate(replicator, caller, saved.pageParentPath)) {
+            write(response, 403, error("Publishing is on, and you do not have permission to publish the template and the library page."));
             return;
         }
         if (isBusy()) {
@@ -430,6 +430,15 @@ public class InventoryConsoleServlet extends SlingAllMethodsServlet {
             LOG.warn("The permission check failed", e);
             return false;
         }
+    }
+
+    /**
+     * True when the caller may publish what the step after a template update publishes: the template and its policies, and the library
+     * page. That step runs as the service user, so the person must have both rights, as for Refresh now. The administrators group has
+     * every right on /conf/dept-addons, so the template alone would not be a reason to refuse; the page under /content is.
+     */
+    static boolean canPublishTemplateUpdate(Replicator replicator, ResourceResolver caller, String pageParentPath) {
+        return canReplicate(replicator, caller, TemplateUpdater.TEMPLATE) && canReplicate(replicator, caller, pageParentPath);
     }
 
     /** True when the caller may change the template, its policies and the place where the saved copies go. */
