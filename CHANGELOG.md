@@ -5,6 +5,12 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Added
+- Component Audit, safety core only (nothing can start a run yet): the request rules (1 to 4 projects, folder and filter
+  limits), the stages each focus needs, the on/off switch (`DEPT_ADDONS_AUDIT_ENABLED`, off by default), the run limit per
+  environment (Production 1 in 72 hours, Stage and Dev 5 in 24) with one lock-and-count gate, and tests that guard them.
+  The parked `contentanalysis` request model is replaced.
+
 ### Fixed
 - Log noise, found by reading the logs of both platforms after a full validation:
   - Every write of a library file (library.json and the usage files) started the platform's asset processing, which cannot make a

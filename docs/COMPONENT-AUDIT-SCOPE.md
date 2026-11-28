@@ -220,9 +220,8 @@ so the console never asks the job engine. Stop: `JobManager.stopJobById`, effect
 
 ```
 /var/dept-addons/audit/
-    quota                                   run-cap ledger (6.7)
-    lock                                    held by the running run
-    runs/<project>/<runId>/                 run record: status, stage, requestedBy, options, times, counters, task ids
+    gate                                    one node: active-run lock and run-cap ledger (6.7)
+    runs/<runId>/                 run record: status, stage, requestedBy, options, times, counters, task ids
         settings.json                       frozen settings and benchmarks of this run
         stage/components.json.gz            deleted on success
         stage/usage.ndjson.gz + checkpoint  deleted on success
@@ -286,6 +285,12 @@ unknown run mode **fails closed**.
 Console: "Runs left: *n* of *max* in the last *h* hours; next run allowed at *time*". Tests with a fixed clock: window
 boundary, exactly `maxRuns`, retries not double counted, failed runs counted, invalid config falls back, concurrent save
 conflict rejects one run.
+
+**As built (2026-11-29).** The content step of 6.2 and 6.3 is three stages, `usage`, `templates` and `fragments`, so that a
+focus queues only what it needs (15.1). Run folders are `runs/<runId>` because a run can cover several projects. The lock
+and the run-cap ledger are properties of **one** node, `/var/dept-addons/audit/gate`, saved in one commit (replaces the
+separate `quota` and `lock` nodes in 6.7 and 8). That a concurrent commit from a second Author pod is rejected is still
+**to prove on an instance**.
 
 ## 7. Admin console
 

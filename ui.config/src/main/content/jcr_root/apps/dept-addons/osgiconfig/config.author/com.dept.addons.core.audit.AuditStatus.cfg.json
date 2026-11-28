@@ -1,0 +1,3 @@
+{
+  "enabled": "$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]"
+}

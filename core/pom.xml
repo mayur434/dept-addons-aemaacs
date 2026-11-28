@@ -110,7 +110,7 @@
 Bundle-Category: DEPT Addons
 # registers the Sling Models of this bundle (Sling-Model-Classes header), as the AEM project archetype does
 -plugin: org.apache.sling.bnd.models.ModelsScannerPlugin
-Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site; Content Analysis is parked
+Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site and Component Audit
 # The HTL compiler resolves the class named in data-sly-use through the exports of the bundle, so the Sling Models package must be
 # exported (without it the library component fails with "LibraryModel cannot be resolved to a type").
 Export-Package: com.dept.addons.core.models;version=1.0.0
