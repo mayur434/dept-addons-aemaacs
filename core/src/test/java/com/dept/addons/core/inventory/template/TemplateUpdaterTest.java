@@ -135,6 +135,23 @@ class TemplateUpdaterTest {
                 at(r.backup + "/policies/dept-addons/components/page/policy/jcr:content").getValueMap().get("clientlibs", String[].class));
     }
 
+    /**
+     * Found by reading the log of a 6.5 instance: a backed-up cq:Page is a new page to the platform, and its page events failed in
+     * Adobe Campaign's handler (an ERROR with a stack trace) and logged a lock-status warning. A page is stored as plain nodes instead.
+     */
+    @Test
+    void aBackedUpPageIsNotAPageToThePlatform() throws Exception {
+        oldInstall();
+        context.create().resource(TemplateUpdater.POLICIES + "/dept-addons/aPage", "jcr:primaryType", "cq:Page");
+        context.create().resource(TemplateUpdater.POLICIES + "/dept-addons/aPage/jcr:content", "jcr:primaryType", "cq:PageContent", "jcr:title", "Kept");
+        TemplateUpdater.Result r = TemplateUpdater.update(resolver);
+        Resource page = at(r.backup + "/policies/dept-addons/aPage");
+        assertEquals("nt:unstructured", page.getValueMap().get("jcr:primaryType", String.class), "not a cq:Page");
+        assertEquals(Boolean.TRUE, page.getValueMap().get(TemplateUpdater.BACKED_UP_PAGE, Boolean.class), "and it says what it was");
+        assertEquals("Kept", at(r.backup + "/policies/dept-addons/aPage/jcr:content").getValueMap().get("jcr:title", String.class), "the content is there");
+        assertEquals("cq:Template", at(r.backup + "/template").getValueMap().get("jcr:primaryType", String.class), "what is not a page keeps its type");
+    }
+
     /** Found on a real instance: once published, the template and the policies carry replication status, and the copy must cope. */
     @Test
     void aTemplateThatWasPublishedCanBeUpdatedAndSaved() throws Exception {

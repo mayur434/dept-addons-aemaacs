@@ -38,6 +38,8 @@ public final class SnapshotStore {
     public static final String LIBRARY = SnapshotFiles.LIBRARY_NAME;
     private static final Pattern USAGE_FILE = Pattern.compile("usage-[A-Za-z0-9_.-]+\\.json");
     private static final String JSON = "application/json";
+    /** Observation user data that the asset launchers of AEM 6.5 and of the Cloud Service SDK exclude. */
+    static final String NO_ASSET_PROCESSING = "changedByPageManagerCopy";
     private static final Logger LOG = LoggerFactory.getLogger(SnapshotStore.class);
 
     private SnapshotStore() {
@@ -116,9 +118,23 @@ public final class SnapshotStore {
         AssetManager assets = resolver.adaptTo(AssetManager.class);
         Binary binary = session.getValueFactory().createBinary(new ByteArrayInputStream(bytes));
         try {
+            // The library files are data, not pictures: they need no thumbnail, rendition or metadata extraction. Without this marker the
+            // platform runs its asset processing for every write, which fails to make a thumbnail of a JSON file and logs several
+            // warnings each time (and sends a "workflow completed" mail where one is set up). The marker is the one the platform's own
+            // asset launchers already leave out (create and modify), and it applies to the next save only, so it is set before each write.
+            markNoAssetProcessing(session);
             assets.createOrUpdateAsset(path, binary, JSON, true);
         } finally {
             binary.dispose();
+        }
+    }
+
+    /** Not being able to set the marker only means the platform processes the file, as it would have before; the write goes on. */
+    private static void markNoAssetProcessing(Session session) {
+        try {
+            session.getWorkspace().getObservationManager().setUserData(NO_ASSET_PROCESSING);
+        } catch (RepositoryException | RuntimeException e) {
+            LOG.debug("Could not mark the write as needing no asset processing", e);
         }
     }
 

@@ -8,7 +8,7 @@
     "create path (nt:unstructured) /conf/dept-addons/component-inventory/state",
     "create path (sling:OrderedFolder) /content/dept-addons",
     "set ACL for dept-addons-inventory-service\n  allow jcr:read on /apps,/libs,/conf,/content\n  allow jcr:all on /content/dam/dept-addons,/content/dept-addons\n  allow crx:replicate on /content/dam/dept-addons,/content/dept-addons,/conf/dept-addons\nend",
-    "set ACL for dept-addons-inventory-service\n  allow jcr:all on /conf/dept-addons/component-inventory/state\nend",
+    "set ACL for dept-addons-inventory-service\n  allow jcr:all on /conf/dept-addons/component-inventory restriction(rep:glob,/state*)\nend",
     "set ACL for dept-addons-administrators\n  allow jcr:read on /apps/dept-addons,/content/dept-addons,/content/dam/dept-addons\n  allow jcr:all on /conf/dept-addons\nend"
   ]
 }

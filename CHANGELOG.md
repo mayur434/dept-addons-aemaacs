@@ -6,6 +6,16 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Fixed
+- Log noise, found by reading the logs of both platforms after a full validation:
+  - Every write of a library file (library.json and the usage files) started the platform's asset processing, which cannot make a
+    thumbnail of a JSON file and logged about nine warnings per write (more where a "workflow completed" mail is set up). The write
+    now carries the marker that the platform's own asset launchers leave out, so no processing starts.
+  - Update template saved its backup as cq:Page nodes. On 6.5 each one fired page events: an ERROR with a stack trace from Adobe
+    Campaign's handler and a page-lock warning. A backed-up page is now plain nodes (`nt:unstructured`, with `backedUpPage=true`).
+  - The waiting refresh no longer depends on an access rule stored on the record itself: deleting that node took the rule with it and
+    the refresh then failed, with a stack trace, when it came due. The rule is now on the parent folder, limited to the record by a
+    glob restriction, so it survives the node being deleted and made again. If access is ever missing, the log has one line that
+    says what to check.
 - On AEM 6.5 every view of the library page logged `ERROR Failed to locate script structureddata.html` (Core Components 2.x includes that optional script
   from the page head). The page component now provides an empty one; the library has no schema.org markup to add.
 - The library page was not centred on AEM 6.5 (cards and sections ran to the left edge while AEMaaCS was centred). The 6.5 clientlib

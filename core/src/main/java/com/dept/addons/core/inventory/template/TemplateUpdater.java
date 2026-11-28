@@ -41,6 +41,8 @@ public final class TemplateUpdater {
 
     /** How many saved copies are kept; the oldest go first. */
     static final int KEEP_BACKUPS = 5;
+    /** Set to true on a backed-up node that was a cq:Page (it is stored as nt:unstructured, see {@link #copy}). */
+    static final String BACKED_UP_PAGE = "backedUpPage";
 
     /** The policy group a project owns: its policy is created when missing and never replaced. */
     private static final String PROJECT_OWNED_GROUP = "page";
@@ -266,11 +268,18 @@ public final class TemplateUpdater {
     private static void copy(ResourceResolver resolver, Resource source, Resource parent, String name) throws PersistenceException {
         Map<String, Object> first = new HashMap<String, Object>();
         Object type = source.getValueMap().get("jcr:primaryType");
+        boolean page = "cq:Page".equals(type);
         if (type != null) {
-            first.put("jcr:primaryType", type);
+            // A copy of a cq:Page would be a new page to the platform: its page events run handlers (on 6.5, Adobe Campaign's, which
+            // fails with a NullPointerException for a page under /conf and logs an ERROR with a stack trace; the page lock check logs
+            // a WARN). The backup is for reading and for copying back by hand, so a page is kept as plain nodes, and its type is noted.
+            first.put("jcr:primaryType", page ? "nt:unstructured" : type);
         }
         Resource created = resolver.create(parent, name, first);
         ModifiableValueMap target = created.adaptTo(ModifiableValueMap.class);
+        if (target != null && page) {
+            target.put(BACKED_UP_PAGE, Boolean.TRUE);
+        }
         if (target != null) {
             for (Map.Entry<String, Object> e : source.getValueMap().entrySet()) {
                 String key = e.getKey();

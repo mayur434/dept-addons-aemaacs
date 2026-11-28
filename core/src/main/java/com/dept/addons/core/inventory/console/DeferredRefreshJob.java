@@ -54,6 +54,11 @@ public class DeferredRefreshJob implements JobExecutor {
             synchronized (DeferredRefresh.LOCK) {
                 return decideAndAct(resolver, requestId, ctx);
             }
+        } catch (PersistenceException e) {
+            // One line, no stack trace: the cause is almost always access, and a trace says nothing more.
+            LOG.error("The waiting refresh could not be started: {}. The service user dept-addons-inventory-service must be able to write "
+                    + "/conf/dept-addons/component-inventory/state (set by the repoinit script of this add-on).", e.getMessage());
+            return ctx.result().message("Could not start: " + e.getMessage()).cancelled();
         } catch (Exception | LinkageError e) {
             LOG.error("The waiting refresh could not be started", e);
             return ctx.result().message("Could not start: " + e.getClass().getSimpleName()).cancelled();
