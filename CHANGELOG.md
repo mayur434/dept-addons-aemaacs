@@ -5,6 +5,10 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Changed
+- The look shared by both consoles moved to the client library `dept-addons.common.console`; the Component Library Setup
+  console looks the same.
+
 ### Added
 - Component Audit run framework (no analysis yet, switched off by default): run records, one Sling job per stage on its own
   ordered queue, start / stop / status endpoint, Inbox notifications, daily clean-up, service user and groups (repoinit).

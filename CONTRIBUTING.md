@@ -40,6 +40,8 @@ All Java lives in the `core` bundle under `com.dept.addons.core`. `ArchitectureT
   (`componentinventory`, `audit`). Service users, `/var` and `/conf` folders and client library categories carry the add-on's
   name too.
 - Moving a class that is an OSGi component changes its configuration PID; rename its configuration files in the same change.
+- Console styles both add-ons use are in the client library `dept-addons.common.console`; each console's own library
+  depends on it and never on another add-on's library.
 - Java 8, no new runtime dependency that AEM does not provide, SDK or library APIs before own code.
 
 ## Keeping the two repositories equal
