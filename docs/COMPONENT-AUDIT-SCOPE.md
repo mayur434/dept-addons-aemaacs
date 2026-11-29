@@ -317,9 +317,12 @@ Changes to the plan found while building:
 - The clean-up component must be `immediate`, or its schedule is never created.
 - The local SDK has the run mode `sdk`, so it gets the Production run limit (1 in 3 days).
 - The endpoint is `/apps/dept-addons/consoles/audit-api` (`runs`, `start`, `stop`). It checks a request with the **caller's**
-  session, so an audit admin needs read access to the selected projects' code and content (open decision).
-- Adobe's SDK advises principal-based access control for the audit service user; principal-based rules cannot deny
-  `/content/dam` (open decision).
+  session. **Decided (owner, 2026-11-29): the client gives audit admins read access** to the audited projects' code and
+  content (documented in the manual); the add-on grants none.
+- **Decided (owner, 2026-11-29): the audit service user uses principal-based access control**, as Adobe's SDK advises.
+  Principal-based rules cannot deny, so `/content/dam` is readable to it; the audit never reads it.
+- For the email workflow (7.3): the service user mapping lists principals only, so membership of
+  `workflow-process-service` has to be given by naming that principal in the mapping, not by group membership.
 - Not yet done from phase A: audit index and query checks, console, the `/var` full-text check, a check that nothing
   registers on a Publish instance (only the build guard covers it).
 
@@ -600,6 +603,8 @@ All decided by the owner:
 | 15 | Email only to allow-listed domains (OSGi per environment) (16.1) | 2026-11-28 |
 | 16 | Off after deployment; on/off per environment with the Cloud Manager variable `DEPT_ADDONS_AUDIT_ENABLED`; off = completely off, console shows "not available" + steps (7.6) | 2026-11-28 |
 | 17 | Settings in Inventory's existing settings store; setup steps in the user manual | 2026-11-28 |
+| 18 | The client gives audit admins read access to the audited projects; the add-on grants none | 2026-11-29 |
+| 19 | Audit service user with principal-based access control (can read, never uses, `/content/dam`) | 2026-11-29 |
 
 Remaining defaults (change on request): Inbox notifications kept 30 days; storage warning at 200 MB.
 
@@ -642,7 +647,7 @@ built-in feature; write code only for what AEM does not provide.**
 | --- | --- |
 | No request input may switch a control off (`request-controlled-security-bypass`) | No `force` / `skip` parameter anywhere; cap, lock and validation always run in the back end |
 | Validation must not leak what the requester cannot see | The `validate` endpoint answers repository checks with the **requester's own session**, not the service user |
-| Service resolver with a sub-service, provisioned through repoinit (`code-assessment` references) | One sub-service; rights: read `/apps`, `/conf`, `/content` **except `/content/dam`** (denied); read/write/delete `/var/dept-addons/audit`; write `/var/taskmanagement`; member of `workflow-process-service` |
+| Service resolver with a sub-service, provisioned through repoinit (`code-assessment` references) | One sub-service; principal-based rules (Adobe's style, under `system/cq:services`): read `/apps`, `/libs`, `/conf`, `/content`; read/write/delete `/var/dept-addons/audit`; write `/var/taskmanagement`; member of `workflow-process-service` |
 | Exactly once across the cluster: Sling Jobs, never `@SlingScheduled` (`scheduler`) | All work is Sling Jobs; ordered queue + lock |
 | Blocking calls need timeouts (`scheduler`, `outbound-call-timeouts`) | SMTP timeouts (7.3); no HTTP calls |
 | Never ship `/var` content; Sync the model (`workflow-model-design`) | Only `/conf` model ships; Sync is a setup step |
@@ -811,7 +816,7 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | **Queries use bind variables only**, never string-built from input | Query injection | `QueryManager.createQuery` + `bindValue`; build test rejects concatenated query text | Phase A |
 | No request parameter can disable a check (`force`, `skip`, ...) | Bypassing the cap, lock or limits | Design rule (section 14.3), code review | Phase A |
 | Manual and any stored text rendered with HTML disabled and sanitised; DAM manual folder writable only by audit admins | Stored script injection into the console | Markdown renderer settings, ACL | Phase E |
-| Service user: read only; no write outside `/var/dept-addons/audit` (+ Inbox tasks); no `crx:replicate`; `/content/dam` denied | The add-on changing or publishing content | Repoinit | Phase A |
+| Service user: principal-based rules; read only; no write outside `/var/dept-addons/audit` (+ Inbox tasks); no `crx:replicate`. It can read `/content/dam` but the audit never does (owner, 2026-11-29) | The add-on changing or publishing content | Repoinit | Phase A |
 
 ### 16.3 Instance load and other queries
 

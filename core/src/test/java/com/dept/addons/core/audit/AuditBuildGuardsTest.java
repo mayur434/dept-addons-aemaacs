@@ -181,7 +181,10 @@ class AuditBuildGuardsTest {
             }
         }
         assertTrue(rules >= 4);
-        assertTrue(scripts.contains("deny jcr:read on /content/dam"));
+        // Adobe's style for service users on Cloud Service: principal-based rules, for a user under system/cq:services
+        assertTrue(scripts.contains("create service user dept-addons-audit-service with path system/cq:services/"));
+        assertTrue(scripts.contains("set principal ACL for dept-addons-audit-service"));
+        assertFalse(scripts.contains("set ACL for dept-addons-audit-service"));
     }
 
     @Test
