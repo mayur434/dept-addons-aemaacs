@@ -92,4 +92,11 @@ class QuotaLedgerTest {
         }
         assertEquals(24, RunCap.of(24, 720).maxRuns);
     }
+
+    @Test
+    void theLimitReadsAsASentence() {
+        assertEquals("1 run in 3 days", PRODUCTION.describe());
+        assertEquals("5 runs in 24 hours", STAGE.describe());
+        assertEquals("2 runs in 1 hour", RunCap.of(2, 1).describe());
+    }
 }

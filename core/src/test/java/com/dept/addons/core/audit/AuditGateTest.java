@@ -2,8 +2,10 @@ package com.dept.addons.core.audit;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -114,5 +116,23 @@ class AuditGateTest {
         for (String bad : new String[] {null, "", "a@1", "../a"}) {
             assertThrows(IllegalArgumentException.class, () -> enter(resolver, bad, STAGE, NOW));
         }
+    }
+
+    @Test
+    void theStateTellsWhoHoldsTheLockAndHowManyRunsAreLeft() throws PersistenceException {
+        ResourceResolver resolver = withGate();
+        assertEquals(5, AuditGate.state(resolver, STAGE, STALE, NOW).runsLeft);
+        enter(resolver, "a", STAGE, NOW);
+        AuditGate.State state = AuditGate.state(resolver, STAGE, STALE, NOW.plusSeconds(1));
+        assertEquals("a", state.activeRunId);
+        assertEquals(4, state.runsLeft);
+        assertNull(AuditGate.state(resolver, STAGE, STALE, NOW.plus(STALE)).activeRunId);
+        assertTrue(AuditGate.holds(resolver, "a"));
+        assertFalse(AuditGate.holds(resolver, "b"));
+    }
+
+    @Test
+    void withoutTheGateNodeTheStateIsUnavailable() {
+        assertFalse(AuditGate.state(context.resourceResolver(), STAGE, STALE, NOW).available);
     }
 }

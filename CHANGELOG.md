@@ -5,6 +5,11 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Added
+- Component Audit run framework (no analysis yet, switched off by default): run records, one Sling job per stage on its own
+  ordered queue, start / stop / status endpoint, Inbox notifications, daily clean-up, service user and groups (repoinit).
+  Test-only library added: `sling-mock-oak`, for the two-servers-at-once test of the run gate.
+
 ### Changed
 - Package layout: code both add-ons use moved to `com.dept.addons.core.common` (component, platform, repository, run, util,
   validation); the Sling Models moved to `com.dept.addons.core.inventory.models` (the library component refers to the new name).

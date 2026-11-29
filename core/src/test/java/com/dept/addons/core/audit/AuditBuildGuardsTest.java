@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dept.addons.core.audit.job.AuditHousekeepingJob;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -60,7 +63,8 @@ class AuditBuildGuardsTest {
     void auditConfigurationsExistOnlyForAuthor() throws IOException {
         int found = 0;
         for (Path file : files(CONFIGS)) {
-            if (file.getFileName().toString().contains("com.dept.addons.core.audit")) {
+            String name = file.getFileName().toString();
+            if (name.contains("com.dept.addons.core.audit") || name.contains("dept-addons-audit")) {
                 found++;
                 String folder = file.getParent().getFileName().toString();
                 assertTrue(folder.equals("config.author") || folder.startsWith("config.author."), file + " is not Author only");
@@ -115,6 +119,75 @@ class AuditBuildGuardsTest {
             }
         }
         assertTrue(found > 0);
+    }
+
+    @Test
+    void everyComponentHasItsConfigurationForAuthor() throws IOException {
+        int components = 0;
+        for (Path file : files(SOURCES)) {
+            if (read(file).contains("@Component(")) {
+                components++;
+                String relative = SOURCES.relativize(file).toString().replace(".java", "").replace('/', '.');
+                Path config = CONFIGS.resolve("config.author/com.dept.addons.core.audit." + relative + ".cfg.json");
+                assertTrue(Files.isRegularFile(config), "missing " + config);
+            }
+        }
+        assertTrue(components >= 6);
+    }
+
+    @Test
+    void theStageJobTakesExactlyTheStageTopics() throws IOException {
+        String source = read(SOURCES.resolve("job/AuditStageJob.java"));
+        Matcher m = Pattern.compile("\"job\\.topics=([^\"]+)\"").matcher(source);
+        Set<String> listed = new HashSet<String>();
+        while (m.find()) {
+            listed.add(m.group(1));
+        }
+        Set<String> stages = new HashSet<String>();
+        for (AuditStage stage : AuditStage.values()) {
+            stages.add(stage.getTopic());
+        }
+        assertEquals(stages, listed);
+    }
+
+    @Test
+    void theAuditQueueIsOrderedLowPriorityAndTakesEveryAuditJob() throws IOException {
+        JsonObject queue = json("config.author/org.apache.sling.event.jobs.QueueConfiguration~dept-addons-audit.cfg.json");
+        assertEquals("ORDERED", queue.get("queue.type").getAsString());
+        assertEquals("MIN", queue.get("queue.priority").getAsString());
+        assertFalse(queue.get("queue.keepJobs").getAsBoolean());
+        String pattern = queue.getAsJsonArray("queue.topics").get(0).getAsString();
+        String prefix = pattern.substring(0, pattern.length() - 1);
+        for (AuditStage stage : AuditStage.values()) {
+            assertTrue(stage.getTopic().startsWith(prefix), stage.getTopic());
+        }
+        assertTrue(AuditHousekeepingJob.TOPIC.startsWith(prefix));
+    }
+
+    @Test
+    void theServiceUserCannotPublishOrChangeContent() throws IOException {
+        String scripts = json("config.author/org.apache.sling.jcr.repoinit.RepositoryInitializer~dept-addons-audit-author.cfg.json")
+                .getAsJsonArray("scripts").toString();
+        assertFalse(scripts.contains("crx:replicate"));
+        Matcher m = Pattern.compile("allow ([a-z:A-Z,]+) on ([^\\\\\" ]+)").matcher(scripts);
+        int rules = 0;
+        while (m.find()) {
+            rules++;
+            if (!m.group(1).equals("jcr:read")) {
+                for (String path : m.group(2).split(",")) {
+                    assertTrue(path.startsWith("/var/dept-addons/audit") || path.equals("/var/taskmanagement"),
+                            "write access on " + path);
+                }
+            }
+        }
+        assertTrue(rules >= 4);
+        assertTrue(scripts.contains("deny jcr:read on /content/dam"));
+    }
+
+    @Test
+    void theCleanUpComponentStartsByItselfSoThatItsScheduleExists() throws IOException {
+        assertTrue(read(SOURCES.resolve("job/AuditHousekeepingJob.java")).contains("immediate = true"),
+                "a delayed component is never activated, so the clean-up would never be scheduled");
     }
 
     private static void assertLimit(String folder, int runs, int hours) throws IOException {

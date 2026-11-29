@@ -114,7 +114,9 @@ scheduled audits and hides the console; your settings and reports are kept. Whil
 
 ## For administrators: set it up in Author
 
-You need to be in the **dept-addons-audit-admins** group.
+You need to be in the **dept-addons-audit-admins** group, and you need read access to the code and content of the projects
+you audit (for example through your developer or author groups). Without it the audit says the project or folder
+"does not exist, or you may not read it".
 
 1. Go to **Tools** (hammer icon) > **DEPT Addons** > **Component Audit**.
 2. **Scope** tab

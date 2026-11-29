@@ -123,8 +123,8 @@ class AuditRequestTest {
     void aRequestSurvivesTheJobAndIsCheckedAgain() {
         AuditRequest request = usage().component("brand-a/components/hero").componentGroup("Brand A - Content")
                 .pageStatus(PageStatusFilter.NOT_LIVE).build(AuditLimits.DEFAULTS);
-        Map<String, Object> props = request.toJobProperties();
-        AuditRequest back = AuditRequest.fromJobProperties(props, AuditLimits.DEFAULTS);
+        Map<String, Object> props = request.toProperties();
+        AuditRequest back = AuditRequest.fromProperties(props, AuditLimits.DEFAULTS);
         assertEquals(request.getFocus(), back.getFocus());
         assertEquals(request.getProjects(), back.getProjects());
         assertEquals(request.getContentRoots(), back.getContentRoots());
@@ -135,7 +135,7 @@ class AuditRequestTest {
 
         props.put(AuditRequest.KEY_PROJECTS, new String[] {"a", "b", "c", "d", "e"});
         InvalidAuditRequestException refused = assertThrows(InvalidAuditRequestException.class,
-                () -> AuditRequest.fromJobProperties(props, AuditLimits.DEFAULTS));
+                () -> AuditRequest.fromProperties(props, AuditLimits.DEFAULTS));
         assertTrue(has(refused.getIssues(), "projects", "too-many"));
     }
 

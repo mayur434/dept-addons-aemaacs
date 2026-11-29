@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 
 /**
  * An immutable, validated request to run an audit. The console, the servlet and the prepare job all build it, so the same
- * rules hold at every entry point. It travels as Sling job properties ({@link #toJobProperties()}) and is validated again
- * when read back, because a job node is repository content.
+ * rules hold at every entry point. It is stored on the run record ({@link #toProperties()}) and is validated again
+ * when read back, because a record is repository content.
  *
  * <p>These are the rules that need no repository. That folders and projects exist, and how many components they hold, is
  * checked against the repository before a run starts.
@@ -120,8 +120,8 @@ public final class AuditRequest {
         return focus.plan(includeExperienceFragments);
     }
 
-    /** Simple values only, so they can be stored on a Sling job. */
-    public Map<String, Object> toJobProperties() {
+    /** Simple values only, so they can be stored as repository properties. */
+    public Map<String, Object> toProperties() {
         Map<String, Object> props = new LinkedHashMap<String, Object>();
         props.put(KEY_FOCUS, focus.getId());
         props.put(KEY_REQUESTED_BY, requestedBy);
@@ -137,11 +137,11 @@ public final class AuditRequest {
     }
 
     /**
-     * Rebuilds a request from job properties, validating everything again.
+     * Rebuilds a request from stored properties, validating everything again.
      *
      * @throws IllegalArgumentException if the properties do not describe a valid request
      */
-    public static AuditRequest fromJobProperties(Map<String, Object> props, AuditLimits limits) {
+    public static AuditRequest fromProperties(Map<String, Object> props, AuditLimits limits) {
         Builder b = builder(AuditFocus.fromId(text(props.get(KEY_FOCUS))), text(props.get(KEY_REQUESTED_BY)));
         for (String value : texts(props.get(KEY_PROJECTS))) {
             b.project(value);

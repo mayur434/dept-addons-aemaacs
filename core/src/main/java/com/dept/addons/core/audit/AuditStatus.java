@@ -5,7 +5,6 @@ import org.apache.sling.settings.SlingSettingsService;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
-import org.osgi.service.component.annotations.Modified;
 import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.metatype.annotations.AttributeDefinition;
 import org.osgi.service.metatype.annotations.Designate;
@@ -35,8 +34,11 @@ public class AuditStatus {
 
     private volatile boolean switchedOn;
 
+    /*
+     * Deliberately no @Modified: a changed switch re-creates this service, which re-activates the components that use it, so
+     * schedules are added or removed when the add-on is turned on or off.
+     */
     @Activate
-    @Modified
     void activate(Config config) {
         switchedOn = isOn(config.enabled());
         LOG.info("Component Audit is switched {}", switchedOn ? "on" : "off");

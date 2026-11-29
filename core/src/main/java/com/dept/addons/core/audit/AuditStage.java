@@ -27,4 +27,14 @@ public enum AuditStage {
     public String getTopic() {
         return TOPIC_PREFIX + id;
     }
+
+    /** The stage with this id, or null. */
+    public static AuditStage fromId(String id) {
+        for (AuditStage stage : values()) {
+            if (stage.id.equals(id)) {
+                return stage;
+            }
+        }
+        return null;
+    }
 }

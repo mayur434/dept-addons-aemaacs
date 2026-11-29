@@ -1,0 +1,9 @@
+{
+  "queue.name": "dept-addons-audit",
+  "queue.topics": [ "dept/addons/audit/*" ],
+  "queue.type": "ORDERED",
+  "queue.retries": 3,
+  "queue.retrydelay": 60000,
+  "queue.priority": "MIN",
+  "queue.keepJobs": false
+}

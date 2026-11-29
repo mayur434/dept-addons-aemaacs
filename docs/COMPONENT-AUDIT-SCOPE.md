@@ -296,6 +296,33 @@ and the run-cap ledger are properties of **one** node, `/var/dept-addons/audit/g
 separate `quota` and `lock` nodes in 6.7 and 8). That a concurrent commit from a second Author pod is rejected is still
 **to prove on an instance**.
 
+**Phase A, slice 2 (2026-11-29): the run framework, proven on the local AEMaaCS SDK Author with empty stages.**
+
+| Proven | How |
+| --- | --- |
+| Off after install: status says "not available", start answers 503, no clean-up schedule | SDK |
+| A run goes QUEUED → SUCCEEDED through its stages; lock freed; run counted; Inbox tasks to the requester and both groups | SDK, Inbox screenshot |
+| Second run refused: 429 with the next allowed time; 409 while one is queued | SDK |
+| Stop of a waiting run → STOPPED, not counted | SDK, queue paused |
+| A waiting run survives a bundle restart and finishes; one clean-up schedule afterwards | SDK (no JVM restart) |
+| Switching off stops a waiting run, frees the lock, removes the schedule | SDK |
+| Ordinary users get 404 on the endpoint and on `/var/dept-addons/audit` | SDK, temporary user |
+| Two runs passing the gate at once: only one saves | `AuditGateConcurrencyTest` (in-memory Oak, two sessions) |
+
+Changes to the plan found while building:
+- **Administrators cannot be denied** (replaces 6.7 rule 7 in part): Oak ignores deny entries for the `administrators` group.
+  The ledger is protected because nobody else is granted access; CRXDE Lite is not available on Stage and Production.
+- **Stop** marks the run record; the stage job checks the mark. `stopJobById` is not used: stopping a job that is still
+  waiting could leave a run that no job ever picks up.
+- The clean-up component must be `immediate`, or its schedule is never created.
+- The local SDK has the run mode `sdk`, so it gets the Production run limit (1 in 3 days).
+- The endpoint is `/apps/dept-addons/consoles/audit-api` (`runs`, `start`, `stop`). It checks a request with the **caller's**
+  session, so an audit admin needs read access to the selected projects' code and content (open decision).
+- Adobe's SDK advises principal-based access control for the audit service user; principal-based rules cannot deny
+  `/content/dam` (open decision).
+- Not yet done from phase A: audit index and query checks, console, the `/var` full-text check, a check that nothing
+  registers on a Publish instance (only the build guard covers it).
+
 ## 7. Admin console
 
 ### 7.1 Layout (same as the Component Library Setup console)

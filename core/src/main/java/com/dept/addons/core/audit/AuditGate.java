@@ -7,6 +7,7 @@ import org.apache.sling.api.resource.ModifiableValueMap;
 import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
+import org.apache.sling.api.resource.ValueMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,10 +63,8 @@ public final class AuditGate {
         if (gate == null) {
             return new Result(Outcome.UNAVAILABLE, null, null);
         }
-        String holder = gate.get(LOCK_RUN, String.class);
-        Long since = gate.get(LOCK_SINCE, Long.class);
-        if (holder != null && !holder.equals(runId) && since != null
-                && Instant.ofEpochMilli(since.longValue()).plus(staleAfter).isAfter(now)) {
+        String holder = liveHolder(gate, staleAfter, now);
+        if (holder != null && !holder.equals(runId)) {
             return new Result(Outcome.BUSY, holder, null);
         }
         QuotaLedger.Decision decision = QuotaLedger.enter(gate.get(RUNS, String[].class), cap, now, runId);
@@ -83,6 +82,54 @@ public final class AuditGate {
             return new Result(Outcome.UNAVAILABLE, null, null);
         }
         return new Result(Outcome.ENTERED, null, null);
+    }
+
+    /** What the gate would say now, without changing anything. */
+    public static final class State {
+        public final boolean available;
+        /** The run that holds a lock that has not expired, or null. */
+        public final String activeRunId;
+        public final int runsLeft;
+        /** When the next run may start; null while runs are left. */
+        public final Instant nextAllowedAt;
+
+        private State(boolean available, String activeRunId, int runsLeft, Instant nextAllowedAt) {
+            this.available = available;
+            this.activeRunId = activeRunId;
+            this.runsLeft = runsLeft;
+            this.nextAllowedAt = nextAllowedAt;
+        }
+    }
+
+    /** For a quick answer to a person; the decision that counts is made by {@link #enter}. */
+    public static State state(ResourceResolver resolver, RunCap cap, Duration staleAfter, Instant now) {
+        resolver.refresh();
+        Resource resource = resolver.getResource(PATH);
+        if (resource == null) {
+            return new State(false, null, 0, null);
+        }
+        ValueMap gate = resource.getValueMap();
+        QuotaLedger.Decision decision = QuotaLedger.peek(gate.get(RUNS, String[].class), cap, now);
+        return new State(true, liveHolder(gate, staleAfter, now), decision.runsLeft, decision.nextAllowedAt);
+    }
+
+    /** True while the run holds the lock; a stage after prepare does nothing without it. */
+    public static boolean holds(ResourceResolver resolver, String runId) {
+        Resource resource = resolver.getResource(PATH);
+        return resource != null && runId != null && runId.equals(resource.getValueMap().get(LOCK_RUN, String.class));
+    }
+
+    /** The run named by the lock, expired or not; null when there is no lock. */
+    public static String holder(ResourceResolver resolver) {
+        Resource resource = resolver.getResource(PATH);
+        return resource == null ? null : resource.getValueMap().get(LOCK_RUN, String.class);
+    }
+
+    private static String liveHolder(ValueMap gate, Duration staleAfter, Instant now) {
+        String holder = gate.get(LOCK_RUN, String.class);
+        Long since = gate.get(LOCK_SINCE, Long.class);
+        boolean live = holder != null && since != null && Instant.ofEpochMilli(since.longValue()).plus(staleAfter).isAfter(now);
+        return live ? holder : null;
     }
 
     /** Frees the lock if this run holds it; the run stays counted. Returns false if the change could not be saved. */

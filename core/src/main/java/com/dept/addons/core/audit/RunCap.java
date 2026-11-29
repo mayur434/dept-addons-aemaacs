@@ -27,6 +27,13 @@ public final class RunCap {
         return isUsable(maxRuns, windowHours) ? new RunCap(maxRuns, windowHours) : STRICTEST;
     }
 
+    /** The limit in words, for messages: "1 run in 3 days", "5 runs in 24 hours". */
+    public String describe() {
+        String runs = maxRuns + (maxRuns == 1 ? " run" : " runs");
+        boolean days = windowHours % 24 == 0 && windowHours > 24;
+        return runs + " in " + (days ? windowHours / 24 + " days" : windowHours + (windowHours == 1 ? " hour" : " hours"));
+    }
+
     public Duration window() {
         return Duration.ofHours(windowHours);
     }

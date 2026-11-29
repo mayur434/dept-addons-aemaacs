@@ -186,6 +186,14 @@ Import-Package: \
       <scope>test</scope>
     </dependency>
 
+    <!-- A real Oak repository in memory, for the one thing the mock repository cannot show: two sessions saving at once. -->
+    <dependency>
+      <groupId>org.apache.sling</groupId>
+      <artifactId>org.apache.sling.testing.sling-mock-oak</artifactId>
+      <version>4.0.0-1.62.0</version>
+      <scope>test</scope>
+    </dependency>
+
     <!-- The platform API: aem-sdk-api on AEMaaCS, uber-jar on AEM 6.5. Provided by the instance at runtime. -->
     <dependency>
       <groupId>${aem.api.groupId}</groupId>

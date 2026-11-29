@@ -1,0 +1,190 @@
+package com.dept.addons.core.audit.web;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.dept.addons.core.audit.AuditFixtures;
+import com.dept.addons.core.audit.AuditRunCap;
+import com.dept.addons.core.audit.AuditRuntime;
+import com.dept.addons.core.audit.AuditStatus;
+import com.dept.addons.core.audit.run.RunState;
+import com.dept.addons.core.audit.run.RunStore;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.wcm.testing.mock.aem.junit5.AemContext;
+import io.wcm.testing.mock.aem.junit5.AemContextExtension;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import javax.jcr.RepositoryException;
+import javax.jcr.Session;
+import javax.servlet.ServletException;
+import org.apache.sling.api.resource.ResourceResolver;
+import org.apache.sling.event.jobs.Job;
+import org.apache.sling.event.jobs.JobManager;
+import org.apache.sling.testing.mock.sling.servlet.MockSlingHttpServletRequest;
+import org.apache.sling.testing.mock.sling.servlet.MockSlingHttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+@ExtendWith(AemContextExtension.class)
+class AuditApiServletTest {
+
+    private final AemContext context = new AemContext();
+    private final JobManager jobs = mock(JobManager.class);
+    private final Session session = mock(Session.class);
+
+    @BeforeEach
+    void repository() throws RepositoryException {
+        AuditFixtures.repository(context);
+        context.runMode("author");
+        context.registerService(JobManager.class, jobs);
+        context.registerAdapter(ResourceResolver.class, Session.class, session);
+        allowed(true);
+        queueAccepts(true);
+    }
+
+    private void allowed(boolean yes) throws RepositoryException {
+        when(session.hasPermission(eq(AuditApiServlet.CONTROL), anyString())).thenReturn(yes);
+    }
+
+    private void queueAccepts(boolean yes) {
+        when(jobs.addJob(anyString(), org.mockito.ArgumentMatchers.any())).thenReturn(yes ? mock(Job.class) : null);
+    }
+
+    private AuditApiServlet servlet(String enabled) {
+        context.registerInjectActivateService(new AuditStatus(), Collections.<String, Object>singletonMap("enabled", enabled));
+        Map<String, Object> cap = new HashMap<String, Object>();
+        cap.put("maxRuns", Integer.valueOf(1));
+        cap.put("windowHours", Integer.valueOf(72));
+        context.registerInjectActivateService(new AuditRunCap(), cap);
+        context.registerInjectActivateService(new AuditRuntime());
+        return context.registerInjectActivateService(new AuditApiServlet());
+    }
+
+    private MockSlingHttpServletResponse call(AuditApiServlet servlet, String method, String selector, Object... parameters)
+            throws ServletException, IOException {
+        // the mock resolver has no user, so a signed-in one is put in front of it
+        ResourceResolver caller = mock(ResourceResolver.class, delegatesTo(context.resourceResolver()));
+        doReturn("lead1").when(caller).getUserID();
+        MockSlingHttpServletRequest request = new MockSlingHttpServletRequest(caller, context.bundleContext());
+        request.setMethod(method);
+        ((org.apache.sling.testing.mock.sling.servlet.MockRequestPathInfo) request.getRequestPathInfo()).setSelectorString(selector);
+        Map<String, Object> map = new HashMap<String, Object>();
+        for (int i = 0; i < parameters.length; i += 2) {
+            map.put((String) parameters[i], parameters[i + 1]);
+        }
+        request.setParameterMap(map);
+        MockSlingHttpServletResponse response = new MockSlingHttpServletResponse();
+        servlet.service(request, response);
+        return response;
+    }
+
+    private MockSlingHttpServletResponse start(AuditApiServlet servlet) throws ServletException, IOException {
+        return call(servlet, "POST", "start", "focus", "component-usage", "project", "brand-a", "contentRoot", "/content/brand-a");
+    }
+
+    private static JsonObject json(MockSlingHttpServletResponse response) {
+        return new JsonParser().parse(response.getOutputAsString()).getAsJsonObject();
+    }
+
+    @Test
+    void aValidRequestIsStoredQueuedAndAnsweredAtOnce() throws Exception {
+        MockSlingHttpServletResponse response = start(servlet("true"));
+        assertEquals(202, response.getStatus());
+        String id = json(response).get("runId").getAsString();
+        assertEquals(RunState.QUEUED, RunStore.find(context.resourceResolver(), id).getState());
+        org.mockito.Mockito.verify(jobs).addJob("dept/addons/audit/prepare", Collections.<String, Object>singletonMap("runId", id));
+    }
+
+    @Test
+    void peopleWithoutTheRightGetNothing() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        allowed(false);
+        assertEquals(403, start(servlet).getStatus());
+        assertEquals(403, call(servlet, "GET", "runs").getStatus());
+        assertEquals(403, call(servlet, "POST", "stop", "runId", "x").getStatus());
+        assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
+    }
+
+    @Test
+    void switchedOffNothingStarts() throws Exception {
+        AuditApiServlet servlet = servlet("false");
+        assertEquals(503, start(servlet).getStatus());
+        MockSlingHttpServletResponse status = call(servlet, "GET", "runs");
+        assertEquals(200, status.getStatus());
+        assertEquals(false, json(status).get("enabled").getAsBoolean());
+        org.mockito.Mockito.verifyNoInteractions(jobs);
+    }
+
+    @Test
+    void problemsAreNamedByFieldAndNothingIsStored() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        MockSlingHttpServletResponse response = call(servlet, "POST", "start", "focus", "component-usage", "project",
+                new String[] {"a", "b", "c", "d", "e"});
+        assertEquals(400, response.getStatus());
+        assertTrue(response.getOutputAsString().contains("\"field\":\"projects\""));
+        MockSlingHttpServletResponse missing = call(servlet, "POST", "start", "focus", "component-usage", "project", "brand-a",
+                "contentRoot", "/content/gone");
+        assertEquals(400, missing.getStatus());
+        assertEquals(400, call(servlet, "POST", "start", "focus", "everything").getStatus());
+        assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
+    }
+
+    @Test
+    void aRequestCannotSwitchACheckOff() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        start(servlet);
+        MockSlingHttpServletResponse second = call(servlet, "POST", "start", "focus", "component-usage", "project", "brand-a",
+                "contentRoot", "/content/brand-a", "force", "true", "skipLimit", "true");
+        assertEquals(409, second.getStatus());
+    }
+
+    @Test
+    void aUsedUpLimitSaysWhenToComeBack() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        com.dept.addons.core.audit.AuditGate.enter(context.resourceResolver(), "earlier",
+                com.dept.addons.core.audit.RunCap.STRICTEST, java.time.Duration.ofHours(3), java.time.Instant.now());
+        com.dept.addons.core.audit.AuditGate.release(context.resourceResolver(), "earlier");
+        MockSlingHttpServletResponse response = start(servlet);
+        assertEquals(429, response.getStatus());
+        assertTrue(Long.parseLong(response.getHeader("Retry-After")) > 71 * 3600);
+        assertTrue(json(response).has("nextAllowedAt"));
+    }
+
+    @Test
+    void aRunThatCannotBeQueuedIsClosed() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        queueAccepts(false);
+        assertEquals(500, start(servlet).getStatus());
+        assertEquals(RunState.FAILED, RunStore.list(context.resourceResolver()).get(0).getState());
+    }
+
+    @Test
+    void aRunCanBeStopped() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        String id = json(start(servlet)).get("runId").getAsString();
+        assertEquals(202, call(servlet, "POST", "stop", "runId", id).getStatus());
+        assertTrue(RunStore.find(context.resourceResolver(), id).getStopRequestedBy() != null);
+        assertEquals(404, call(servlet, "POST", "stop", "runId", "unknown").getStatus());
+        assertEquals(404, call(servlet, "POST", "stop").getStatus());
+    }
+
+    @Test
+    void theStatusListsTheRunsAndTheLimit() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        start(servlet);
+        JsonObject body = json(call(servlet, "GET", "runs"));
+        assertEquals("1 run in 3 days", body.get("limit").getAsString());
+        assertEquals(1, body.get("runsLeft").getAsInt());
+        assertEquals("QUEUED", body.getAsJsonArray("runs").get(0).getAsJsonObject().get("state").getAsString());
+    }
+}
