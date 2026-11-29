@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Component Audit console, laid out like the Component Library Setup console: a Granite page, tabs, a one-line explanation per
+  field and a bar at the bottom. It holds no settings: it asks what to audit, starts a run and shows the stored runs.
+  console.js talks to /apps/dept-addons/consoles/audit-api; everything it receives is inserted as text.
+  Readable by the audit administrators only (repoinit).
+-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="nt:unstructured"
+    jcr:title="Component Audit"
+    sling:resourceType="granite/ui/components/shell/page"
+    consoleId="dept-addons-component-audit">
+    <head jcr:primaryType="nt:unstructured">
+        <clientlibs
+            jcr:primaryType="nt:unstructured"
+            sling:resourceType="granite/ui/components/coral/foundation/includeclientlibs"
+            categories="[coralui3,granite.ui.coral.foundation,dept-addons.audit.console]"/>
+    </head>
+    <title
+        jcr:primaryType="nt:unstructured"
+        jcr:title="Component Audit"
+        sling:resourceType="granite/ui/components/shell/title"/>
+    <content
+        jcr:primaryType="nt:unstructured"
+        sling:resourceType="granite/ui/components/coral/foundation/container"
+        granite:class="dept-setup"
+        granite:id="dept-audit"
+        margin="{Boolean}true">
+        <items jcr:primaryType="nt:unstructured">
+            <message
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container"
+                granite:id="dept-audit-message"/>
+            <preview
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/text"
+                granite:id="dept-audit-preview"
+                granite:class="dept-warning"
+                granite:hidden="{Boolean}true"
+                text="Preview version: a run checks your choices and goes through its steps, but it does not analyse anything yet, so there are no reports to download."/>
+            <form
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/form"
+                granite:id="dept-audit-form"
+                granite:hidden="{Boolean}true"
+                novalidate="{Boolean}true"
+                style="vertical">
+                <items jcr:primaryType="nt:unstructured">
+                    <tabs
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/tabs"
+                        granite:id="dept-audit-tabs">
+                        <items jcr:primaryType="nt:unstructured">
+
+                            <!-- 1. NEW AUDIT -->
+                            <run
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="New audit"
+                                sling:resourceType="granite/ui/components/coral/foundation/container">
+                                <items jcr:primaryType="nt:unstructured">
+                                    <intro
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/text"
+                                        granite:class="dept-help"
+                                        text="An audit only reads. It runs in the background, one at a time, and you get an Inbox notification when it is finished."/>
+                                    <focus
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                                        granite:id="dept-audit-focus"
+                                        fieldDescription="Pick the question you want answered. The audit reads only what that question needs."
+                                        fieldLabel="What do you want to know?"
+                                        name="focus">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <componentusage jcr:primaryType="nt:unstructured" text="Component usage" value="component-usage"/>
+                                            <templateusage jcr:primaryType="nt:unstructured" text="Template usage" value="template-usage"/>
+                                            <fragments jcr:primaryType="nt:unstructured" text="Experience Fragments" value="experience-fragments"/>
+                                            <codehealth jcr:primaryType="nt:unstructured" text="Code health" value="code-health"/>
+                                            <complete jcr:primaryType="nt:unstructured" text="Complete content usage" value="complete"/>
+                                        </items>
+                                    </focus>
+                                    <focushelp
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-focushelp"/>
+                                    <projects
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-projects"/>
+                                    <folders
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-folders">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <contentRoot
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                                                granite:id="dept-audit-content"
+                                                fieldDescription="Pages under these folders are read. The folder of each project you pick is added for you; change it if a site lives elsewhere. Up to 20 folders."
+                                                fieldLabel="Site folders">
+                                                <field
+                                                    jcr:primaryType="nt:unstructured"
+                                                    sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                                    name="contentRoot"
+                                                    rootPath="/content"/>
+                                            </contentRoot>
+                                        </items>
+                                    </folders>
+                                    <includeFragments
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-include">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <includeExperienceFragments
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                                                fieldDescription="Also report your Experience Fragments and where they are used."
+                                                name="includeExperienceFragments"
+                                                text="Include Experience Fragments"
+                                                value="true"/>
+                                        </items>
+                                    </includeFragments>
+                                    <fragmentFolders
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-xf">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <experienceFragmentRoot
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                                                granite:id="dept-audit-xfroots"
+                                                fieldDescription="The Experience Fragment folders to read. The folder of each project you pick is added for you."
+                                                fieldLabel="Experience Fragment folders">
+                                                <field
+                                                    jcr:primaryType="nt:unstructured"
+                                                    sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                                    name="experienceFragmentRoot"
+                                                    rootPath="/content/experience-fragments"/>
+                                            </experienceFragmentRoot>
+                                        </items>
+                                    </fragmentFolders>
+                                    <status
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-block"
+                                        granite:id="dept-audit-status">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <pageStatus
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                                                fieldDescription="Live means the last action on the page here was Publish. The Publish servers are never asked."
+                                                fieldLabel="Pages to show in the reports"
+                                                name="pageStatus">
+                                                <items jcr:primaryType="nt:unstructured">
+                                                    <all jcr:primaryType="nt:unstructured" text="All pages" value="all"/>
+                                                    <live jcr:primaryType="nt:unstructured" text="Live pages only" value="live"/>
+                                                    <notlive jcr:primaryType="nt:unstructured" text="Pages that are not live" value="not-live"/>
+                                                </items>
+                                            </pageStatus>
+                                        </items>
+                                    </status>
+                                </items>
+                            </run>
+
+                            <!-- 2. REPORTS -->
+                            <reports
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="Reports"
+                                sling:resourceType="granite/ui/components/coral/foundation/container">
+                                <items jcr:primaryType="nt:unstructured">
+                                    <intro
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/text"
+                                        granite:class="dept-help"
+                                        text="The last audits of this environment, newest first. Old ones are removed automatically."/>
+                                    <list
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:id="dept-audit-runs"/>
+                                </items>
+                            </reports>
+                        </items>
+                    </tabs>
+                    <actions
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        granite:class="dept-actions dept-actionbar"
+                        granite:id="dept-audit-bar">
+                        <items jcr:primaryType="nt:unstructured">
+                            <run
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/button"
+                                granite:id="dept-audit-start"
+                                disabled="{Boolean}true"
+                                text="Run audit"
+                                type="button"
+                                variant="primary"/>
+                        </items>
+                    </actions>
+                </items>
+            </form>
+        </items>
+    </content>
+</jcr:root>

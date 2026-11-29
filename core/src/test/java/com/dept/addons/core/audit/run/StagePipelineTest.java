@@ -44,6 +44,7 @@ class StagePipelineTest {
     private boolean notifierWorks = true;
     private RuntimeException workFailure;
     private Runnable duringWork;
+    private String contentProblem;
 
     private final StagePipeline pipeline = new StagePipeline(
             (stage, runId) -> queueWorks && queued.add(stage),
@@ -63,6 +64,7 @@ class StagePipelineTest {
                     throw workFailure;
                 }
             },
+            (resolver, request) -> contentProblem,
             new Clock() {
                 @Override
                 public ZoneId getZone() {
@@ -194,6 +196,17 @@ class StagePipelineTest {
         assertEquals(RunState.FAILED, run(id).getState());
         assertTrue(run(id).getMessage().contains("/content/gone"));
         assertEquals(2, AuditGate.state(resolver(), TWO_A_DAY, Duration.ofHours(3), now).runsLeft);
+    }
+
+    @Test
+    void aContentProblemFailsBeforeTheRunIsCounted() throws PersistenceException {
+        contentProblem = "The selected folders hold too many pages.";
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        assertEquals(RunState.FAILED, run(id).getState());
+        assertEquals("Not started: The selected folders hold too many pages.", run(id).getMessage());
+        assertEquals(2, AuditGate.state(resolver(), TWO_A_DAY, Duration.ofHours(3), now).runsLeft);
+        assertNull(lock());
     }
 
     @Test

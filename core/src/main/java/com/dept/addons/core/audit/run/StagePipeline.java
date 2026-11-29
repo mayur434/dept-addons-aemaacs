@@ -62,12 +62,14 @@ public final class StagePipeline {
     private final StageQueue queue;
     private final RunNotifier notifier;
     private final StageWork work;
+    private final ContentCheck contentCheck;
     private final Clock clock;
 
-    public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, Clock clock) {
+    public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, ContentCheck contentCheck, Clock clock) {
         this.queue = queue;
         this.notifier = notifier;
         this.work = work;
+        this.contentCheck = contentCheck;
         this.clock = clock;
     }
 
@@ -123,6 +125,10 @@ public final class StagePipeline {
             List<ValidationIssue> issues = AuditPreflight.check(resolver, request, AuditLimits.DEFAULTS);
             if (!issues.isEmpty()) {
                 return end(resolver, run, RunState.FAILED, "Not started: " + issues.get(0).message);
+            }
+            String problem = contentCheck.problem(resolver, request);
+            if (problem != null) {
+                return end(resolver, run, RunState.FAILED, "Not started: " + problem);
             }
             AuditGate.Result gate = AuditGate.enter(resolver, runId, rules.cap, rules.staleAfter, now);
             if (gate.outcome != AuditGate.Outcome.ENTERED) {

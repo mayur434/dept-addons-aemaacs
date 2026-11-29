@@ -1,5 +1,6 @@
 package com.dept.addons.core.audit.job;
 
+import com.dept.addons.core.audit.AuditLimits;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditRunCap;
 import com.dept.addons.core.audit.AuditRuntime;
@@ -7,6 +8,7 @@ import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.notify.InboxNotifier;
+import com.dept.addons.core.audit.query.AuditContentCheck;
 import com.dept.addons.core.audit.run.StagePipeline;
 import com.dept.addons.core.audit.run.StageWork;
 import java.time.Clock;
@@ -74,7 +76,8 @@ public class AuditStageJob implements JobExecutor {
             return context.result().message("Not an audit stage").cancelled();
         }
         try (ResourceResolver resolver = AuditServiceAccess.open(resolverFactory)) {
-            StagePipeline pipeline = new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), work, Clock.systemUTC());
+            StagePipeline pipeline = new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), work,
+                    new AuditContentCheck(AuditLimits.DEFAULTS), Clock.systemUTC());
             StagePipeline.Rules rules = new StagePipeline.Rules(status.isEnabled(), runCap.get(), runtime.maxRunTime(), runtime.staleAfter());
             StagePipeline.Outcome outcome = pipeline.execute(resolver, runId, stage, rules, new BooleanSupplier() {
                 @Override

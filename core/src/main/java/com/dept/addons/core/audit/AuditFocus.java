@@ -11,20 +11,31 @@ import java.util.List;
  */
 public enum AuditFocus {
 
-    COMPONENT_USAGE("component-usage", "Component usage", AuditStage.COMPONENTS, AuditStage.USAGE),
-    TEMPLATE_USAGE("template-usage", "Template usage", AuditStage.TEMPLATES),
-    EXPERIENCE_FRAGMENTS("experience-fragments", "Experience Fragments", AuditStage.FRAGMENTS),
-    CODE_HEALTH("code-health", "Code health", AuditStage.COMPONENTS),
+    COMPONENT_USAGE("component-usage", "Component usage",
+            "Which components are used on live pages and on pages that are not live, and which are not used at all.",
+            AuditStage.COMPONENTS, AuditStage.USAGE),
+    TEMPLATE_USAGE("template-usage", "Template usage",
+            "Which templates are enabled, draft or disabled, and how many pages use each, live and not live.",
+            AuditStage.TEMPLATES),
+    EXPERIENCE_FRAGMENTS("experience-fragments", "Experience Fragments",
+            "Where each Experience Fragment is used, and which are not used.",
+            AuditStage.FRAGMENTS),
+    CODE_HEALTH("code-health", "Code health",
+            "Duplicated components and what is not ready for the cloud. Reads the component code only, no content.",
+            AuditStage.COMPONENTS),
     COMPLETE("complete", "Complete content usage",
+            "Everything: components, templates, Experience Fragments and code health.",
             AuditStage.COMPONENTS, AuditStage.USAGE, AuditStage.TEMPLATES, AuditStage.FRAGMENTS);
 
     private final String id;
     private final String label;
+    private final String description;
     private final List<AuditStage> reading;
 
-    AuditFocus(String id, String label, AuditStage... reading) {
+    AuditFocus(String id, String label, String description, AuditStage... reading) {
         this.id = id;
         this.label = label;
+        this.description = description;
         this.reading = Collections.unmodifiableList(Arrays.asList(reading));
     }
 
@@ -34,6 +45,11 @@ public enum AuditFocus {
 
     public String getLabel() {
         return label;
+    }
+
+    /** The question this focus answers, in plain words. */
+    public String getDescription() {
+        return description;
     }
 
     /** False only for code health, which reads the component code under /apps and no content. */

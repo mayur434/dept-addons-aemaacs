@@ -326,6 +326,36 @@ Changes to the plan found while building:
 - Not yet done from phase A: audit index and query checks, console, the `/var` full-text check, a check that nothing
   registers on a Publish instance (only the build guard covers it).
 
+**Phase A, slice 3 (2026-11-29): audit index, query checks and console.**
+
+| Proven on the local AEMaaCS SDK | Result |
+| --- | --- |
+| Every audit query | Oak plans the intended index; page list on `cqPageLucene`, the others on `dept.componentAudit-custom-1` |
+| Isolation | Untagged queries keep their own indexes (Inventory's, `ntBaseLucene`); the audit index is never picked for them |
+| Facets | Without `topChildren` only 10 values came back; with it 209 types / 21,339 nodes, equal to a direct count |
+| Guard | A query run before the index was built was refused (`TRAVERSAL FAIL`) |
+| Report storage | AEM's full-text index (`pathReference`) excludes `/var`; no other full-text rule covers `nt:file` there |
+| Console | Browser screenshots: off panel, form, 4-project limit, fields per focus, per-field errors, run, stop, limit reached, narrow window; no script errors |
+| Roles | Author: no tile, "you cannot use" panel. Author + audit admin: tile and 8 projects. User in no group: 404 |
+| Publish (local) | All audit components "no config"; no audit user, groups, storage, queue or schedule; only the index is there. Library page works |
+| Library console | All six tabs pixel-identical after the style move |
+
+Changes to the plan found while building:
+- **Folder paths cannot be bound** (replaces "bind variables only" for that one place): Oak rejects a bind variable in
+  `ISDESCENDANTNODE`. The folder is written into the statement only after it passed the shared path rules, which allow no
+  quote; every other value is bound. Statements exist only in `audit.query` (build test).
+- The index needs `facets/topChildren`; the `cq:PageContent` rule comes first.
+- Replacing an index definition under the same name on an instance does not rebuild it (`reindex` had to be set), one more
+  reason for a new version name on any change.
+- **Page limit (owner, 2026-11-29):** 50,000 pages per run across the selected folders, counted in prepare.
+  Prepare also refuses a run while a needed index is still building.
+- Console tabs now: **New audit** and **Reports**. Delivery, Benchmarks, Schedule and Help arrive with the features behind
+  them (phases E, F); component and template filters in phase E. Not yet built: the working-hours confirmation of "Run now"
+  and "Delete run".
+- On the local SDK, `content-authors` can already read `/apps` and `/content`, so an author added to the audit admin group
+  sees the projects without further rights.
+- Styles both consoles share are in `dept-addons.common.console`.
+
 ## 7. Admin console
 
 ### 7.1 Layout (same as the Component Library Setup console)
@@ -605,6 +635,7 @@ All decided by the owner:
 | 17 | Settings in Inventory's existing settings store; setup steps in the user manual | 2026-11-28 |
 | 18 | The client gives audit admins read access to the audited projects; the add-on grants none | 2026-11-29 |
 | 19 | Audit service user with principal-based access control (can read, never uses, `/content/dam`) | 2026-11-29 |
+| 20 | At most 50,000 pages per run | 2026-11-29 |
 
 Remaining defaults (change on request): Inbox notifications kept 30 days; storage warning at 200 MB.
 
@@ -813,7 +844,7 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | Three groups: `dept-addons-audit-admins` (configure, run, delete), `dept-addons-audit-tech`, `dept-addons-audit-business` (read); the Tools tile and console render only for them | Anyone else seeing or using the console | ACL on the console and tile nodes, `granite:rendercondition`, group check in every servlet | Phase A |
 | Every POST goes through AEM's CSRF protection (never excluded), only the needed HTTP methods are bound | Cross-site request forgery, unexpected methods | Granite CSRF filter (OOTB), servlet registration | Phase A |
 | Paths normalised and allowed only under the selected projects' roots; no `..`, no `/libs`, no `/apps` root; resource types and template paths matched against strict patterns | Path traversal, reading outside scope | Shared validator | Phase A, unit tests |
-| **Queries use bind variables only**, never string-built from input | Query injection | `QueryManager.createQuery` + `bindValue`; build test rejects concatenated query text | Phase A |
+| **Query values are bound**; the folder of `ISDESCENDANTNODE` (which Oak cannot bind) is written only after the shared path rules | Query injection | `AuditQueries`; unit tests; build test keeps statements in `audit.query` | Phase A (done) |
 | No request parameter can disable a check (`force`, `skip`, ...) | Bypassing the cap, lock or limits | Design rule (section 14.3), code review | Phase A |
 | Manual and any stored text rendered with HTML disabled and sanitised; DAM manual folder writable only by audit admins | Stored script injection into the console | Markdown renderer settings, ACL | Phase E |
 | Service user: principal-based rules; read only; no write outside `/var/dept-addons/audit` (+ Inbox tasks); no `crx:replicate`. It can read `/content/dam` but the audit never does (owner, 2026-11-29) | The add-on changing or publishing content | Repoinit | Phase A |

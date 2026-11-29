@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -191,6 +192,67 @@ class AuditBuildGuardsTest {
     void theCleanUpComponentStartsByItselfSoThatItsScheduleExists() throws IOException {
         assertTrue(read(SOURCES.resolve("job/AuditHousekeepingJob.java")).contains("immediate = true"),
                 "a delayed component is never activated, so the clean-up would never be scheduled");
+    }
+
+    private static final Path APPS = Paths.get("../ui.apps/src/main/content/jcr_root/apps");
+
+    @Test
+    void theConsoleInsertsEverythingAsText() throws IOException {
+        String script = read(APPS.resolve("dept-addons/clientlibs/audit-console/js/console.js"));
+        for (String unsafe : new String[] {"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", ".html("}) {
+            assertFalse(script.contains(unsafe), "the audit console must not use " + unsafe);
+        }
+    }
+
+    @Test
+    void theToolsTileIsShownOnlyToPeopleWhoMayUseTheAudit() throws IOException {
+        String nav = read(APPS.resolve("cq/core/content/nav/tools/dept-addons/.content.xml"));
+        String tile = nav.substring(nav.indexOf("<component-audit"), nav.indexOf("</component-audit>"));
+        assertTrue(tile.contains("renderconditions/privilege"));
+        assertTrue(tile.contains("path=\"/var/dept-addons/audit/control\""));
+    }
+
+    @Test
+    void theAuditUsesItsOwnAndTheSharedClientLibrariesOnly() throws IOException {
+        String library = read(APPS.resolve("dept-addons/clientlibs/audit-console/.content.xml"));
+        assertTrue(library.contains("categories=\"[dept-addons.audit.console]\""));
+        assertTrue(library.contains("dependencies=\"[dept-addons.common.console]\""));
+        assertFalse(read(APPS.resolve("dept-addons/consoles/component-audit/.content.xml")).contains("dept-addons.console]"));
+    }
+
+    @Test
+    void theAuditIndexKeepsItsRules() throws IOException {
+        String index = read(APPS.resolve("../_oak_index/dept.componentAudit-custom-1/.content.xml").normalize());
+        for (String needed : new String[] {"type=\"lucene\"", "compatVersion=\"{Long}2\"", "async=\"[async]\"",
+                "includedPaths=\"[/content]\"", "queryPaths=\"[/content]\"", "excludedPaths=\"[/content/dam]\"",
+                "evaluatePathRestrictions=\"{Boolean}true\"", "tags=\"[componentAudit]\"", "selectionPolicy=\"tag\"",
+                "topChildren=\"{Long}10000\"", "secure=\"secure\""}) {
+            assertTrue(index.contains(needed), "the audit index needs " + needed);
+        }
+        for (String forbidden : new String[] {"analyzed=\"{Boolean}true\"", "nodeScopeIndex", "nrt", "\"sync\"", "<aggregates"}) {
+            assertFalse(index.contains(forbidden), "the audit index must not use " + forbidden);
+        }
+        assertTrue(index.indexOf("<cq:PageContent") < index.indexOf("<nt:unstructured"), "the more specific rule must come first");
+    }
+
+    @Test
+    void onlyTheTwoApprovedIndexesAreShipped() throws IOException {
+        Set<String> indexes = new HashSet<String>();
+        try (Stream<Path> folders = Files.list(APPS.resolve("../_oak_index").normalize())) {
+            folders.filter(Files::isDirectory).forEach(folder -> indexes.add(folder.getFileName().toString()));
+        }
+        assertEquals(new HashSet<String>(Arrays.asList("dept.componentUsage-custom-1", "dept.componentAudit-custom-1")), indexes);
+    }
+
+    @Test
+    void noQueryExistsOutsideTheQueryCatalogue() throws IOException {
+        for (Path file : files(SOURCES)) {
+            if (!file.startsWith(SOURCES.resolve("query"))) {
+                String text = read(file);
+                assertFalse(text.contains("SELECT ") || text.contains("createQuery") || text.contains("findResources")
+                        || text.contains("queryResources"), file + " must use AuditQueries");
+            }
+        }
     }
 
     private static void assertLimit(String folder, int runs, int hours) throws IOException {

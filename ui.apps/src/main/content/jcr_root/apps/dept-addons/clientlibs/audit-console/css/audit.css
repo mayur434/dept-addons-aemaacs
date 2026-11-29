@@ -1,0 +1,26 @@
+/* What only the Component Audit console needs; the shared look is in dept-addons.common.console. */
+.dept-setup [hidden] { display: none !important; }
+/* Granite renders the notice as a span: as a block it keeps its background and spacing when the text wraps */
+.dept-setup #dept-audit-preview { display: block; margin: 0 0 .75rem; }
+/* the shared rule pulls a message up under a Granite field; these blocks are not fields */
+.dept-setup .dept-audit-block > .dept-field-error { margin: .35rem 0 0; }
+.dept-audit-label { display: block; font-size: .75rem; color: #4b4b4b; margin: 0 0 .35rem; }
+.dept-audit-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .25rem 1rem; margin: .25rem 0; }
+.dept-audit-choices coral-checkbox { margin: 0; overflow-wrap: anywhere; }
+.dept-audit-block { margin: 0 0 1.25rem; }
+.dept-audit-block .dept-help { margin: .25rem 0 0; }
+.dept-audit-off { background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; padding: 1rem 1.25rem; margin: 1rem 0; }
+.dept-audit-off h2 { margin-top: 0; }
+.dept-audit-off li { margin: .35rem 0; }
+.dept-audit-off code { background: #eaeaea; border-radius: 3px; padding: .05rem .3rem; }
+.dept-audit-reason { font-size: .875rem; color: #4b4b4b; flex: 1 1 18rem; margin: 0; }
+.dept-audit-reason--blocked { color: #8a5a00; font-weight: 600; }
+.dept-audit-run h3 { margin: 0; font-size: 1rem; }
+.dept-audit-run p { margin: .2rem 0; font-size: .875rem; }
+.dept-audit-steps { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .4rem 0; padding: 0; }
+.dept-audit-steps li { font-size: .75rem; border: 1px solid #d9d9d9; border-radius: 999px; padding: .1rem .6rem; color: #6e6e6e; }
+.dept-audit-steps li.is-done { border-color: #12805c; color: #12805c; font-weight: 600; }
+.dept-audit-steps li.is-done::before { content: "\2713\00a0"; }
+.dept-audit-steps li.is-current { border-color: #0265dc; color: #0265dc; font-weight: 600; }
+.dept-run--running, .dept-run--queued { border-left-color: #0265dc; }
+.dept-run--stopped, .dept-run--rejected { border-left-color: #e68619; }

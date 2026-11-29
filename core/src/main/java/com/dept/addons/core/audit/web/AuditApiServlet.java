@@ -17,6 +17,7 @@ import com.dept.addons.core.audit.notify.InboxNotifier;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunStore;
 import com.dept.addons.core.audit.run.StagePipeline;
+import com.dept.addons.core.common.repository.ProjectFolders;
 import com.dept.addons.core.common.util.Json;
 import com.dept.addons.core.common.validation.ValidationIssue;
 import java.io.IOException;
@@ -24,6 +25,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +51,10 @@ import org.slf4j.LoggerFactory;
  * Bound to {@code /apps/dept-addons/consoles/audit-api}:
  *
  * <ul>
+ *   <li>{@code GET .projects.json}: what the console offers: the focuses and the projects the caller can read;</li>
  *   <li>{@code GET .runs.json}: whether the audit is on, the run limit, and the stored runs;</li>
+ *   <li>{@code POST .validate.json}: the same parameters as a start; answers what is wrong with them and whether a run may
+ *       start now. Nothing is stored;</li>
  *   <li>{@code POST .start.json}: {@code focus}, {@code project} (repeated), {@code contentRoot},
  *       {@code experienceFragmentRoot}, {@code includeExperienceFragments}, {@code component}, {@code componentGroup},
  *       {@code template}, {@code pageStatus}. Answers 202 with the run id; 400 with the problems; 409 while another run is
@@ -64,7 +69,9 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.resourceTypes=dept-addons/audit/api",
         "sling.servlet.methods=GET",
         "sling.servlet.methods=POST",
+        "sling.servlet.selectors=projects",
         "sling.servlet.selectors=runs",
+        "sling.servlet.selectors=validate",
         "sling.servlet.selectors=start",
         "sling.servlet.selectors=stop",
         "sling.servlet.extensions=json"
@@ -94,7 +101,9 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
 
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
-        if (!"runs".equals(request.getRequestPathInfo().getSelectorString())) {
+        String view = request.getRequestPathInfo().getSelectorString();
+        boolean projects = "projects".equals(view);
+        if (!projects && !"runs".equals(view)) {
             write(response, 404, message("Unknown request"));
             return;
         }
@@ -106,6 +115,14 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
             Map<String, Object> body = message(OFF);
             body.put("enabled", Boolean.FALSE);
             write(response, 200, body);
+            return;
+        }
+        if (projects) {
+            try {
+                write(response, 200, choices(request.getResourceResolver()));
+            } catch (RuntimeException e) {
+                unexpected(response, e);
+            }
             return;
         }
         try (ResourceResolver service = AuditServiceAccess.open(resolverFactory)) {
@@ -132,7 +149,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
     protected void doPost(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String selector = request.getRequestPathInfo().getSelectorString();
         boolean start = "start".equals(selector);
-        if (!start && !"stop".equals(selector)) {
+        boolean validate = "validate".equals(selector);
+        if (!start && !validate && !"stop".equals(selector)) {
             write(response, 404, message("Unknown request"));
             return;
         }
@@ -148,6 +166,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         try (ResourceResolver service = AuditServiceAccess.open(resolverFactory)) {
             if (start) {
                 start(request, response, service);
+            } else if (validate) {
+                validate(request, response, service);
             } else {
                 stop(request, response, service);
             }
@@ -156,8 +176,14 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         }
     }
 
-    private void start(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
-            throws IOException, PersistenceException {
+    /** The caller's request and everything wrong with it; the builder is null when the focus itself is unknown. */
+    private static final class Parsed {
+        AuditRequest.Builder builder;
+        List<ValidationIssue> issues;
+    }
+
+    private static Parsed parse(SlingHttpServletRequest request) {
+        Parsed parsed = new Parsed();
         AuditFocus focus;
         PageStatusFilter pages;
         try {
@@ -165,8 +191,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
             String wanted = request.getParameter("pageStatus");
             pages = wanted == null ? PageStatusFilter.ALL : PageStatusFilter.fromId(wanted);
         } catch (IllegalArgumentException e) {
-            write(response, 400, message("Choose what you want to know."));
-            return;
+            parsed.issues = Collections.singletonList(new ValidationIssue("focus", "required", "Choose what you want to know."));
+            return parsed;
         }
         ResourceResolver caller = request.getResourceResolver();
         AuditRequest.Builder builder = AuditRequest.builder(focus, caller.getUserID()).pageStatus(pages)
@@ -189,51 +215,126 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         for (String value : values(request, "template")) {
             builder.template(value);
         }
-        List<ValidationIssue> issues = builder.validate(AuditLimits.DEFAULTS);
-        if (issues.isEmpty()) {
+        parsed.builder = builder;
+        parsed.issues = builder.validate(AuditLimits.DEFAULTS);
+        if (parsed.issues.isEmpty()) {
             // as the caller: nobody learns about folders they cannot read
-            issues = AuditPreflight.check(caller, builder.build(AuditLimits.DEFAULTS), AuditLimits.DEFAULTS);
+            parsed.issues = AuditPreflight.check(caller, builder.build(AuditLimits.DEFAULTS), AuditLimits.DEFAULTS);
         }
-        if (!issues.isEmpty()) {
-            Map<String, Object> body = message(issues.get(0).message);
-            body.put("issues", describe(issues));
-            write(response, 400, body);
-            return;
-        }
+        return parsed;
+    }
 
+    /** Why no run may start at this moment, whatever it asks for. */
+    private static final class Blocker {
+        final int status;
+        final String message;
+        final Instant nextAllowedAt;
+
+        Blocker(int status, String message, Instant nextAllowedAt) {
+            this.status = status;
+            this.message = message;
+            this.nextAllowedAt = nextAllowedAt;
+        }
+    }
+
+    private static Blocker blocker(ResourceResolver service, AuditGate.State gate, RunCap cap, Duration staleAfter, Instant now) {
+        if (!gate.available) {
+            return new Blocker(503, "The audit's storage is not ready. Ask an administrator to check the server log.", null);
+        }
+        if (gate.activeRunId != null || hasUnfinishedRun(service, staleAfter, now)) {
+            return new Blocker(409, "An audit is already queued or running.", null);
+        }
+        if (gate.runsLeft == 0) {
+            return new Blocker(429, "The limit of " + cap.describe() + " is reached.", gate.nextAllowedAt);
+        }
+        return null;
+    }
+
+    private void validate(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service) throws IOException {
+        Parsed parsed = parse(request);
         Instant now = Instant.now();
         RunCap cap = runCap.get();
         Duration staleAfter = runtime.staleAfter();
         AuditGate.State gate = AuditGate.state(service, cap, staleAfter, now);
-        if (!gate.available) {
-            write(response, 503, message("The audit's storage is not ready. Ask an administrator to check the server log."));
+        Blocker blocker = blocker(service, gate, cap, staleAfter, now);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("valid", Boolean.valueOf(parsed.issues.isEmpty()));
+        body.put("issues", describe(parsed.issues));
+        body.put("canStart", Boolean.valueOf(parsed.issues.isEmpty() && blocker == null));
+        body.put("blockedBy", blocker == null ? null : blocker.message);
+        body.put("nextAllowedAt", blocker == null ? null : iso(blocker.nextAllowedAt));
+        body.put("limit", cap.describe());
+        body.put("runsLeft", Integer.valueOf(gate.runsLeft));
+        write(response, 200, body);
+    }
+
+    private void start(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
+            throws IOException, PersistenceException {
+        Parsed parsed = parse(request);
+        if (!parsed.issues.isEmpty()) {
+            Map<String, Object> body = message(parsed.issues.get(0).message);
+            body.put("issues", describe(parsed.issues));
+            write(response, 400, body);
             return;
         }
-        if (gate.activeRunId != null || hasUnfinishedRun(service, staleAfter, now)) {
-            write(response, 409, message("An audit is already queued or running."));
+        Instant now = Instant.now();
+        RunCap cap = runCap.get();
+        Duration staleAfter = runtime.staleAfter();
+        Blocker blocker = blocker(service, AuditGate.state(service, cap, staleAfter, now), cap, staleAfter, now);
+        if (blocker != null) {
+            Map<String, Object> body = message(blocker.message);
+            if (blocker.nextAllowedAt != null) {
+                response.setHeader("Retry-After", Long.toString(Math.max(1L, Duration.between(now, blocker.nextAllowedAt).getSeconds())));
+                body.put("nextAllowedAt", iso(blocker.nextAllowedAt));
+            }
+            write(response, blocker.status, body);
             return;
         }
-        if (gate.runsLeft == 0) {
-            long seconds = Math.max(1L, Duration.between(now, gate.nextAllowedAt).getSeconds());
-            response.setHeader("Retry-After", Long.toString(seconds));
-            Map<String, Object> body = message("The limit of " + cap.describe() + " is reached.");
-            body.put("nextAllowedAt", iso(gate.nextAllowedAt));
-            write(response, 429, body);
-            return;
-        }
-        AuditRun run = RunStore.create(service, builder.build(AuditLimits.DEFAULTS), now);
+        AuditRequest audit = parsed.builder.build(AuditLimits.DEFAULTS);
+        AuditRun run = RunStore.create(service, audit, now);
         if (!StageQueues.of(jobManager).add(AuditStage.PREPARE, run.getId())) {
             // nothing will ever pick this run up, so it must not stay queued
-            new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), null, Clock.systemUTC())
+            new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), null, null, Clock.systemUTC())
                     .abandon(service, run.getId(), "The audit could not be queued.");
             write(response, 500, message("The audit could not be queued. Reference: " + run.getId()));
             return;
         }
-        LOG.info("Audit run {} queued by {} ({}, projects {})", run.getId(), caller.getUserID(), focus.getId(),
-                run.getRequest(AuditLimits.DEFAULTS).getProjects());
+        LOG.info("Audit run {} queued by {} ({}, projects {})", run.getId(), audit.getRequestedBy(), audit.getFocus().getId(),
+                audit.getProjects());
         Map<String, Object> body = message("Queued. You will get an Inbox notification when it is finished.");
         body.put("runId", run.getId());
         write(response, 202, body);
+    }
+
+    /** What the console offers. Projects and folders are read as the caller. */
+    private static Map<String, Object> choices(ResourceResolver caller) {
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("enabled", Boolean.TRUE);
+        body.put("maxProjects", Integer.valueOf(AuditLimits.MAX_PROJECTS));
+        List<Object> focuses = new ArrayList<Object>();
+        for (AuditFocus focus : AuditFocus.values()) {
+            Map<String, Object> one = new LinkedHashMap<String, Object>();
+            one.put("id", focus.getId());
+            one.put("label", focus.getLabel());
+            one.put("description", focus.getDescription());
+            one.put("readsContent", Boolean.valueOf(focus.readsContent()));
+            focuses.add(one);
+        }
+        body.put("focuses", focuses);
+        List<Object> projects = new ArrayList<Object>();
+        for (String name : ProjectFolders.names(caller)) {
+            Map<String, Object> one = new LinkedHashMap<String, Object>();
+            one.put("name", name);
+            one.put("contentFolder", existing(caller, "/content/" + name));
+            one.put("experienceFragmentFolder", existing(caller, "/content/experience-fragments/" + name));
+            projects.add(one);
+        }
+        body.put("projects", projects);
+        return body;
+    }
+
+    private static String existing(ResourceResolver caller, String path) {
+        return caller.getResource(path) == null ? null : path;
     }
 
     private static boolean hasUnfinishedRun(ResourceResolver service, Duration staleAfter, Instant now) {
@@ -286,6 +387,21 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         out.put("state", run.getState().name());
         out.put("stage", run.getStage() == null ? null : run.getStage().getId());
         out.put("requestedBy", run.getRequestedBy());
+        try {
+            AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
+            out.put("focus", request.getFocus().getLabel());
+            out.put("projects", request.getProjects());
+            out.put("contentRoots", request.getContentRoots());
+            out.put("experienceFragmentRoots", request.getExperienceFragmentRoots());
+            out.put("pageStatus", request.getPageStatus().getId());
+            List<String> plan = new ArrayList<String>();
+            for (AuditStage stage : request.plan()) {
+                plan.add(stage.getId());
+            }
+            out.put("plan", plan);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("The record of audit run {} holds a request that is no longer valid", run.getId(), e);
+        }
         out.put("createdAt", iso(run.getCreatedAt()));
         out.put("startedAt", iso(run.getStartedAt()));
         out.put("finishedAt", iso(run.getFinishedAt()));

@@ -31,7 +31,7 @@ class HousekeepingTest {
 
     private final AemContext context = new AemContext();
     private final StagePipeline pipeline = new StagePipeline((stage, id) -> true, (r, run) -> Collections.<String>emptyList(),
-            null, Clock.fixed(NOW, ZoneOffset.UTC));
+            null, null, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void repository() {

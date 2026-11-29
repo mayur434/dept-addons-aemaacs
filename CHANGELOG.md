@@ -5,6 +5,12 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Added
+- Component Audit console (Tools > DEPT Addons > Component Audit, audit administrators only): choose the question, up to four
+  projects and folders, with live checks; run, stop and the list of runs. Preview: runs analyse nothing yet.
+- Oak index `dept.componentAudit-custom-1` (used only by queries that name its tag); the audit's queries; before a run
+  starts, checks that the indexes answer and that the folders hold at most 50,000 pages.
+
 ### Changed
 - The look shared by both consoles moved to the client library `dept-addons.common.console`; the Component Library Setup
   console looks the same.

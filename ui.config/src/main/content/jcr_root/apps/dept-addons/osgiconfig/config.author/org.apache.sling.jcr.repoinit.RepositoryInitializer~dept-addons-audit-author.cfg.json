@@ -11,6 +11,6 @@
     "create path (nt:unstructured) /var/dept-addons/audit/control",
     "create path (sling:Folder) /var/taskmanagement",
     "set principal ACL for dept-addons-audit-service\n  allow jcr:read on /apps,/libs,/conf,/content\n  allow jcr:read,rep:write on /var/dept-addons/audit,/var/taskmanagement\nend",
-    "set ACL for dept-addons-audit-admins\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/audit-api*)\n  allow jcr:read,rep:write on /var/dept-addons/audit/control\nend"
+    "set ACL for dept-addons-audit-admins\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/audit-api*)\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/component-audit*)\n  allow jcr:read,rep:write on /var/dept-addons/audit/control\nend"
   ]
 }

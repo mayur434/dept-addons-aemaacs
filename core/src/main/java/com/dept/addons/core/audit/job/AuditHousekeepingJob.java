@@ -105,7 +105,7 @@ public class AuditHousekeepingJob implements JobExecutor {
                 public void run(ResourceResolver r, String runId, AuditStage stage, AuditRequest request, BooleanSupplier stop) {
                     throw new IllegalStateException("The clean-up runs no stage");
                 }
-            }, Clock.systemUTC());
+            }, null, Clock.systemUTC());
             Housekeeping.Report report = Housekeeping.run(resolver, pipeline, keepRuns, Duration.ofDays(keepDays), runtime.staleAfter(),
                     Instant.now());
             LOG.info("Audit clean-up: {}", report);

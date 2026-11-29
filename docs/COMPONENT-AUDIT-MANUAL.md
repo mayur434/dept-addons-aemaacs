@@ -19,6 +19,20 @@ get an Inbox notification (and, if your team set it up, an email) when it is rea
 
 **Tools > DEPT Addons > Component Audit.** You need to be in the *Component Audit* group your administrator set up.
 
+## This preview version
+
+The console, the run limit, notifications and the Reports list work. A run does **not analyse anything yet**, so there are
+no reports to download. The sections below about results, reuse, email, schedules and benchmarks describe what comes next.
+
+## Run an audit
+
+1. Open **Tools > DEPT Addons > Component Audit**, tab **New audit**.
+2. Choose **What do you want to know?** The line under it says what that question reads.
+3. Tick **1 to 4 projects**. Each project's site folder is filled in; a hint names any project without one.
+4. Check the **site folders** (and Experience Fragment folders, if shown). One run reads at most 50,000 pages.
+5. The line next to **Run audit** says whether you can start, or why not. Click **Run audit**.
+6. The **Reports** tab shows the run and its steps. **Stop** ends it at its next step. You also get an Inbox notification.
+
 ## Ask a focused question
 
 You do not have to analyse everything every time. Pick a **focus**: the audit then reads only what that question needs,
@@ -151,4 +165,6 @@ and changes are recorded with your user name and the time.
 | "Email is not set up on this environment" | Your administrators have not enabled email here | Use the Inbox notification and the Reports tab |
 | "Component Audit is not available on this environment" | It is switched off here | Ask an administrator (see "For administrators: switch it on") |
 | "This address is not allowed" | The email domain is not on the allowed list | Use an address in an allowed domain, or ask an administrator to add the domain |
+| "A search index the audit needs is not ready" | The environment was just installed or updated and AEM is still building the index | Try again later |
+| "The selected folders hold more than 50,000 pages" | The selection is too large for one run | Choose smaller folders or fewer projects |
 | "Something went wrong on the server; nothing was changed. Reference: ..." | An unexpected problem | Send the reference to your AEM support team |

@@ -187,4 +187,47 @@ class AuditApiServletTest {
         assertEquals(1, body.get("runsLeft").getAsInt());
         assertEquals("QUEUED", body.getAsJsonArray("runs").get(0).getAsJsonObject().get("state").getAsString());
     }
+
+    @Test
+    void theConsoleIsOfferedTheFocusesAndTheProjectsTheCallerCanRead() throws Exception {
+        context.create().resource("/content/experience-fragments/brand-a");
+        JsonObject body = json(call(servlet("true"), "GET", "projects"));
+        assertEquals(5, body.getAsJsonArray("focuses").size());
+        assertEquals(4, body.get("maxProjects").getAsInt());
+        JsonObject first = body.getAsJsonArray("projects").get(0).getAsJsonObject();
+        assertEquals("brand-a", first.get("name").getAsString());
+        assertEquals("/content/brand-a", first.get("contentFolder").getAsString());
+        assertEquals("/content/experience-fragments/brand-a", first.get("experienceFragmentFolder").getAsString());
+        assertTrue(!body.getAsJsonArray("projects").get(1).getAsJsonObject().has("experienceFragmentFolder"));
+    }
+
+    @Test
+    void checkingARequestStoresNothingAndSaysWhetherItMayStart() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        JsonObject wrong = json(call(servlet, "POST", "validate", "focus", "component-usage"));
+        assertEquals(false, wrong.get("valid").getAsBoolean());
+        assertEquals(false, wrong.get("canStart").getAsBoolean());
+        assertTrue(wrong.getAsJsonArray("issues").size() >= 2);
+        JsonObject right = json(call(servlet, "POST", "validate", "focus", "component-usage", "project", "brand-a",
+                "contentRoot", "/content/brand-a"));
+        assertEquals(true, right.get("canStart").getAsBoolean());
+        assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(jobs);
+        start(servlet);
+        JsonObject blocked = json(call(servlet, "POST", "validate", "focus", "component-usage", "project", "brand-a",
+                "contentRoot", "/content/brand-a"));
+        assertEquals(true, blocked.get("valid").getAsBoolean());
+        assertEquals(false, blocked.get("canStart").getAsBoolean());
+        assertEquals("An audit is already queued or running.", blocked.get("blockedBy").getAsString());
+    }
+
+    @Test
+    void aStoredRunIsDescribedInFull() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        start(servlet);
+        JsonObject run = json(call(servlet, "GET", "runs")).getAsJsonArray("runs").get(0).getAsJsonObject();
+        assertEquals("Component usage", run.get("focus").getAsString());
+        assertEquals("brand-a", run.getAsJsonArray("projects").get(0).getAsString());
+        assertEquals(6, run.getAsJsonArray("plan").size());
+    }
 }
