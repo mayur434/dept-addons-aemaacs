@@ -1,0 +1,62 @@
+name: Docs
+
+# Builds the Component Library documentation (website/). A push to main also publishes it to GitHub Pages, but ONLY in a
+# repository that has the variable DOCS_PUBLISH set to "true". Without it the workflow just proves the site builds.
+#
+# Before setting it: a GitHub Pages site is public, also for a private repository (private sites need GitHub Enterprise
+# Cloud), and a private repository needs a paid GitHub plan to use Pages at all. Set it in one repository only; also set
+# Settings > Pages > Source to "GitHub Actions" there.
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/docs.yml']
+  pull_request:
+    paths: ['website/**', '.github/workflows/docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - id: pages
+        if: github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH == 'true'
+        uses: actions/configure-pages@v5
+      - name: Build the site
+        working-directory: website
+        env:
+          DOCS_URL: ${{ steps.pages.outputs.origin }}
+          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          npm ci
+          npm run build
+      - if: github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/build
+
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

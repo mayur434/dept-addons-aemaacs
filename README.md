@@ -1,5 +1,12 @@
 # DEPT Addons
 
+## Component Library documentation
+
+**<https://mayur434.github.io/dept-addons-aemaacs/>**
+
+Install, set up, run and develop the Component Library. The pages are in [website/](website/README.md); a push to `main`
+publishes them.
+
 > **Status: walking skeleton.** The build, the compatibility guards and the runtime proof exist; the first add-on, the
 > Component Inventory micro-site, is the next thing to be built.
 
