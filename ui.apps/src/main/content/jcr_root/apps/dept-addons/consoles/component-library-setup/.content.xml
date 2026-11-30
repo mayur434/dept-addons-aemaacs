@@ -241,9 +241,9 @@
                                         jcr:primaryType="nt:unstructured"
                                         sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
                                         checked="{Boolean}true"
-                                        fieldDescription="For business users and designers: what the component is for, its status and quality, and which pages use it."
+                                        fieldDescription="For business users and designers: what the component is for and which pages use it."
                                         name="./detailSections"
-                                        text="Business: what it is for, status, quality and where it is used"
+                                        text="Business: what it is for and where it is used"
                                         value="business"/>
                                     <sectionAuthors
                                         jcr:primaryType="nt:unstructured"
