@@ -8,6 +8,7 @@ import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
 import com.dept.addons.core.audit.ScheduleWindow;
+import com.dept.addons.core.common.run.RunBudget;
 import com.dept.addons.core.common.validation.ValidationIssue;
 import java.time.Clock;
 import java.time.Duration;
@@ -170,14 +171,28 @@ public final class StagePipeline {
 
         if (stage != AuditStage.PREPARE && stage != AuditStage.FINALISE) {
             final ResourceResolver same = resolver;
-            work.run(resolver, runId, stage, request, new BooleanSupplier() {
-                @Override
-                public boolean getAsBoolean() {
-                    same.refresh();
-                    AuditRun current = RunStore.find(same, runId);
-                    return current == null || stopWanted(current, jobStopped);
+            try {
+                work.run(resolver, runId, stage, request, new BooleanSupplier() {
+                    @Override
+                    public boolean getAsBoolean() {
+                        same.refresh();
+                        AuditRun current = RunStore.find(same, runId);
+                        return current == null || stopWanted(current, jobStopped);
+                    }
+                });
+            } catch (RunBudget.Aborted e) {
+                resolver.revert();
+                resolver.refresh();
+                AuditRun current = RunStore.find(resolver, runId);
+                boolean open = current != null && !current.getState().isFinished();
+                if (open && e.reason() != RunBudget.Reason.CANCELLED) {
+                    return end(resolver, current, RunState.FAILED, "Stopped: " + e.getMessage() + ".");
                 }
-            });
+                // cut short without anyone asking for it (an interrupted thread): the stage is not done, so repeat it
+                if (open && !stopWanted(current, jobStopped)) {
+                    throw e;
+                }
+            }
         }
 
         // the stage may have taken long: look at the record again before changing it
@@ -260,6 +275,7 @@ public final class StagePipeline {
     private Outcome end(ResourceResolver resolver, AuditRun run, RunState state, String message) throws PersistenceException {
         Instant now = clock.instant();
         run.finish(state, message, now);
+        RunFiles.deleteStageData(resolver, run.getId());
         // in the same save as the outcome, so a run is counted exactly once
         if (state == RunState.FAILED) {
             AuditPause.noteFailure(resolver, run.getId(), message, now);

@@ -161,7 +161,7 @@ sequenceDiagram
 
     Queue->>Jobs: 2. components
     Jobs->>Repo: read /apps/<project>/components (ComponentManager, cq:dialog, files)
-    Jobs->>Var: stage/components.json.gz
+    Jobs->>Var: stage-data/components.json.gz
     Jobs->>Queue: add audit/content
 
     Queue->>Jobs: 3. content (throttled, index-driven)
@@ -169,11 +169,11 @@ sequenceDiagram
     loop each resource type, each site partition
         Jobs->>Jobs: rate limit + JVM load/heap back-off, stop check
         Jobs->>Repo: sling:resourceType = $rt query (custom index), OPTION(TRAVERSAL FAIL)
-        Jobs->>Var: append stage/usage.ndjson.gz, checkpoint
+        Jobs->>Var: append stage-data/usage.ndjson.gz, checkpoint
     end
     Jobs->>Repo: cq:template and fragmentVariationPath queries (custom index)
     Jobs->>Repo: page list (OOTB cqPageLucene) + page properties (jcr:content node only) + /conf templates
-    Jobs->>Var: stage/pages.ndjson.gz
+    Jobs->>Var: stage-data/pages.ndjson.gz
     Jobs->>Queue: add audit/analyse
 
 
@@ -199,8 +199,8 @@ sequenceDiagram
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | **Trigger**: console "Run" or scheduled run | Request, settings, quota ledger | Run record `QUEUED` | Sling servlet (Author only), `JobManager.addJob`; Sling scheduled jobs (`JobBuilder.schedule()`) | ms | Invalid → the console never sends it (section 7); cap reached → 429 + next allowed time; nothing queued |
 | 1 | **Prepare** `audit/prepare` | Settings, run modes, quota ledger | Quota entry (atomic, 6.7), lock, frozen settings, `RUNNING` | Service user, `SlingSettingsService`, OSGi `AuditRunCap` | Tiny | Cap reached / lock held → `REJECTED` + Inbox notification |
-| 2 | **Components** `audit/components` | `/apps/<project>/components` | `stage/components.json.gz` | `ComponentManager`, JCR; reuses Inventory's scanner | Small (code image) | Retry this stage |
-| 3 | **Content** `audit/content` | Index results only (section 9.2): resource types used and their counts (facets), the nodes of each resource type, template and fragment references; page list; each page's `jcr:content` **node** (not its subtree); templates and policies under `/conf` | `stage/usage.ndjson.gz`, `stage/pages.ndjson.gz` + checkpoint | Oak queries on the custom index and OOTB indexes, traversal forbidden; JDK MXBeans for back-off | **The heaviest step**, but reads index hits instead of whole content trees; rate-limited, batched, lowest priority | Retry resumes from the checkpoint; stop → `STOPPED` + notification |
+| 2 | **Components** `audit/components` | `/apps/<project>/components` | `stage-data/components.json.gz` | `ComponentManager`, JCR; reuses Inventory's scanner | Small (code image) | Retry this stage |
+| 3 | **Content** `audit/content` | Index results only (section 9.2): resource types used and their counts (facets), the nodes of each resource type, template and fragment references; page list; each page's `jcr:content` **node** (not its subtree); templates and policies under `/conf` | `stage-data/usage.ndjson.gz`, `stage-data/pages.ndjson.gz` + checkpoint | Oak queries on the custom index and OOTB indexes, traversal forbidden; JDK MXBeans for back-off | **The heaviest step**, but reads index hits instead of whole content trees; rate-limited, batched, lowest priority | Retry resumes from the checkpoint; stop → `STOPPED` + notification |
 | 5 | **Analyse** `audit/analyse` | Stage files only | `analysis.json.gz`, `summary.json` | Pure Java, Gson | CPU only | Retry |
 | 6 | **Report** `audit/report` | Analysis, summary, previous summary (trend) | Two `.xlsx` | Apache POI SXSSF (shipped with AEM) | CPU + temp disk | Retry; POI missing → CSV + Markdown |
 | 7 | **Finalise + notify** `audit/finalise` | Run record | `SUCCEEDED`, stage files deleted, lock released, Inbox tasks (ids kept on the run), email workflow started when allowed (7.3) | `TaskManager` Notification (verified on the Cloud SDK) | Tiny | Retry; notification fallbacks per ARCHITECTURE.md 5.4 |
@@ -223,9 +223,9 @@ so the console never asks the job engine. Stop: `JobManager.stopJobById`, effect
     gate                                    one node: active-run lock and run-cap ledger (6.7)
     runs/<runId>/                 run record: status, stage, requestedBy, options, times, counters, task ids
         settings.json                       frozen settings and benchmarks of this run
-        stage/components.json.gz            deleted on success
-        stage/usage.ndjson.gz + checkpoint  deleted on success
-        stage/pages.ndjson.gz               deleted on success
+        stage-data/components.json.gz            deleted on success
+        stage-data/usage.ndjson.gz + checkpoint  deleted on success
+        stage-data/pages.ndjson.gz               deleted on success
         analysis.json.gz                    technical result (re-render a report without reading AEM again)
         summary.json                        business metrics (trend for the next run)
         Technical-Audit-<project>-<date>.xlsx
@@ -356,6 +356,43 @@ Changes to the plan found while building:
   sees the projects without further rights.
 - Styles both consoles share are in `dept-addons.common.console`.
 
+**Phase B (2026-11-30): component analysis, proven on the local AEMaaCS SDK Author and against the extension.**
+
+The `components` and `analyse` stages now work for Component usage, Code health and Complete content usage; the other
+stages are still empty. The run stores `analysis.json.gz` (components, duplicates, shared names, totals) and shows the
+totals on the run in **Reports**.
+
+| Proven | Result |
+| --- | --- |
+| Same code, four real projects: components | 314 in both; all compared fields equal except the edit configuration below |
+| Duplicates | 616 pairs in both (586 exact, 30 near): same pairs, similarity, matching and differing files |
+| Component names shared by projects | 64 in both: same projects, similarity, differences and order |
+| Time and reading | 314 components, 5,482 nodes read; components stage about 0.1 s, analyse under 0.1 s (local SDK) |
+| Tests | Unit tests, including one on a real repository (in memory) for the run files |
+
+The comparison needs the same code on both sides: the extension reads only the source it is given, so the shared component
+library the four projects build on was added to its input. Without it, the extension calls 187 of their components
+"custom" that are in fact proxies of Core Components.
+
+Deliberate differences from the extension:
+- **A component's own edit configuration counts as a change** (the extension did not see that file): 20 of the 314 have one;
+  13 gain "custom editConfig", 7 of them move from unchanged to changed proxy.
+- **Super types are followed through any component under `/apps`**, also of a project that was not selected, up to the first
+  one that ships with AEM.
+- **"Exact" means no differing file** (the extension rounds 99.5% up to exact; no pair in the comparison was affected).
+- Files are fingerprinted from repository nodes, grouped as AEM writes them to files; the order of properties and XML
+  layout therefore cannot make two copies differ.
+- No Sling Model detection (decision D8). Duplicates are looked for by Code health and Complete content usage only.
+- A component filter limits what is reported; duplicates are still compared against every component of the selected projects.
+- Stage files are removed when a run ends, **also after a failure or stop** (replaces "24 h" in section 8): a finished run
+  is never resumed.
+
+Found only on the instance: the stage file folder first had the name of a property of the run record (`stage`); in the
+repository both are child resources. It is `stage-data`.
+
+Still open: which copy of a duplicate to keep depends on usage counts (phase C); the reading speed limit and back-off
+arrive with the content stage (phase C).
+
 ## 7. Admin console
 
 ### 7.1 Layout (same as the Component Library Setup console)
@@ -484,7 +521,7 @@ Everything the add-on stores, and what removes it:
 | Stored | Where | Kept | Removed by |
 | --- | --- | --- | --- |
 | Run record, reports, analysis, summary | `/var/dept-addons/audit/runs/<project>/<runId>` | Last N runs and at most D days (console) | Housekeeping |
-| Stage files | `.../<runId>/stage/` | Until the run succeeds; 24 h for failed or stopped runs | Finalise; housekeeping |
+| Stage files | `.../<runId>/stage-data/` | While the run is active | Whatever ends the run (success, failure, stop) |
 | Quota ledger entries | `/var/dept-addons/audit/quota` | Length of the window | `prepare` prunes; housekeeping |
 | Lock | `/var/dept-addons/audit/lock` | While a run is active; stale after max run time + 1 h | Finalise; housekeeping |
 | Inbox notifications | `/var/taskmanagement/tasks` | Client's policy | **OOTB Ad-hoc Task Purge** maintenance task (`TaskPurgeMaintenanceTask`). It is a **global** setting for all of the client's Inbox tasks, so the add-on **documents it and never ships it** (16.4) |
@@ -936,7 +973,8 @@ fixed in git per run mode.
 **Access needed to start a workflow (found on the instance):** the audit service user needs to read `/var/workflow/models`
 and to write under `/var/workflow/instances`, where AEM stores every workflow record. It was granted as `jcr:read` and
 `rep:write` together; **whether a smaller set of rights is enough has not been tested**. As granted, the user could change
-or remove any workflow record, not only the audit's (the audit code only starts its own workflow). **Owner decision open.**
+or remove any workflow record, not only the audit's (the audit code only starts its own workflow). **Left as built (owner,
+2026-11-30); check with the client's security review before a client rollout.**
 
 **Proven on the local SDK (2026-11-30):** before the model is synced the Inbox task arrives instead; after Sync the workflow
 runs with the incident node as payload and the errors as title, start comment and metadata; a full administrator and an

@@ -1,13 +1,13 @@
 package com.dept.addons.core.audit.job;
 
 import com.dept.addons.core.audit.AuditLimits;
-import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditRunCap;
 import com.dept.addons.core.audit.AuditRuntime;
 import com.dept.addons.core.audit.AuditScheduleRules;
 import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
+import com.dept.addons.core.audit.component.ComponentStages;
 import com.dept.addons.core.audit.notify.InboxNotifier;
 import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.query.AuditContentCheck;
@@ -63,14 +63,6 @@ public class AuditStageJob implements JobExecutor {
     @Reference
     private AuditScheduleRules scheduleRules;
 
-    /** No stage reads or analyses anything yet: a run passes through its stages and finishes. */
-    private final StageWork work = new StageWork() {
-        @Override
-        public void run(ResourceResolver resolver, String runId, AuditStage stage, AuditRequest request, BooleanSupplier stop) {
-            LOG.info("Audit run {}: stage {} has no work yet", runId, stage.getId());
-        }
-    };
-
     @Override
     public JobExecutionResult process(Job job, final JobExecutionContext context) {
         String topic = job.getTopic();
@@ -81,6 +73,7 @@ public class AuditStageJob implements JobExecutor {
             return context.result().message("Not an audit stage").cancelled();
         }
         try (ResourceResolver resolver = AuditServiceAccess.open(resolverFactory)) {
+            StageWork work = new ComponentStages(AuditLimits.DEFAULTS, runtime.maxRunTime());
             StagePipeline pipeline = new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), work,
                     new AuditContentCheck(AuditLimits.DEFAULTS), new WorkflowFailureAlert(), Clock.systemUTC());
             StagePipeline.Rules rules = new StagePipeline.Rules(status.isEnabled(), runCap.get(), runtime.maxRunTime(),

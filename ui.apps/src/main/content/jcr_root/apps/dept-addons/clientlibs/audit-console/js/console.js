@@ -375,6 +375,22 @@
         if (value) { parent.appendChild(el("p", {}, label + ": " + value)); }
     }
 
+    /** The headline numbers of the result, in words. Empty until the run has analysed its components. */
+    function foundText(counts) {
+        if (!counts || counts.components === undefined) { return ""; }
+        var number = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
+        var kinds = [["custom", "custom"], ["proxied", "unchanged proxies"], ["proxied-customized", "changed proxies"], ["ootb", "overlays"]]
+            .filter(function (k) { return counts[k[0]]; })
+            .map(function (k) { return counts[k[0]] + " " + k[1]; });
+        var text = number(counts.components, "component", "components") + (kinds.length ? " (" + kinds.join(", ") + ")" : "");
+        if (counts.exactDuplicates !== undefined) {
+            text += "; " + number(counts.exactDuplicates, "exact duplicate pair", "exact duplicate pairs") +
+                ", " + number(counts.nearDuplicates, "near duplicate pair", "near duplicate pairs") +
+                "; " + number(counts.sharedNames, "component name", "component names") + " used by more than one project";
+        }
+        return text;
+    }
+
     function stepList(run) {
         var done = (run.steps || []).map(function (s) { return s.split("@")[0]; });
         var list = el("ul", { "class": "dept-audit-steps", "aria-label": "Steps" });
@@ -451,6 +467,7 @@
         line(item, "Started by", run.requestedBy);
         line(item, "Finished", when(run.finishedAt));
         line(item, "Result", run.message);
+        line(item, "Found", foundText(run.counts));
         line(item, "Stop requested by", run.finishedAt ? "" : run.stopRequestedBy);
         line(item, "Notifications", run.notificationProblem || (run.notifications ? run.notifications + " sent to the Inbox" : ""));
         item.appendChild(stepList(run));

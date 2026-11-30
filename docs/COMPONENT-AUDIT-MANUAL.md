@@ -21,8 +21,24 @@ get an Inbox notification (and, if your team set it up, an email) when it is rea
 
 ## This preview version
 
-The console, scheduling, the run limit, notifications and the Reports list work. A run does **not analyse anything yet**, so there are
-no reports to download. The sections below about results, reuse, email and benchmarks describe what comes next.
+The console, scheduling, the run limit, notifications and the Reports list work. A run **analyses the components** of the
+chosen projects, for the questions *Component usage*, *Code health* and *Complete content usage*, and shows the totals in
+**Reports**. It does **not read content yet** (no usage, templates or Experience Fragments), and there are no reports to
+download. The sections below about reports, reuse of results, email and benchmarks describe what comes next.
+
+### The totals on a run
+
+| Words | Meaning |
+| --- | --- |
+| **custom** | Built from nothing that ships with AEM |
+| **unchanged proxies** | Points to an AEM or Core Component and adds nothing |
+| **changed proxies** | Based on an AEM or Core Component, with its own dialog, script, style or settings |
+| **overlays** | Replaces an AEM component under its own name |
+| **exact duplicate pairs** | Two components whose files are all the same (titles, groups and project names do not count) |
+| **near duplicate pairs** | Two components with at least half of their files the same |
+| **component names used by more than one project** | The same folder name in several of the chosen projects |
+
+Duplicates are looked for by *Code health* and *Complete content usage* only. To compare projects, choose them in one run.
 
 ## Run an audit
 

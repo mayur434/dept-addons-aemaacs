@@ -93,6 +93,16 @@ public final class RunStore {
         return instant == null ? 0L : instant.toEpochMilli();
     }
 
+    /** Puts the headline counts of the result on the run record and commits. */
+    public static void recordCounts(ResourceResolver resolver, String id, Map<String, Integer> counts) throws PersistenceException {
+        resolver.refresh();
+        AuditRun run = find(resolver, id);
+        if (run != null && !run.getState().isFinished()) {
+            run.counts(counts);
+            resolver.commit();
+        }
+    }
+
     /** Marks a run to be stopped; its job sees the mark at the next check. Returns false if the run is already finished. */
     public static boolean requestStop(ResourceResolver resolver, String id, String user) throws PersistenceException {
         resolver.refresh();

@@ -37,7 +37,7 @@
                 granite:id="dept-audit-preview"
                 granite:class="dept-warning"
                 granite:hidden="{Boolean}true"
-                text="Preview version: a run checks your choices and goes through its steps, but it does not analyse anything yet, so there are no reports to download."/>
+                text="Preview version: a run analyses the components of the chosen projects and shows the totals. It does not read content yet, and there are no reports to download."/>
             <form
                 jcr:primaryType="nt:unstructured"
                 sling:resourceType="granite/ui/components/coral/foundation/form"

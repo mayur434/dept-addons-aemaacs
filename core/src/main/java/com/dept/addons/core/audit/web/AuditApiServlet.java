@@ -566,6 +566,7 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         out.put("message", run.getMessage());
         out.put("stopRequestedBy", run.getStopRequestedBy());
         out.put("steps", run.getStageLog());
+        out.put("counts", run.getCounts());
         out.put("notifications", run.getNotificationIds() == null ? 0 : run.getNotificationIds().size());
         out.put("notificationProblem", run.getNotificationProblem());
         return out;

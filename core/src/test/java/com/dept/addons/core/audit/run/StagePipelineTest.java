@@ -14,6 +14,7 @@ import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
 import com.dept.addons.core.audit.ScheduleWindow;
 import com.dept.addons.core.audit.AuditPause;
+import com.dept.addons.core.common.run.RunBudget;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.time.Clock;
@@ -257,6 +258,56 @@ class StagePipelineTest {
         };
         step(id, AuditStage.COMPONENTS);
         assertEquals(RunState.STOPPED, run(id).getState());
+        assertTrue(queued.isEmpty());
+    }
+
+    @Test
+    void aStageThatNoticesTheStopWhileWorkingEndsTheRunAsStopped() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        queued.clear();
+        duringWork = () -> {
+            try {
+                RunStore.requestStop(resolver(), id, "admin1");
+            } catch (PersistenceException e) {
+                throw new IllegalStateException(e);
+            }
+            RunBudget budget = RunBudget.standard(60000, 100000);
+            budget.cancel();
+            budget.checkpoint();
+        };
+        assertEquals(StagePipeline.Outcome.DONE, step(id, AuditStage.COMPONENTS));
+        assertEquals(RunState.STOPPED, run(id).getState());
+        assertEquals("Stopped by admin1.", run(id).getMessage());
+        assertTrue(queued.isEmpty());
+    }
+
+    @Test
+    void aStageThatUsesUpItsAllowanceFailsTheRunAtOnce() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        duringWork = () -> {
+            RunBudget budget = RunBudget.standard(60000, 0);
+            budget.checkpoint();
+        };
+        step(id, AuditStage.COMPONENTS);
+        assertEquals(RunState.FAILED, run(id).getState());
+        assertTrue(run(id).getMessage().contains("limit of 0 nodes"), run(id).getMessage());
+    }
+
+    @Test
+    void aStageCutShortWithoutAStopIsRepeatedNotSkipped() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        queued.clear();
+        duringWork = () -> {
+            RunBudget budget = RunBudget.standard(60000, 100000);
+            budget.cancel();
+            budget.checkpoint();
+        };
+        assertEquals(StagePipeline.Outcome.RETRY, step(id, AuditStage.COMPONENTS));
+        assertEquals(RunState.RUNNING, run(id).getState());
+        assertEquals(AuditStage.COMPONENTS, run(id).getStage());
         assertTrue(queued.isEmpty());
     }
 

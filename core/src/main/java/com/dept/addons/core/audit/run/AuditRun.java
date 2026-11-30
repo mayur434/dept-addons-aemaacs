@@ -6,7 +6,9 @@ import com.dept.addons.core.audit.AuditStage;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.apache.sling.api.resource.ModifiableValueMap;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ValueMap;
@@ -30,6 +32,7 @@ public final class AuditRun {
     static final String NOTIFY_PROBLEM = "notificationProblem";
     static final String SCHEDULED_FOR = "scheduledFor";
     static final String DELETE_BY = "deleteRequestedBy";
+    static final String COUNTS = "counts";
 
     private final Resource resource;
 
@@ -110,6 +113,26 @@ public final class AuditRun {
 
     public String getMessage() {
         return read().get(MESSAGE, "");
+    }
+
+    /** The headline counts of the result, in the order they were recorded; empty until the run has analysed something. */
+    public Map<String, Integer> getCounts() {
+        Map<String, Integer> counts = new LinkedHashMap<String, Integer>();
+        for (String entry : read().get(COUNTS, new String[0])) {
+            int at = entry.indexOf('=');
+            if (at > 0 && entry.substring(at + 1).matches("\\d{1,9}")) {
+                counts.put(entry.substring(0, at), Integer.valueOf(entry.substring(at + 1)));
+            }
+        }
+        return counts;
+    }
+
+    void counts(Map<String, Integer> counts) {
+        List<String> entries = new ArrayList<String>();
+        for (Map.Entry<String, Integer> count : counts.entrySet()) {
+            entries.add(count.getKey() + "=" + count.getValue());
+        }
+        write().put(COUNTS, entries.toArray(new String[0]));
     }
 
     /** Who asked to stop the run, or null. */
