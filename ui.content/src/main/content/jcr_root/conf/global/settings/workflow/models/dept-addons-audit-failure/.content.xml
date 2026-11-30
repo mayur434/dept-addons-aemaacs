@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Component Audit: paused after failed runs. One step: an Inbox item for the audit administrators; the payload holds the
+  error details. This is the design-time model only. The runtime model under /var/workflow/models is made by "Sync" in the
+  workflow model editor, once per environment; until then the audit sends a plain Inbox task with the same details.
+-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="cq:Page">
+    <jcr:content
+        jcr:primaryType="cq:PageContent"
+        jcr:title="DEPT Addons - Component Audit paused"
+        jcr:description="Tells the audit administrators that audits are paused after repeated failures"
+        cq:designPath="/libs/settings/wcm/designs/default"
+        cq:template="/libs/cq/workflow/templates/model"
+        sling:resourceType="cq/workflow/components/pages/model">
+        <flow
+            jcr:primaryType="nt:unstructured"
+            sling:resourceType="foundation/components/parsys">
+            <review
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Check the failed audits"
+                jcr:description="Component Audit is paused after repeated failures. Read the details in the payload or the start comment, fix the cause, then resume audits in Tools > DEPT Addons > Component Audit and complete this item."
+                sling:resourceType="cq/workflow/components/model/participant">
+                <metaData
+                    jcr:primaryType="nt:unstructured"
+                    DESCRIPTION="Component Audit is paused after repeated failures. Read the error details, fix the cause, resume audits in Tools > DEPT Addons > Component Audit, then complete this item."
+                    PARTICIPANT="dept-addons-audit-admins"
+                    allowInboxSharing="true"/>
+            </review>
+        </flow>
+    </jcr:content>
+</jcr:root>

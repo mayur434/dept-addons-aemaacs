@@ -8,7 +8,7 @@ Owner requirements (2026-11-26 / 27):
    project managers, business owners: metrics).
 2. **Nothing real-time.** All processing in AEM back-end features (Sling Jobs, scheduled jobs, Inbox notifications).
 3. **No impact on the instance**; built once for every DEPT client.
-4. **Run cap per environment in OSGi config, enforced in the back end** (Stage 5 per day, Production 1 per 3 days).
+4. **Run cap per environment in OSGi config, enforced in the back end** (Production 1 per 3 days; since 2026-11-30 Stage and test environments 10 per day, section 17).
 5. **Admin console**: every field self-explanatory, same layout as the Component Library Setup console, every validation
    handled in the console, no functional error ever shown.
 6. **Housekeeping job** for every node the add-on stores, so the repository stays healthy.
@@ -260,8 +260,8 @@ The cap limits **frequency**; the lock limits **concurrency**. Together: one run
 | Environment | Max runs | Rolling window | Config folder |
 | --- | --- | --- | --- |
 | Production | **1** | **72 h** | `config.author.prod` |
-| Stage | **5** | **24 h** | `config.author.stage` |
-| Dev / RDE | **5** | **24 h** | `config.author.dev` |
+| Stage | **10** | **24 h** | `config.author.stage` |
+| Dev, RDE, local SDK | **10** | **24 h** | `config.author.dev`, `.rde`, `.sdk` |
 | No environment run mode (fallback) | **1** | **72 h** | `config.author` |
 
 OSGi config `com.dept.addons.core.audit.AuditRunCap` (`maxRuns`, `windowHours`), committed in git with **fixed values,
@@ -381,8 +381,8 @@ screenshot at every phase, never only by mocks.
 | | Keep reports | "Keep the last N runs, and none older than D days." (default 10 / 90) | N 1-20, D 7-365, whole numbers |
 | | Allow email notification + addresses | "Email the Business Summary to people without an AEM login." | Disabled with a plain reason when email is not set up on the server (7.3); 1-20 valid addresses when ticked |
 | Benchmarks | Amber / Red per metric | "When this metric turns amber or red in the Business Summary." | Numbers in range (0-100 for %); amber before red in the metric's direction; "Reset to defaults" |
-| Schedule | Off / Every N days / Weekly on a day, at a time | "Runs automatically in a quiet hour." No cron typing | Must fit this environment's run cap; shows the next three run times |
-| Runs | Run now | Shows why it is disabled, if it is | Disabled while settings are unsaved or invalid, the cap is used up, a run is active or the add-on is switched off; confirmation during working hours |
+| Run | When: Run now (urgent) or Schedule once | "Scheduling keeps the audit's load away from busy hours" | Date and time in the environment's zone, 2 minutes to 30 days ahead, inside the allowed hours (section 17) |
+| Runs | Run now | Shows why it is disabled, if it is | Disabled while settings are unsaved or invalid, the cap is used up, a run is active or the add-on is switched off; no confirmation: urgent runs are allowed at any hour (section 17) |
 | | Environment (read only) | Runs left and next allowed time, speed limit, max run time, add-on on/off, email set up or not, storage used | Values come from OSGi; not editable here |
 | Reports | Every kept run (up to the retention, default the last 10 within 90 days), newest first | Section 7.4 | Read only |
 
@@ -580,7 +580,7 @@ So, with this decision:
 | --- | --- |
 | Queries traversing or reading > 100,000 nodes | Only the queries in 9.1, all indexed, traversal forbidden, partitioned |
 | Reading content evicts hot author data from the node-store cache | Index hits instead of whole content trees; one `jcr:content` node per page; rate limit, batches with pauses |
-| Competing with authors | One thread, minimum priority; back-off on JVM load or heap; off-peak schedule; confirmation for "Run now" in working hours |
+| Competing with authors | One thread, minimum priority; back-off on JVM load or heap; scheduling once in the quiet hours (section 17) |
 | Frequency | Run cap per environment (6.7) |
 | Long runs vs deployments / pod replacement | Per-stage retry with checkpoint; max run time; stop between batches |
 | Heap | Compact structures; stage data streamed to gzip files; POI streaming (100k rows in 0.8 s measured) |
@@ -619,7 +619,7 @@ All decided by the owner:
 | 1 | Name "Component Audit"; AEMaaCS only, branch `feature/component-audit` | 2026-11-26 |
 | 2 | Two reports per run: Technical Audit and Business Summary | 2026-11-26 |
 | 3 | Nothing real-time; one Sling job **per step**, checkpoint resume | 2026-11-26 / 28 |
-| 4 | Run cap in OSGi, enforced in the back end: Prod 1 / 72 h, Stage 5 / 24 h, Dev/RDE 5 / 24 h, fallback = Prod | 2026-11-26 / 28 |
+| 4 | Run cap in OSGi, enforced in the back end (values replaced by decision 21) | 2026-11-26 / 28 |
 | 5 | Duplicates kept; Recommendations sheet dropped, one action sentence per metric | 2026-11-27 |
 | 6 | Custom indexes used, as a **separate** audit index; Inventory's index untouched | 2026-11-27 |
 | 7 | Usage counts all Author pages, "published" as a column and filter | 2026-11-27 |
@@ -678,7 +678,7 @@ built-in feature; write code only for what AEM does not provide.**
 | --- | --- |
 | No request input may switch a control off (`request-controlled-security-bypass`) | No `force` / `skip` parameter anywhere; cap, lock and validation always run in the back end |
 | Validation must not leak what the requester cannot see | The `validate` endpoint answers repository checks with the **requester's own session**, not the service user |
-| Service resolver with a sub-service, provisioned through repoinit (`code-assessment` references) | One sub-service; principal-based rules (Adobe's style, under `system/cq:services`): read `/apps`, `/libs`, `/conf`, `/content`; read/write/delete `/var/dept-addons/audit`; write `/var/taskmanagement`; member of `workflow-process-service` |
+| Service resolver with a sub-service, provisioned through repoinit (`code-assessment` references) | One sub-service; principal-based rules (Adobe's style, under `system/cq:services`): read `/apps`, `/libs`, `/conf`, `/content`, `/var/workflow/models`; write `/var/workflow/instances` (17.3); read/write/delete `/var/dept-addons/audit`; write `/var/taskmanagement`; member of `workflow-process-service` |
 | Exactly once across the cluster: Sling Jobs, never `@SlingScheduled` (`scheduler`) | All work is Sling Jobs; ordered queue + lock |
 | Blocking calls need timeouts (`scheduler`, `outbound-call-timeouts`) | SMTP timeouts (7.3); no HTTP calls |
 | Never ship `/var` content; Sync the model (`workflow-model-design`) | Only `/conf` model ships; Sync is a setup step |
@@ -847,7 +847,7 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | **Query values are bound**; the folder of `ISDESCENDANTNODE` (which Oak cannot bind) is written only after the shared path rules | Query injection | `AuditQueries`; unit tests; build test keeps statements in `audit.query` | Phase A (done) |
 | No request parameter can disable a check (`force`, `skip`, ...) | Bypassing the cap, lock or limits | Design rule (section 14.3), code review | Phase A |
 | Manual and any stored text rendered with HTML disabled and sanitised; DAM manual folder writable only by audit admins | Stored script injection into the console | Markdown renderer settings, ACL | Phase E |
-| Service user: principal-based rules; read only; no write outside `/var/dept-addons/audit` (+ Inbox tasks); no `crx:replicate`. It can read `/content/dam` but the audit never does (owner, 2026-11-29) | The add-on changing or publishing content | Repoinit | Phase A |
+| Service user: principal-based rules; read only; no write outside `/var/dept-addons/audit`, Inbox tasks and `/var/workflow/instances` (needed to start the pause workflow); no `crx:replicate`. It can read `/content/dam` but the audit never does (owner, 2026-11-29) | The add-on changing or publishing content | Repoinit | Phase A |
 
 ### 16.3 Instance load and other queries
 
@@ -858,7 +858,7 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | **Index `selectionPolicy=tag`**: Oak never uses the audit index for other queries | Existing client or AEM queries changing plans or slowing down | Index definition, build test | Phase A (`explain` of a few OOTB queries before / after) |
 | Index async only, DAM excluded, exact-match fields only, no full text | Indexing cost on Author and Publish | Index definition, build test | Phase A (index size) |
 | Nothing heavy at bundle start or on configuration change | Slow deployments, slow restarts | Code rule: activators only register | Phase A |
-| **Auto-pause after 3 failed runs in a row**: schedules suspended, admins notified, manual runs still possible | A broken setup failing again and again | Finalise / housekeeping logic | Phase A |
+| **Pause after 2 failed runs in a row**: no run starts, urgent included, until an audit admin resumes; admins told through a workflow (section 17) | A broken setup failing again and again | Gate node, `AuditPause` | Phase A (done) |
 | On/off switch per environment (7.6); switching off stops a running stage at the next batch | Any unexpected behaviour at a client | Cloud Manager environment variable | Phase A |
 
 ### 16.4 Isolation from the client's code and settings
@@ -867,7 +867,7 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | --- | --- | --- | --- |
 | Everything namespaced: package `com.dept.addons.core.audit`, topics `dept/addons/audit/*`, paths `/var/dept-addons/audit`, groups `dept-addons-audit-*`, clientlib category `dept-addons.audit.*`, index tag `componentAudit` | Clashes with client code | Build test on names | Phase A |
 | **No Sling filters, no overlays of `/libs`, no resource decorators, no global clientlib categories, no authoring dialog changes** | Changing AEM behaviour for authors or visitors | Build test (no `Filter` classes or `/apps` overlays of `/libs` paths in the audit) | Phase A |
-| **Client-owned global settings are documented, never shipped**: Day CQ Mail Service, Ad-hoc Task Purge, maintenance windows, advanced networking | Overwriting the client's mail or purge settings for everything else | Build test: no such PIDs in `ui.config` | Phase A |
+| **Client-owned global settings are documented, never shipped** (no build check, owner 2026-11-30): Day CQ Mail Service, Ad-hoc Task Purge, maintenance windows, advanced networking | Overwriting the client's mail or purge settings for everything else | Review | Phase A |
 | Only configurations scoped to the add-on ship (job queue for our topics, Workflow Purge instance filtered to our model, our OSGi configs) | Side effects on other workflows or jobs | Config review, build test | Phase A |
 | No new third-party bundles; only the AEM SDK, POI provided by AEM and libraries embedded privately in our bundle | Dependency conflicts with client bundles | Bundle manifest test (as `ManifestCompatibilityTest`) | Phase A |
 | Shipped content uses **merge** filters only where clients may edit (manual, settings); our own nodes use replace filters scoped to our paths | Deleting client content on deployment | `filter.xml` review, build test | Phase A |
@@ -886,7 +886,6 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | --- | --- | --- | --- |
 | **Off after deployment**: `enabled=$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]`; each environment enables it with a Cloud Manager variable (7.6) | A deployment changing a client's instance before anyone decides | OSGi config + environment variable | Phase A |
 | Index changes only as a new version (`-custom-2`), never edits; release notes warn that the first build lengthens the deployment on large content | Failed or slow deployments | Adobe naming rule, release checklist | Phase F |
-| Settings carry a schema version; older settings are migrated when read, never discarded | Losing a client's settings on upgrade | Settings reader, unit tests | Phase A |
 | **Removal procedure** documented: switch off, remove schedules, release removing the index, delete `/var/dept-addons/audit`, groups and the workflow model | Leftover schedules firing jobs with no consumer, orphaned data | Housekeeping removes orphaned schedules of our topics; procedure in the release notes | Phase F |
 
 ### 16.7 Accountability
@@ -895,4 +894,72 @@ means a unit test that fails `mvn clean verify`; "Phase" means it is proven on t
 | --- | --- | --- |
 | Every run records who started it (or "scheduled"), what it covered, every stage outcome and every notification and email sent | Not knowing what ran and who received what | Run record (section 7.4) |
 | Settings changes keep the last modifier and time; deleting a run is logged with the user | Untraceable changes | `jcr:lastModifiedBy` on settings, log entry |
+
+## 17. Starting, scheduling, pausing and deleting (owner, 2026-11-30)
+
+These rules replace anything above that differs.
+
+### 17.1 Limits and hours per environment
+
+| Environment (run mode) | Runs allowed | Scheduled start times |
+| --- | --- | --- |
+| Production (`prod`) and any environment without its own settings | 1 in 72 hours, urgent runs included | 00:00 to 09:00 |
+| Stage (`stage`) | 10 in 24 hours | Any time |
+| Dev, RDE, local SDK (`dev`, `rde`, `sdk`) | 10 in 24 hours | Any time |
+
+Hours are in **IST** by default; an environment can set another zone with `DEPT_ADDONS_AUDIT_TIMEZONE`. Hours and limits are
+fixed in git per run mode.
+
+### 17.2 Run now or schedule once
+
+- **Run now (urgent)** starts at once, at any hour, with no extra confirmation. The run limit and one-at-a-time rule apply.
+- **Schedule once** (like publishing a page later) starts at a chosen date and time, 2 minutes to 30 days ahead, inside the
+  allowed hours. It exists to keep the audit's load away from the busy hours of the instance (authoring, bulk image
+  processing). One run can be scheduled at a time. It is a Sling scheduled job (`schedule().at(date)`), state `SCHEDULED`.
+  The limit is checked when scheduling (for that moment) and again when it starts. A run that could only start outside
+  the allowed hours (instance down at its time) is refused. Cancelling closes it in the background.
+- Replaces the recurring schedules planned earlier.
+
+### 17.3 Pause after two failures
+
+- A **failure** is a run that started and could not finish (error after retries, lost lock, too long, lost job, could not be
+  queued). A refused run ("Not started": selection, index, limit, busy, pause) and a stopped run are not failures; a
+  successful run starts the count again.
+- After **2** in a row **all** runs are paused, urgent and scheduled included, until an audit admin presses **Resume audits**
+  in the console. The gate enforces it in the same save that would let a run in.
+- Administrators are told through the AEM workflow `dept-addons-audit-failure` (one participant step for
+  `dept-addons-audit-admins`). Its payload is a node under `/var/dept-addons/audit/incidents` with the error details, also
+  given as workflow title and start comment. Only the `/conf` model ships; **Sync** it once per environment. If the
+  workflow cannot start, a plain Inbox task with the same details is sent instead. Completed instances are purged after 30
+  days by a Workflow Purge configuration limited to this model.
+
+**Access needed to start a workflow (found on the instance):** the audit service user needs to read `/var/workflow/models`
+and to write under `/var/workflow/instances`, where AEM stores every workflow record. It was granted as `jcr:read` and
+`rep:write` together; **whether a smaller set of rights is enough has not been tested**. As granted, the user could change
+or remove any workflow record, not only the audit's (the audit code only starts its own workflow). **Owner decision open.**
+
+**Proven on the local SDK (2026-11-30):** before the model is synced the Inbox task arrives instead; after Sync the workflow
+runs with the incident node as payload and the errors as title, start comment and metadata; a full administrator and an
+ordinary author who is an audit admin both see the item, and the latter can open the details but not the run records.
+Also proven: pause blocks "run now" and scheduling; Resume lifts it; a run scheduled three minutes ahead started on time;
+only one can be scheduled; cancel removes the schedule; delete removes record and Inbox task; Production hours put on the
+SDK allow 00:00 and 08:59 and refuse 09:00 to 23:59. The purge configuration removes **completed** instances only, so
+administrators should complete the item rather than terminate the workflow.
+
+### 17.4 Delete a run
+
+**Delete** (finished runs, with AEM's confirmation dialog) marks the run and queues the clean-up job, which removes the
+record and its Inbox notifications in the background.
+
+### 17.5 Dropped
+
+Versioning of saved settings; a build check for client-wide settings; the working-hours confirmation.
+
+| # | Decision | Date |
+| --- | --- | --- |
+| 21 | Limits: Production 1 in 72 h; Stage, Dev, RDE, local SDK 10 in 24 h | 2026-11-30 |
+| 22 | Run now (urgent, same limit) or schedule once; Production schedules 00:00-09:00 IST, other environments any time | 2026-11-30 |
+| 23 | Pause all runs after 2 failures in a row, resume by an audit admin; workflow notification with the error details | 2026-11-30 |
+| 24 | Delete a run through the clean-up job | 2026-11-30 |
+| 25 | No settings versioning; no build check for client-wide settings | 2026-11-30 |
 

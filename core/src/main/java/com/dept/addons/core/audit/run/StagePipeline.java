@@ -2,10 +2,12 @@ package com.dept.addons.core.audit.run;
 
 import com.dept.addons.core.audit.AuditGate;
 import com.dept.addons.core.audit.AuditLimits;
+import com.dept.addons.core.audit.AuditPause;
 import com.dept.addons.core.audit.AuditPreflight;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
+import com.dept.addons.core.audit.ScheduleWindow;
 import com.dept.addons.core.common.validation.ValidationIssue;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,6 +29,8 @@ import org.slf4j.LoggerFactory;
 public final class StagePipeline {
 
     private static final Logger LOG = LoggerFactory.getLogger(StagePipeline.class);
+    /** A scheduled job may fire this much before its time; anything earlier is not the run's turn yet. */
+    private static final Duration EARLY = Duration.ofMinutes(1);
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
     /** What the job that called should report. */
@@ -50,12 +54,14 @@ public final class StagePipeline {
         final RunCap cap;
         final Duration maxRunTime;
         final Duration staleAfter;
+        final ScheduleWindow window;
 
-        public Rules(boolean enabled, RunCap cap, Duration maxRunTime, Duration staleAfter) {
+        public Rules(boolean enabled, RunCap cap, Duration maxRunTime, Duration staleAfter, ScheduleWindow window) {
             this.enabled = enabled;
             this.cap = cap;
             this.maxRunTime = maxRunTime;
             this.staleAfter = staleAfter;
+            this.window = window;
         }
     }
 
@@ -63,10 +69,13 @@ public final class StagePipeline {
     private final RunNotifier notifier;
     private final StageWork work;
     private final ContentCheck contentCheck;
+    private final FailureAlert failureAlert;
     private final Clock clock;
 
-    public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, ContentCheck contentCheck, Clock clock) {
+    public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, ContentCheck contentCheck, FailureAlert failureAlert,
+            Clock clock) {
         this.queue = queue;
+        this.failureAlert = failureAlert;
         this.notifier = notifier;
         this.work = work;
         this.contentCheck = contentCheck;
@@ -119,16 +128,30 @@ public final class StagePipeline {
             return stopped(resolver, run);
         }
 
-        AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
         Instant now = clock.instant();
+        if (run.getState() == RunState.SCHEDULED) {
+            Instant due = run.getScheduledFor();
+            if (due == null) {
+                return end(resolver, run, RunState.FAILED, "The record of this run is damaged.");
+            }
+            if (now.isBefore(due.minus(EARLY))) {
+                return Outcome.DONE;
+            }
+            if (!rules.window.allows(now)) {
+                return end(resolver, run, RunState.REJECTED, "Not started: it was due on " + rules.window.format(due)
+                        + " but could only start later, outside the allowed hours (" + rules.window.describe() + "). Schedule it again.");
+            }
+        }
+
+        AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
         if (stage == AuditStage.PREPARE) {
             List<ValidationIssue> issues = AuditPreflight.check(resolver, request, AuditLimits.DEFAULTS);
             if (!issues.isEmpty()) {
-                return end(resolver, run, RunState.FAILED, "Not started: " + issues.get(0).message);
+                return end(resolver, run, RunState.REJECTED, "Not started: " + issues.get(0).message);
             }
             String problem = contentCheck.problem(resolver, request);
             if (problem != null) {
-                return end(resolver, run, RunState.FAILED, "Not started: " + problem);
+                return end(resolver, run, RunState.REJECTED, "Not started: " + problem);
             }
             AuditGate.Result gate = AuditGate.enter(resolver, runId, rules.cap, rules.staleAfter, now);
             if (gate.outcome != AuditGate.Outcome.ENTERED) {
@@ -230,15 +253,48 @@ public final class StagePipeline {
 
     private Outcome stopped(ResourceResolver resolver, AuditRun run) throws PersistenceException {
         String by = run.getStopRequestedBy();
-        return end(resolver, run, RunState.STOPPED, by == null ? "Stopped by the server." : "Stopped by " + by + ".");
+        String how = run.getState() == RunState.SCHEDULED ? "Cancelled" : "Stopped";
+        return end(resolver, run, RunState.STOPPED, by == null ? how + " by the server." : how + " by " + by + ".");
     }
 
     private Outcome end(ResourceResolver resolver, AuditRun run, RunState state, String message) throws PersistenceException {
-        run.finish(state, message, clock.instant());
+        Instant now = clock.instant();
+        run.finish(state, message, now);
+        // in the same save as the outcome, so a run is counted exactly once
+        if (state == RunState.FAILED) {
+            AuditPause.noteFailure(resolver, run.getId(), message, now);
+        } else if (state == RunState.SUCCEEDED) {
+            AuditPause.noteSuccess(resolver);
+        }
         resolver.commit();
         LOG.info("Audit run {}: {} ({})", run.getId(), state, message);
         settle(resolver, run);
+        raiseAlertIfDue(resolver);
         return Outcome.DONE;
+    }
+
+    /** Tells the administrators about a pause once; called again later if it could not be done. */
+    void raiseAlertIfDue(ResourceResolver resolver) {
+        resolver.refresh();
+        AuditPause.State pause = AuditPause.read(resolver);
+        if (failureAlert == null || !pause.paused || pause.alert != null) {
+            return;
+        }
+        LOG.error("Component Audit is paused after {} failed runs; an audit administrator must resume it", Integer.valueOf(pause.failures.size()));
+        try {
+            AuditPause.alertRaised(resolver, failureAlert.raise(resolver, pause));
+        } catch (RunNotifier.NotificationException | PersistenceException e) {
+            LOG.warn("The audit administrators could not be told about the pause; the daily clean-up tries again", e);
+            resolver.revert();
+        }
+    }
+
+    /** Removes what was sent about a run that is about to be deleted. */
+    void withdrawNotifications(ResourceResolver resolver, AuditRun run) {
+        List<String> sent = run.getNotificationIds();
+        if (sent != null && !sent.isEmpty()) {
+            notifier.withdraw(resolver, sent);
+        }
     }
 
     /** What every finished run needs, done once however often it is called: the lock is free and people were told. */
@@ -267,6 +323,8 @@ public final class StagePipeline {
 
     private static String refusal(AuditGate.Result gate, RunCap cap) {
         switch (gate.outcome) {
+            case PAUSED:
+                return "Not started: audits are paused after repeated failures. An audit administrator must resume them.";
             case BUSY:
                 return "Not started: another audit is running.";
             case LIMIT_REACHED:

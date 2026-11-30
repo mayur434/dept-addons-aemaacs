@@ -6,6 +6,7 @@ import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.notify.InboxNotifier;
+import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.run.Housekeeping;
 import com.dept.addons.core.audit.run.StagePipeline;
 import com.dept.addons.core.audit.run.StageWork;
@@ -36,7 +37,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The daily clean-up of the audit's data, on the same ordered queue as the runs, so the two never overlap. Its schedule
+ * The clean-up of the audit's data, daily and whenever someone deletes a run, on the same ordered queue as the runs, so
+ * the two never overlap. Its schedule
  * exists only while the audit is switched on. The component is immediate: a delayed one is activated only when a job asks for
  * it, and no job would ever come to create the schedule.
  */
@@ -105,7 +107,7 @@ public class AuditHousekeepingJob implements JobExecutor {
                 public void run(ResourceResolver r, String runId, AuditStage stage, AuditRequest request, BooleanSupplier stop) {
                     throw new IllegalStateException("The clean-up runs no stage");
                 }
-            }, null, Clock.systemUTC());
+            }, null, new WorkflowFailureAlert(), Clock.systemUTC());
             Housekeeping.Report report = Housekeeping.run(resolver, pipeline, keepRuns, Duration.ofDays(keepDays), runtime.staleAfter(),
                     Instant.now());
             LOG.info("Audit clean-up: {}", report);

@@ -10,4 +10,6 @@
     <filter root="/conf/dept-addons" mode="merge">
         <exclude pattern="/conf/dept-addons/component-inventory(/.*)?"/>
     </filter>
+    <!-- the workflow that tells audit administrators about a pause; merge, so a client's change to it is kept -->
+    <filter root="/conf/global/settings/workflow/models/dept-addons-audit-failure" mode="merge"/>
 </workspaceFilter>

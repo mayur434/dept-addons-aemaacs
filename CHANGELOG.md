@@ -6,6 +6,15 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Component Audit: run now (urgent) or schedule once; scheduled starts limited per environment (Production 00:00 to 09:00
+  IST); delete a finished run through the clean-up job; pause after two failed runs in a row, announced by the workflow
+  "DEPT Addons - Component Audit paused" (Sync it once per environment) and resumed in the console.
+
+### Changed
+- Component Audit run limit on Stage, Dev, RDE and the local SDK: 10 runs in 24 hours (Production unchanged). A run refused
+  before it starts is now "Not started" instead of "Failed".
+
+### Added
 - Component Audit console (Tools > DEPT Addons > Component Audit, audit administrators only): choose the question, up to four
   projects and folders, with live checks; run, stop and the list of runs. Preview: runs analyse nothing yet.
 - Oak index `dept.componentAudit-custom-1` (used only by queries that name its tag); the audit's queries; before a run

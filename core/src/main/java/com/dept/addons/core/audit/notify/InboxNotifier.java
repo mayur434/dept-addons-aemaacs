@@ -59,6 +59,22 @@ public final class InboxNotifier implements RunNotifier {
         return sent;
     }
 
+    @Override
+    public void withdraw(ResourceResolver resolver, List<String> ids) {
+        TaskManager tasks = resolver.adaptTo(TaskManager.class);
+        if (tasks == null) {
+            return;
+        }
+        for (String id : ids) {
+            try {
+                tasks.deleteTask(id);
+            } catch (TaskManagerException e) {
+                // already removed, for instance by the platform's task purge
+                LOG.debug("Inbox task {} was not removed", id, e);
+            }
+        }
+    }
+
     private static String title(RunState state) {
         switch (state) {
             case SUCCEEDED:

@@ -24,3 +24,9 @@
 .dept-audit-steps li.is-current { border-color: #0265dc; color: #0265dc; font-weight: 600; }
 .dept-run--running, .dept-run--queued { border-left-color: #0265dc; }
 .dept-run--stopped, .dept-run--rejected { border-left-color: #e68619; }
+.dept-run--scheduled { border-left-color: #0265dc; }
+.dept-audit-run-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .2rem; }
+.dept-audit-paused { background: #fff; border: 1px solid #c9252d; border-left-width: 4px; border-radius: 4px; padding: .75rem 1rem; margin: 0 0 1rem; }
+.dept-audit-paused h3 { margin: 0 0 .35rem; color: #c9252d; font-size: 1rem; }
+.dept-audit-paused p, .dept-audit-paused li { font-size: .875rem; margin: .25rem 0; overflow-wrap: anywhere; }
+.dept-audit-zone { margin: -.5rem 0 0; }

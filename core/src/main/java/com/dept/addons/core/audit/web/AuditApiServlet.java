@@ -3,18 +3,24 @@ package com.dept.addons.core.audit.web;
 import com.dept.addons.core.audit.AuditFocus;
 import com.dept.addons.core.audit.AuditGate;
 import com.dept.addons.core.audit.AuditLimits;
+import com.dept.addons.core.audit.AuditPause;
 import com.dept.addons.core.audit.AuditPreflight;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditRunCap;
 import com.dept.addons.core.audit.AuditRuntime;
+import com.dept.addons.core.audit.AuditScheduleRules;
 import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.PageStatusFilter;
 import com.dept.addons.core.audit.RunCap;
+import com.dept.addons.core.audit.ScheduleWindow;
+import com.dept.addons.core.audit.job.AuditHousekeepingJob;
 import com.dept.addons.core.audit.job.StageQueues;
 import com.dept.addons.core.audit.notify.InboxNotifier;
+import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.run.AuditRun;
+import com.dept.addons.core.audit.run.RunState;
 import com.dept.addons.core.audit.run.RunStore;
 import com.dept.addons.core.audit.run.StagePipeline;
 import com.dept.addons.core.common.repository.ProjectFolders;
@@ -24,6 +30,9 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -57,9 +66,14 @@ import org.slf4j.LoggerFactory;
  *       start now. Nothing is stored;</li>
  *   <li>{@code POST .start.json}: {@code focus}, {@code project} (repeated), {@code contentRoot},
  *       {@code experienceFragmentRoot}, {@code includeExperienceFragments}, {@code component}, {@code componentGroup},
- *       {@code template}, {@code pageStatus}. Answers 202 with the run id; 400 with the problems; 409 while another run is
- *       queued or running; 429 with {@code Retry-After} when the run limit is used up; 503 when switched off;</li>
- *   <li>{@code POST .stop.json}: {@code runId}.</li>
+ *       {@code template}, {@code pageStatus}; {@code when=schedule} with {@code scheduledDate} (yyyy-MM-dd) and
+ *       {@code scheduledTime} (HH:mm) in the environment's time zone schedules the run once instead of starting it now.
+ *       Answers 202 with the run id; 400 with the problems; 409 while paused, while another run is queued or running, or
+ *       while one is already scheduled; 429 with {@code Retry-After} when the run limit is used up; 503 when switched
+ *       off;</li>
+ *   <li>{@code POST .stop.json}: {@code runId}; stops a run, or cancels a scheduled one;</li>
+ *   <li>{@code POST .delete.json}: {@code runId} of a finished run; the clean-up job removes it in the background;</li>
+ *   <li>{@code POST .resume.json}: lets audits run again after a pause.</li>
  * </ul>
  *
  * Only people who may write {@value #CONTROL} (the audit administrators) may use it. No request parameter can switch a
@@ -74,6 +88,8 @@ import org.slf4j.LoggerFactory;
         "sling.servlet.selectors=validate",
         "sling.servlet.selectors=start",
         "sling.servlet.selectors=stop",
+        "sling.servlet.selectors=delete",
+        "sling.servlet.selectors=resume",
         "sling.servlet.extensions=json"
 })
 public class AuditApiServlet extends SlingAllMethodsServlet {
@@ -99,6 +115,9 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
     @Reference
     private transient AuditRuntime runtime;
 
+    @Reference
+    private transient AuditScheduleRules scheduleRules;
+
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String view = request.getRequestPathInfo().getSelectorString();
@@ -119,7 +138,9 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         }
         if (projects) {
             try {
-                write(response, 200, choices(request.getResourceResolver()));
+                Map<String, Object> body = choices(request.getResourceResolver());
+                body.put("schedule", describe(scheduleRules.get(), Instant.now()));
+                write(response, 200, body);
             } catch (RuntimeException e) {
                 unexpected(response, e);
             }
@@ -134,6 +155,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
             body.put("runsLeft", Integer.valueOf(gate.runsLeft));
             body.put("nextAllowedAt", iso(gate.nextAllowedAt));
             body.put("activeRunId", gate.activeRunId);
+            body.put("pause", describe(AuditPause.read(service)));
+            body.put("schedule", describe(scheduleRules.get(), Instant.now()));
             List<Object> runs = new ArrayList<Object>();
             for (AuditRun run : RunStore.list(service)) {
                 runs.add(describe(run));
@@ -150,7 +173,9 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         String selector = request.getRequestPathInfo().getSelectorString();
         boolean start = "start".equals(selector);
         boolean validate = "validate".equals(selector);
-        if (!start && !validate && !"stop".equals(selector)) {
+        boolean delete = "delete".equals(selector);
+        boolean resume = "resume".equals(selector);
+        if (!start && !validate && !delete && !resume && !"stop".equals(selector)) {
             write(response, 404, message("Unknown request"));
             return;
         }
@@ -168,6 +193,10 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
                 start(request, response, service);
             } else if (validate) {
                 validate(request, response, service);
+            } else if (delete) {
+                delete(request, response, service);
+            } else if (resume) {
+                resume(request, response, service);
             } else {
                 stop(request, response, service);
             }
@@ -180,9 +209,35 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
     private static final class Parsed {
         AuditRequest.Builder builder;
         List<ValidationIssue> issues;
+        boolean schedule;
+        /** When a scheduled run is due; null for "run now" or when the date and time are not usable. */
+        Instant scheduledFor;
     }
 
-    private static Parsed parse(SlingHttpServletRequest request) {
+    private Parsed parse(SlingHttpServletRequest request, Instant now) {
+        Parsed parsed = parseChoices(request);
+        parsed.schedule = "schedule".equals(request.getParameter("when"));
+        if (parsed.schedule) {
+            ScheduleWindow window = scheduleRules.get();
+            String problem;
+            try {
+                parsed.scheduledFor = window.at(LocalDate.parse(String.valueOf(request.getParameter("scheduledDate"))),
+                        LocalTime.parse(String.valueOf(request.getParameter("scheduledTime"))));
+                problem = window.problem(parsed.scheduledFor, now);
+            } catch (DateTimeParseException e) {
+                problem = "Choose the date and time to start.";
+            }
+            if (problem != null) {
+                parsed.scheduledFor = null;
+                List<ValidationIssue> issues = new ArrayList<ValidationIssue>(parsed.issues);
+                issues.add(new ValidationIssue("scheduledFor", "invalid", problem));
+                parsed.issues = issues;
+            }
+        }
+        return parsed;
+    }
+
+    private static Parsed parseChoices(SlingHttpServletRequest request) {
         Parsed parsed = new Parsed();
         AuditFocus focus;
         PageStatusFilter pages;
@@ -224,7 +279,7 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         return parsed;
     }
 
-    /** Why no run may start at this moment, whatever it asks for. */
+    /** Why a run may not start or be scheduled. */
     private static final class Blocker {
         final int status;
         final String message;
@@ -237,26 +292,45 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         }
     }
 
-    private static Blocker blocker(ResourceResolver service, AuditGate.State gate, RunCap cap, Duration staleAfter, Instant now) {
+    /**
+     * Why no run may start now, or be scheduled for the given moment, whatever it asks for. A scheduled run does not wait for
+     * the runs of today, but there is only ever one of them, and the limit must leave room for it at its time.
+     */
+    private Blocker blocker(ResourceResolver service, Instant now, Instant scheduledFor, boolean schedule) {
+        RunCap cap = runCap.get();
+        Duration staleAfter = runtime.staleAfter();
+        AuditGate.State gate = AuditGate.state(service, cap, staleAfter, now);
         if (!gate.available) {
             return new Blocker(503, "The audit's storage is not ready. Ask an administrator to check the server log.", null);
         }
-        if (gate.activeRunId != null || hasUnfinishedRun(service, staleAfter, now)) {
-            return new Blocker(409, "An audit is already queued or running.", null);
+        if (AuditPause.read(service).paused) {
+            return new Blocker(409, "Audits are paused after repeated failures. An audit administrator must resume them (Reports tab).", null);
         }
-        if (gate.runsLeft == 0) {
-            return new Blocker(429, "The limit of " + cap.describe() + " is reached.", gate.nextAllowedAt);
+        if (!schedule) {
+            if (gate.activeRunId != null || hasUnfinishedRun(service, staleAfter, now)) {
+                return new Blocker(409, "An audit is already queued or running.", null);
+            }
+            return gate.runsLeft == 0 ? new Blocker(429, "The limit of " + cap.describe() + " is reached.", gate.nextAllowedAt) : null;
+        }
+        AuditRun waiting = RunStore.findScheduled(service);
+        if (waiting != null && waiting.getScheduledFor() != null) {
+            return new Blocker(409, "An audit is already scheduled for " + scheduleRules.get().format(waiting.getScheduledFor())
+                    + ". Cancel it first.", null);
+        }
+        if (scheduledFor != null) {
+            AuditGate.State then = AuditGate.state(service, cap, staleAfter, scheduledFor);
+            if (then.runsLeft == 0) {
+                return new Blocker(429, "The limit of " + cap.describe() + " is already used up at that time.", then.nextAllowedAt);
+            }
         }
         return null;
     }
 
     private void validate(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service) throws IOException {
-        Parsed parsed = parse(request);
         Instant now = Instant.now();
+        Parsed parsed = parse(request, now);
+        Blocker blocker = blocker(service, now, parsed.scheduledFor, parsed.schedule);
         RunCap cap = runCap.get();
-        Duration staleAfter = runtime.staleAfter();
-        AuditGate.State gate = AuditGate.state(service, cap, staleAfter, now);
-        Blocker blocker = blocker(service, gate, cap, staleAfter, now);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("valid", Boolean.valueOf(parsed.issues.isEmpty()));
         body.put("issues", describe(parsed.issues));
@@ -264,23 +338,24 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         body.put("blockedBy", blocker == null ? null : blocker.message);
         body.put("nextAllowedAt", blocker == null ? null : iso(blocker.nextAllowedAt));
         body.put("limit", cap.describe());
-        body.put("runsLeft", Integer.valueOf(gate.runsLeft));
+        body.put("runsLeft", Integer.valueOf(AuditGate.state(service, cap, runtime.staleAfter(), now).runsLeft));
+        AuditRun waiting = RunStore.findScheduled(service);
+        body.put("scheduledAlready", waiting == null || waiting.getScheduledFor() == null ? null
+                : scheduleRules.get().format(waiting.getScheduledFor()));
         write(response, 200, body);
     }
 
     private void start(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
             throws IOException, PersistenceException {
-        Parsed parsed = parse(request);
+        Instant now = Instant.now();
+        Parsed parsed = parse(request, now);
         if (!parsed.issues.isEmpty()) {
             Map<String, Object> body = message(parsed.issues.get(0).message);
             body.put("issues", describe(parsed.issues));
             write(response, 400, body);
             return;
         }
-        Instant now = Instant.now();
-        RunCap cap = runCap.get();
-        Duration staleAfter = runtime.staleAfter();
-        Blocker blocker = blocker(service, AuditGate.state(service, cap, staleAfter, now), cap, staleAfter, now);
+        Blocker blocker = blocker(service, now, parsed.scheduledFor, parsed.schedule);
         if (blocker != null) {
             Map<String, Object> body = message(blocker.message);
             if (blocker.nextAllowedAt != null) {
@@ -291,19 +366,88 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
             return;
         }
         AuditRequest audit = parsed.builder.build(AuditLimits.DEFAULTS);
-        AuditRun run = RunStore.create(service, audit, now);
-        if (!StageQueues.of(jobManager).add(AuditStage.PREPARE, run.getId())) {
-            // nothing will ever pick this run up, so it must not stay queued
-            new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), null, null, Clock.systemUTC())
-                    .abandon(service, run.getId(), "The audit could not be queued.");
+        AuditRun run = RunStore.create(service, audit, now, parsed.scheduledFor);
+        boolean accepted = parsed.schedule ? StageQueues.schedule(jobManager, run.getId(), parsed.scheduledFor)
+                : StageQueues.of(jobManager).add(AuditStage.PREPARE, run.getId());
+        if (!accepted) {
+            // nothing will ever pick this run up, so it must not stay waiting
+            closer().abandon(service, run.getId(), "The audit could not be queued.");
             write(response, 500, message("The audit could not be queued. Reference: " + run.getId()));
             return;
         }
-        LOG.info("Audit run {} queued by {} ({}, projects {})", run.getId(), audit.getRequestedBy(), audit.getFocus().getId(),
+        LOG.info("Audit run {} {} by {} ({}, projects {})", run.getId(),
+                parsed.schedule ? "scheduled for " + parsed.scheduledFor : "queued", audit.getRequestedBy(), audit.getFocus().getId(),
                 audit.getProjects());
-        Map<String, Object> body = message("Queued. You will get an Inbox notification when it is finished.");
+        Map<String, Object> body = message(parsed.schedule
+                ? "Scheduled for " + scheduleRules.get().format(parsed.scheduledFor)
+                        + ". You will get an Inbox notification when it is finished."
+                : "Queued. You will get an Inbox notification when it is finished.");
         body.put("runId", run.getId());
         write(response, 202, body);
+    }
+
+    /** A pipeline that can only close runs, for the few cases in which a request has to. */
+    private StagePipeline closer() {
+        return new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), null, null, new WorkflowFailureAlert(),
+                Clock.systemUTC());
+    }
+
+    private void delete(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
+            throws IOException, PersistenceException {
+        String runId = request.getParameter("runId");
+        if (RunStore.find(service, runId) == null) {
+            write(response, 404, message("There is no such run."));
+            return;
+        }
+        String user = request.getResourceResolver().getUserID();
+        if (!RunStore.requestDelete(service, runId, user)) {
+            write(response, 409, message("Stop or cancel this run before deleting it."));
+            return;
+        }
+        LOG.info("Audit run {}: deletion asked for by {}", runId, user);
+        // the clean-up job does the removing, in the background; the daily run would catch it too
+        if (jobManager.addJob(AuditHousekeepingJob.TOPIC, Collections.<String, Object>singletonMap("requestedBy", user)) == null) {
+            LOG.warn("The clean-up could not be queued; run {} is removed by the daily clean-up", runId);
+        }
+        write(response, 202, message("The run and its notifications are being removed."));
+    }
+
+    private void resume(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
+            throws IOException, PersistenceException {
+        if (!AuditPause.resume(service)) {
+            write(response, 409, message("Audits are not paused."));
+            return;
+        }
+        LOG.info("Component Audit resumed by {}", request.getResourceResolver().getUserID());
+        write(response, 202, message("Audits can run again."));
+    }
+
+    private static Map<String, Object> describe(AuditPause.State pause) {
+        if (!pause.paused) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("since", iso(pause.since));
+        List<Object> failures = new ArrayList<Object>();
+        for (AuditPause.Failure failure : pause.failures) {
+            Map<String, Object> one = new LinkedHashMap<String, Object>();
+            one.put("runId", failure.runId);
+            one.put("at", iso(failure.at));
+            one.put("message", failure.message);
+            failures.add(one);
+        }
+        out.put("failures", failures);
+        return out;
+    }
+
+    private static Map<String, Object> describe(ScheduleWindow window, Instant now) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("zone", window.getZone().getId());
+        out.put("zoneName", window.zoneName());
+        out.put("allowed", window.describe());
+        out.put("today", now.atZone(window.getZone()).toLocalDate().toString());
+        out.put("lastDay", now.atZone(window.getZone()).toLocalDate().plusDays(ScheduleWindow.DAYS_AHEAD).toString());
+        return out;
     }
 
     /** What the console offers. Projects and folders are read as the caller. */
@@ -339,8 +483,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
 
     private static boolean hasUnfinishedRun(ResourceResolver service, Duration staleAfter, Instant now) {
         for (AuditRun run : RunStore.list(service)) {
-            if (!run.getState().isFinished() && run.getStopRequestedBy() == null && run.getUpdatedAt() != null
-                    && run.getUpdatedAt().plus(staleAfter).isAfter(now)) {
+            if (run.getState() != RunState.SCHEDULED && !run.getState().isFinished() && run.getStopRequestedBy() == null
+                    && run.getUpdatedAt() != null && run.getUpdatedAt().plus(staleAfter).isAfter(now)) {
                 return true;
             }
         }
@@ -350,16 +494,27 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
     private void stop(SlingHttpServletRequest request, SlingHttpServletResponse response, ResourceResolver service)
             throws IOException, PersistenceException {
         String runId = request.getParameter("runId");
-        if (RunStore.find(service, runId) == null) {
+        AuditRun run = RunStore.find(service, runId);
+        if (run == null) {
             write(response, 404, message("There is no such run."));
             return;
         }
+        boolean scheduled = run.getState() == RunState.SCHEDULED;
         String user = request.getResourceResolver().getUserID();
         if (!RunStore.requestStop(service, runId, user)) {
             write(response, 409, message("This run is already finished."));
             return;
         }
         LOG.info("Audit run {}: stop asked for by {}", runId, user);
+        if (scheduled) {
+            StageQueues.unschedule(jobManager, runId);
+            // queued now, so the run is closed and its requester told in the background
+            if (!StageQueues.of(jobManager).add(AuditStage.PREPARE, runId)) {
+                closer().abandon(service, runId, "The cancelled audit could not be closed in the background.");
+            }
+            write(response, 202, message("The scheduled audit is cancelled."));
+            return;
+        }
         write(response, 202, message("The run stops at its next step."));
     }
 
@@ -387,6 +542,8 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
         out.put("state", run.getState().name());
         out.put("stage", run.getStage() == null ? null : run.getStage().getId());
         out.put("requestedBy", run.getRequestedBy());
+        out.put("scheduledFor", iso(run.getScheduledFor()));
+        out.put("deleteRequestedBy", run.getDeleteRequestedBy());
         try {
             AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
             out.put("focus", request.getFocus().getLabel());

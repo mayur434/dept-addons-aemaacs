@@ -31,6 +31,12 @@ public final class RunStore {
 
     /** Stores a new queued run and commits it. */
     public static AuditRun create(ResourceResolver resolver, AuditRequest request, Instant now) throws PersistenceException {
+        return create(resolver, request, now, null);
+    }
+
+    /** Stores a new run and commits it: scheduled for {@code scheduledFor}, or queued at once when that is null. */
+    public static AuditRun create(ResourceResolver resolver, AuditRequest request, Instant now, Instant scheduledFor)
+            throws PersistenceException {
         Resource root = resolver.getResource(ROOT);
         if (root == null) {
             throw new PersistenceException("The folder " + ROOT + " is missing");
@@ -38,7 +44,12 @@ public final class RunStore {
         String id = ID_TIME.format(now) + "-" + String.format("%08x", Integer.valueOf(RANDOM.nextInt()));
         Map<String, Object> values = request.toProperties();
         values.put("jcr:primaryType", "nt:unstructured");
-        values.put(AuditRun.STATE, RunState.QUEUED.name());
+        if (scheduledFor == null) {
+            values.put(AuditRun.STATE, RunState.QUEUED.name());
+        } else {
+            values.put(AuditRun.STATE, RunState.SCHEDULED.name());
+            values.put(AuditRun.SCHEDULED_FOR, Long.valueOf(scheduledFor.toEpochMilli()));
+        }
         values.put(AuditRun.STAGE, AuditStage.PREPARE.getId());
         values.put(AuditRun.CREATED, Long.valueOf(now.toEpochMilli()));
         values.put(AuditRun.UPDATED, Long.valueOf(now.toEpochMilli()));
@@ -90,6 +101,28 @@ public final class RunStore {
             return false;
         }
         run.stopRequestedBy(user);
+        resolver.commit();
+        return true;
+    }
+
+    /** The run that is waiting for its time and has not been cancelled, or null. */
+    public static AuditRun findScheduled(ResourceResolver resolver) {
+        for (AuditRun run : list(resolver)) {
+            if (run.getState() == RunState.SCHEDULED && run.getStopRequestedBy() == null) {
+                return run;
+            }
+        }
+        return null;
+    }
+
+    /** Marks a finished run to be removed by the clean-up job. Returns false if the run is unknown or not finished. */
+    public static boolean requestDelete(ResourceResolver resolver, String id, String user) throws PersistenceException {
+        resolver.refresh();
+        AuditRun run = find(resolver, id);
+        if (run == null || !run.getState().isFinished()) {
+            return false;
+        }
+        run.deleteRequestedBy(user);
         resolver.commit();
         return true;
     }

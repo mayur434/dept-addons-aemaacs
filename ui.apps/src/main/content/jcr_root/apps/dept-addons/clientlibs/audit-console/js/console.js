@@ -4,7 +4,9 @@
  *   - fills in each chosen project's folders and shows only the fields the chosen question needs;
  *   - checks the choices with the server while they change, shows each problem on its own field and keeps Run disabled,
  *     with the reason, until a run may start;
- *   - starts and stops runs and shows the stored ones, refreshing while one is waiting or running;
+ *   - runs an audit now or schedules it once, in the hours this environment allows;
+ *   - starts, stops, cancels and deletes runs and shows the stored ones, refreshing while one is waiting or running;
+ *   - says when audits are paused after repeated failures, with the errors, and resumes them on request;
  *   - says so, with the steps to enable it, when the audit is switched off here.
  * Everything the server sends is inserted as text.
  */
@@ -12,12 +14,12 @@
     "use strict";
 
     var API = "/apps/dept-addons/consoles/audit-api";
-    var STATES = { QUEUED: "Waiting to start", RUNNING: "Running", SUCCEEDED: "Finished", FAILED: "Failed", STOPPED: "Stopped", REJECTED: "Not started" };
+    var STATES = { SCHEDULED: "Scheduled", QUEUED: "Waiting to start", RUNNING: "Running", SUCCEEDED: "Finished", FAILED: "Failed", STOPPED: "Stopped", REJECTED: "Not started" };
     var STEPS = { prepare: "Checks", components: "Components", usage: "Where used", templates: "Templates", fragments: "Experience Fragments",
         analyse: "Analysis", report: "Reports", finalise: "Finishing" };
     var PAGES = { all: "All pages", live: "Live pages only", "not-live": "Pages that are not live" };
     var WRAPPERS = { focus: "dept-audit-focushelp", projects: "dept-audit-projects", contentRoots: "dept-audit-folders",
-        experienceFragmentRoots: "dept-audit-xf", pageStatus: "dept-audit-status" };
+        experienceFragmentRoots: "dept-audit-xf", pageStatus: "dept-audit-status", scheduledFor: "dept-audit-schedule" };
     var ENABLE_STEPS = [
         "In Cloud Manager, open your program, then Environments, then this environment, then Configuration.",
         "Add the variable DEPT_ADDONS_AUDIT_ENABLED with the value true (type Variable, service Author).",
@@ -26,6 +28,7 @@
     ];
 
     var form, runButton, reasonEl, listEl, choices = null, touched = false, sequence = 0, timer = null, poll = null;
+    var zone = "Asia/Kolkata", zoneName = "IST";
 
     function el(tag, attrs, text) {
         var node = document.createElement(tag);
@@ -69,11 +72,26 @@
             .then(read);
     }
 
+    /** A moment in the time zone of this environment, so everybody reads the same time. */
     function when(iso) {
         if (!iso) { return ""; }
         var d = new Date(iso);
-        return isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        if (isNaN(d.getTime())) { return iso; }
+        var options = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+        try {
+            options.timeZone = zone;
+            return d.toLocaleString("en-GB", options) + " " + zoneName;
+        } catch (e) {
+            delete options.timeZone;
+            return d.toLocaleString("en-GB", options);
+        }
     }
+
+    function useZone(schedule) {
+        if (schedule) { zone = schedule.zone; zoneName = schedule.zoneName; }
+    }
+
+    function scheduling() { return new FormData(form).get("when") === "schedule"; }
 
     /** A message instead of the console: no permission, switched off, or the server cannot be reached. */
     function replaceConsole(title, text, steps) {
@@ -237,6 +255,20 @@
         show(byId("dept-audit-status"), focus.readsContent);
         show(byId("dept-audit-include"), focus.id === "complete");
         show(byId("dept-audit-xf"), includesFragments());
+        show(byId("dept-audit-schedule"), scheduling());
+        runButton.label.textContent = scheduling() ? "Schedule audit" : "Run audit now";
+    }
+
+    /** Says in which hours, and in which time zone, a scheduled audit may start here. */
+    function showHours() {
+        var block = byId("dept-audit-schedule");
+        var note = block.querySelector(".dept-audit-zone");
+        if (!note) {
+            note = el("p", { "class": "dept-help dept-audit-zone" });
+            block.insertBefore(note, block.firstChild);
+        }
+        note.textContent = "On this environment a scheduled audit can start " + choices.schedule.allowed + ". Date and time are in "
+            + choices.schedule.zoneName + " (" + choices.schedule.zone + "). Scheduling is only about keeping load off the instance when it is busy.";
     }
 
     function parameters() {
@@ -255,6 +287,11 @@
         }
         if (focus.id === "complete" && includesFragments()) { out.append("includeExperienceFragments", "true"); }
         if (includesFragments()) { add("experienceFragmentRoot"); }
+        if (scheduling()) {
+            out.append("when", "schedule");
+            out.append("scheduledDate", String(fd.get("scheduledDate") || ""));
+            out.append("scheduledTime", String(fd.get("scheduledTime") || ""));
+        }
         return out;
     }
 
@@ -284,9 +321,12 @@
             setReason(body.blockedBy + (body.nextAllowedAt ? " The next run is allowed from " + when(body.nextAllowedAt) + "." : ""), true);
         } else if (!body.valid) {
             setReason(body.issues[0].message, false);
+        } else if (scheduling()) {
+            setReason("Ready to schedule. The run limit (" + body.limit + ") is checked again when it starts.", false);
         } else {
             setReason("Ready. " + body.runsLeft + (body.runsLeft === 1 ? " run is" : " runs are") + " left of this environment's limit ("
-                + body.limit + ").", false);
+                + body.limit + ")." + (body.scheduledAlready ? " An audit is scheduled for " + body.scheduledAlready
+                + "; running now may use up the limit it needs." : ""), false);
         }
     }
 
@@ -317,6 +357,7 @@
             if (refused(result)) { return; }
             setReason(result.body.message || "", result.status !== 202);
             if (result.status === 202) {
+                listEl.removeAttribute("data-signature");
                 var tabs = byId("dept-audit-tabs");
                 var tab = tabs.querySelectorAll("coral-tablist > coral-tab")[1];
                 if (tab) { tab.selected = true; }
@@ -347,11 +388,56 @@
         return list;
     }
 
-    function stop(run, button) {
+    /** Sends one action about a run (or about the pause) and shows its answer. */
+    function act(action, data, button) {
         button.disabled = true;
-        post("stop", new URLSearchParams({ runId: run.id })).then(function (result) {
-            if (!refused(result)) { loadRuns(); }
-        }).catch(function () { button.disabled = false; });
+        post(action, new URLSearchParams(data)).then(function (result) {
+            if (refused(result)) { return; }
+            if (result.status !== 202) { setReason(result.body.message || "That did not work.", true); }
+            listEl.removeAttribute("data-signature");
+            loadRuns();
+            window.setTimeout(check, 1500);
+        }).catch(function () { button.disabled = false; setReason("The server cannot be reached.", true); });
+    }
+
+    function button(label, variant, name, onClick) {
+        var b = new window.Coral.Button();
+        b.variant = variant;
+        b.label.textContent = label;
+        b.setAttribute("type", "button");
+        b.setAttribute("aria-label", name);
+        b.addEventListener("click", function () { onClick(b); });
+        return b;
+    }
+
+    /** AEM's own confirmation dialog. */
+    function confirmThen(title, message, confirmLabel, onConfirm) {
+        var ui = window.jQuery && window.jQuery(window).adaptTo("foundation-ui");
+        if (!ui) {
+            if (window.confirm(message)) { onConfirm(); }
+            return;
+        }
+        ui.prompt(title, message, "warning", [
+            { text: "Keep it" },
+            { text: confirmLabel, warning: true, handler: onConfirm }
+        ]);
+    }
+
+    function renderPause(pause) {
+        var box = byId("dept-audit-pause");
+        var signature = JSON.stringify(pause || null);
+        if (box.getAttribute("data-signature") === signature) { return; }
+        box.setAttribute("data-signature", signature);
+        clear(box);
+        if (!pause) { return; }
+        var panel = el("div", { "class": "dept-audit-paused", role: "alert" });
+        panel.appendChild(el("h3", {}, "Audits are paused"));
+        panel.appendChild(el("p", {}, "Two audits in a row failed (paused " + when(pause.since) + "). No audit can start until you resume. Fix the cause first."));
+        var list = el("ul");
+        pause.failures.forEach(function (f) { list.appendChild(el("li", {}, when(f.at) + ", run " + f.runId + ": " + f.message)); });
+        panel.appendChild(list);
+        panel.appendChild(button("Resume audits", "primary", "Resume audits", function (b) { act("resume", {}, b); }));
+        box.appendChild(panel);
     }
 
     function renderRun(run) {
@@ -361,6 +447,7 @@
         line(item, "Site folders", (run.contentRoots || []).join(", "));
         line(item, "Experience Fragment folders", (run.experienceFragmentRoots || []).join(", "));
         if (run.contentRoots && run.contentRoots.length) { line(item, "Pages", PAGES[run.pageStatus]); }
+        line(item, "Scheduled for", when(run.scheduledFor));
         line(item, "Started by", run.requestedBy);
         line(item, "Finished", when(run.finishedAt));
         line(item, "Result", run.message);
@@ -368,16 +455,26 @@
         line(item, "Notifications", run.notificationProblem || (run.notifications ? run.notifications + " sent to the Inbox" : ""));
         item.appendChild(stepList(run));
         line(item, "Run", run.id);
-        if (!run.finishedAt && !run.stopRequestedBy) {
-            var button = new window.Coral.Button();
-            button.variant = "secondary";
-            button.label.textContent = "Stop";
-            button.setAttribute("type", "button");
-            button.setAttribute("aria-label", "Stop run " + run.id);
-            button.addEventListener("click", function () { stop(run, button); });
-            item.appendChild(button);
+        var actions = el("div", { "class": "dept-audit-run-actions" });
+        if (run.deleteRequestedBy) {
+            actions.appendChild(el("p", {}, "Being removed, asked for by " + run.deleteRequestedBy + "."));
+        } else if (!run.finishedAt && !run.stopRequestedBy) {
+            var scheduled = run.state === "SCHEDULED";
+            actions.appendChild(button(scheduled ? "Cancel schedule" : "Stop", "secondary",
+                (scheduled ? "Cancel scheduled run " : "Stop run ") + run.id, function (b) { act("stop", { runId: run.id }, b); }));
+        } else if (run.finishedAt) {
+            actions.appendChild(button("Delete", "quiet", "Delete run " + run.id, function (b) {
+                confirmThen("Delete this audit?", "The record of this audit and its Inbox notifications are removed. This cannot be undone.",
+                    "Delete", function () { act("delete", { runId: run.id }, b); });
+            }));
         }
+        item.appendChild(actions);
         return item;
+    }
+
+    /** True while something is about to change: queued, running, being cancelled or being removed. */
+    function waiting(r) {
+        return Boolean(r.deleteRequestedBy) || (!r.finishedAt && (r.state !== "SCHEDULED" || Boolean(r.stopRequestedBy)));
     }
 
     function loadRuns() {
@@ -390,10 +487,12 @@
                 return;
             }
             var runs = result.body.runs || [];
+            useZone(result.body.schedule);
+            renderPause(result.body.pause);
             var signature = JSON.stringify(runs);
             if (listEl.getAttribute("data-signature") !== signature) {
                 var wasBusy = listEl.getAttribute("data-busy") === "true";
-                var busy = runs.some(function (r) { return !r.finishedAt; });
+                var busy = runs.some(waiting);
                 listEl.setAttribute("data-signature", signature);
                 listEl.setAttribute("data-busy", String(busy));
                 clear(listEl);
@@ -407,7 +506,9 @@
                 // a run that ended changes what may start next
                 if (wasBusy && !busy) { check(); }
             }
-            if (runs.some(function (r) { return !r.finishedAt; })) { poll = window.setTimeout(loadRuns, 4000); }
+            if (runs.some(waiting)) { poll = window.setTimeout(loadRuns, 4000); }
+            // a scheduled run changes by itself later: look now and then
+            else if (runs.some(function (r) { return r.state === "SCHEDULED"; })) { poll = window.setTimeout(loadRuns, 60000); }
         }).catch(function () { poll = window.setTimeout(loadRuns, 15000); });
     }
 
@@ -431,9 +532,11 @@
                 return;
             }
             choices = result.body;
+            useZone(choices.schedule);
             renderProjects();
             show(form, true);
             show(byId("dept-audit-preview"), true);
+            showHours();
             showFields();
 
             var changed = function (event) {

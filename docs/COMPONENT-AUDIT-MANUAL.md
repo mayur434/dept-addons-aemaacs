@@ -21,8 +21,8 @@ get an Inbox notification (and, if your team set it up, an email) when it is rea
 
 ## This preview version
 
-The console, the run limit, notifications and the Reports list work. A run does **not analyse anything yet**, so there are
-no reports to download. The sections below about results, reuse, email, schedules and benchmarks describe what comes next.
+The console, scheduling, the run limit, notifications and the Reports list work. A run does **not analyse anything yet**, so there are
+no reports to download. The sections below about results, reuse, email and benchmarks describe what comes next.
 
 ## Run an audit
 
@@ -30,8 +30,36 @@ no reports to download. The sections below about results, reuse, email, schedule
 2. Choose **What do you want to know?** The line under it says what that question reads.
 3. Tick **1 to 4 projects**. Each project's site folder is filled in; a hint names any project without one.
 4. Check the **site folders** (and Experience Fragment folders, if shown). One run reads at most 50,000 pages.
-5. The line next to **Run audit** says whether you can start, or why not. Click **Run audit**.
-6. The **Reports** tab shows the run and its steps. **Stop** ends it at its next step. You also get an Inbox notification.
+5. Choose **when it should run** (see "Run now or schedule once").
+6. The line next to the button says whether you can start, or why not. Click **Run audit now** or **Schedule audit**.
+7. The **Reports** tab shows the run and its steps. You also get an Inbox notification.
+
+## Run now or schedule once
+
+| Choice | When it starts | Use it for |
+| --- | --- | --- |
+| **Run now (urgent)** | At once, even in busy hours | A question that cannot wait |
+| **Schedule once** | At the date and time you choose, like publishing a page later | Everything else: it keeps the audit's load away from the hours when authors are busy or large image batches are processed |
+
+On **Production**, a scheduled audit can start only between **00:00 and 09:00 IST**. On Stage and Development it can start at
+any time, so the feature can be tested. One audit can be scheduled at a time, up to 30 days ahead. Both choices count towards
+the run limit.
+
+## Stop, cancel and delete
+
+In **Reports**: **Stop** ends a running audit at its next step; **Cancel schedule** removes a scheduled one; **Delete**
+removes a finished audit and its Inbox notifications (it asks you to confirm, and removes them in the background).
+
+## Audits are paused
+
+If **two audits in a row fail**, all audits are paused, including urgent ones. Audit administrators get an Inbox item from
+the workflow "Component Audit paused", with the errors. The console shows them too.
+
+1. Read the errors and fix the cause (send the run numbers to your support team if unsure).
+2. In **Tools > DEPT Addons > Component Audit**, press **Resume audits**.
+3. Complete the Inbox item.
+
+An audit that was refused (for example, the run limit was reached) or that someone stopped does not count as a failure.
 
 ## Ask a focused question
 
@@ -101,8 +129,8 @@ To protect the authoring server, each environment allows a limited number of new
 | Environment | New analyses allowed |
 | --- | --- |
 | Production | 1 every 3 days |
-| Stage | 5 per day |
-| Development | 5 per day |
+| Stage | 10 per day |
+| Development | 10 per day |
 
 The console shows how many runs are left and when the next one is allowed. **Using existing results does not count
 towards this limit**, so you can drill down as often as you like.
@@ -146,8 +174,8 @@ you audit (for example through your developer or author groups). Without it the 
      so and the option stays off.
 4. **Benchmarks** tab: when each metric turns amber or red. Leave the defaults unless your business agreed other targets.
    **Reset to defaults** undoes your changes.
-5. **Schedule** tab (optional): run automatically every few days or weekly, at a quiet time. The console will not accept
-   a schedule that the environment's run limit does not allow.
+5. **Once per environment:** open **Tools > Workflow > Models**, select **DEPT Addons - Component Audit paused**, open it and
+   press **Sync**. Without this the audit still tells you about a pause, with a plain Inbox task instead of the workflow.
 6. Click **Save** at the bottom. Every field is checked as you type; Save stays disabled until everything is valid, and
    the message under a field tells you what to fix.
 7. **Run** tab: choose a focus and filters, then **Run** (or **Use results from (date)** when available).
@@ -160,7 +188,9 @@ and changes are recorded with your user name and the time.
 
 | You see | What it means | What to do |
 | --- | --- | --- |
-| **Run** is greyed out | A message next to it says why: a field needs fixing, the run limit is reached, or an audit is already running | Follow the message |
+| **Run** is greyed out | A message next to it says why: a field needs fixing, the run limit is reached, audits are paused, or an audit is already running | Follow the message |
+| "Audits are paused after repeated failures" | Two audits in a row failed | See "Audits are paused" |
+| "On this environment a scheduled audit can start only between ..." | The time is in the busy hours | Choose a time in the allowed hours, or use Run now |
 | "Not started: the limit is reached" | The environment's run limit is used up | Use existing results, or wait until the time shown |
 | "Email is not set up on this environment" | Your administrators have not enabled email here | Use the Inbox notification and the Reports tab |
 | "Component Audit is not available on this environment" | It is switched off here | Ask an administrator (see "For administrators: switch it on") |

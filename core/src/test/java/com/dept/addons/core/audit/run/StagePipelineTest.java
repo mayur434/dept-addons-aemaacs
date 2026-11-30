@@ -12,6 +12,8 @@ import com.dept.addons.core.audit.AuditLimits;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
+import com.dept.addons.core.audit.ScheduleWindow;
+import com.dept.addons.core.audit.AuditPause;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.time.Clock;
@@ -45,6 +47,9 @@ class StagePipelineTest {
     private RuntimeException workFailure;
     private Runnable duringWork;
     private String contentProblem;
+    private boolean alertWorks = true;
+    private final List<AuditPause.State> alerts = new ArrayList<AuditPause.State>();
+    private ScheduleWindow window = ScheduleWindow.of("Asia/Kolkata", 0, 24);
 
     private final StagePipeline pipeline = new StagePipeline(
             (stage, runId) -> queueWorks && queued.add(stage),
@@ -65,6 +70,13 @@ class StagePipelineTest {
                 }
             },
             (resolver, request) -> contentProblem,
+            (resolver, pause) -> {
+                if (!alertWorks) {
+                    throw new RunNotifier.NotificationException("no workflow", null);
+                }
+                alerts.add(pause);
+                return "alert-" + alerts.size();
+            },
             new Clock() {
                 @Override
                 public ZoneId getZone() {
@@ -91,8 +103,8 @@ class StagePipelineTest {
         return context.resourceResolver();
     }
 
-    private static StagePipeline.Rules rules(boolean on, RunCap cap) {
-        return new StagePipeline.Rules(on, cap, Duration.ofHours(2), Duration.ofHours(3));
+    private StagePipeline.Rules rules(boolean on, RunCap cap) {
+        return new StagePipeline.Rules(on, cap, Duration.ofHours(2), Duration.ofHours(3), window);
     }
 
     private String newRun() throws PersistenceException {
@@ -188,22 +200,22 @@ class StagePipelineTest {
     }
 
     @Test
-    void aMissingFolderFailsBeforeTheRunIsCounted() throws PersistenceException {
+    void aMissingFolderRefusesTheRunBeforeItIsCounted() throws PersistenceException {
         AuditRequest request = AuditRequest.builder(AuditFocus.COMPONENT_USAGE, "u").project("brand-a")
                 .contentRoot("/content/gone").build(AuditLimits.DEFAULTS);
         String id = RunStore.create(resolver(), request, now).getId();
         step(id, AuditStage.PREPARE);
-        assertEquals(RunState.FAILED, run(id).getState());
+        assertEquals(RunState.REJECTED, run(id).getState());
         assertTrue(run(id).getMessage().contains("/content/gone"));
         assertEquals(2, AuditGate.state(resolver(), TWO_A_DAY, Duration.ofHours(3), now).runsLeft);
     }
 
     @Test
-    void aContentProblemFailsBeforeTheRunIsCounted() throws PersistenceException {
+    void aContentProblemRefusesTheRunBeforeItIsCounted() throws PersistenceException {
         contentProblem = "The selected folders hold too many pages.";
         String id = newRun();
         step(id, AuditStage.PREPARE);
-        assertEquals(RunState.FAILED, run(id).getState());
+        assertEquals(RunState.REJECTED, run(id).getState());
         assertEquals("Not started: The selected folders hold too many pages.", run(id).getMessage());
         assertEquals(2, AuditGate.state(resolver(), TWO_A_DAY, Duration.ofHours(3), now).runsLeft);
         assertNull(lock());
@@ -324,5 +336,132 @@ class StagePipelineTest {
     @Test
     void aJobForARunThatIsGoneIsDropped() {
         assertEquals(StagePipeline.Outcome.DROP, step("20261201-100000-00000000", AuditStage.PREPARE));
+    }
+
+    /** A run that starts and then cannot continue. */
+    private String failingRun() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        AuditGate.release(resolver(), id);
+        step(id, AuditStage.COMPONENTS);
+        assertEquals(RunState.FAILED, run(id).getState());
+        return id;
+    }
+
+    private StagePipeline.Outcome step(String id, AuditStage stage, RunCap cap) {
+        return pipeline.execute(resolver(), id, stage, rules(true, cap), () -> false, false);
+    }
+
+    @Test
+    void twoFailuresInARowPauseAllRunsAndTellTheAdministratorsOnce() throws PersistenceException {
+        String first = failingRun();
+        assertTrue(!AuditPause.read(resolver()).paused);
+        String second = failingRun();
+        AuditPause.State pause = AuditPause.read(resolver());
+        assertTrue(pause.paused);
+        assertEquals("alert-1", pause.alert);
+        assertEquals(2, alerts.get(0).failures.size());
+        assertEquals(first, alerts.get(0).failures.get(0).runId);
+        assertEquals(second, alerts.get(0).failures.get(1).runId);
+        assertTrue(alerts.get(0).failures.get(1).message.contains("no longer held its place"));
+        pipeline.raiseAlertIfDue(resolver());
+        step(second, AuditStage.FINALISE);
+        assertEquals(1, alerts.size());
+    }
+
+    @Test
+    void whilePausedNoRunStartsUntilSomeoneResumes() throws PersistenceException {
+        failingRun();
+        failingRun();
+        String refused = newRun();
+        step(refused, AuditStage.PREPARE, RunCap.of(10, 24));
+        assertEquals(RunState.REJECTED, run(refused).getState());
+        assertTrue(run(refused).getMessage().contains("paused"));
+        assertTrue(AuditPause.resume(resolver()));
+        String next = newRun();
+        step(next, AuditStage.PREPARE, RunCap.of(10, 24));
+        assertEquals(RunState.RUNNING, run(next).getState());
+        assertTrue(!AuditPause.resume(resolver()));
+    }
+
+    @Test
+    void aSuccessfulRunBetweenTwoFailuresStartsTheCountAgain() throws PersistenceException {
+        RunCap many = RunCap.of(10, 24);
+        String a = newRun();
+        step(a, AuditStage.PREPARE, many);
+        AuditGate.release(resolver(), a);
+        step(a, AuditStage.COMPONENTS, many);
+        String b = newRun();
+        step(b, AuditStage.PREPARE, many);
+        queued.removeIf(x -> true);
+        for (AuditStage stage : run(b).getRequest(AuditLimits.DEFAULTS).plan().subList(1, 6)) {
+            step(b, stage, many);
+        }
+        assertEquals(RunState.SUCCEEDED, run(b).getState());
+        String c = newRun();
+        step(c, AuditStage.PREPARE, many);
+        AuditGate.release(resolver(), c);
+        step(c, AuditStage.COMPONENTS, many);
+        assertTrue(!AuditPause.read(resolver()).paused);
+    }
+
+    @Test
+    void refusedAndStoppedRunsAreNotFailures() throws PersistenceException {
+        contentProblem = "Too many pages.";
+        step(newRun(), AuditStage.PREPARE);
+        step(newRun(), AuditStage.PREPARE);
+        contentProblem = null;
+        String stopped = newRun();
+        RunStore.requestStop(resolver(), stopped, "lead");
+        step(stopped, AuditStage.PREPARE);
+        assertTrue(AuditPause.read(resolver()).failures.isEmpty());
+    }
+
+    @Test
+    void anAlertThatCannotBeSentIsTriedAgain() throws PersistenceException {
+        alertWorks = false;
+        failingRun();
+        failingRun();
+        assertTrue(AuditPause.read(resolver()).paused);
+        assertNull(AuditPause.read(resolver()).alert);
+        alertWorks = true;
+        pipeline.raiseAlertIfDue(resolver());
+        assertEquals("alert-1", AuditPause.read(resolver()).alert);
+    }
+
+    private String scheduledRun(Instant due) throws PersistenceException {
+        return RunStore.create(resolver(), AuditFixtures.usage("author1"), now, due).getId();
+    }
+
+    @Test
+    void aScheduledRunStartsWhenItIsDueAndNotBefore() throws PersistenceException {
+        String id = scheduledRun(now.plus(Duration.ofHours(5)));
+        assertEquals(RunState.SCHEDULED, run(id).getState());
+        assertEquals(StagePipeline.Outcome.DONE, step(id, AuditStage.PREPARE));
+        assertEquals(RunState.SCHEDULED, run(id).getState());
+        assertNull(lock());
+        now = now.plus(Duration.ofHours(5));
+        step(id, AuditStage.PREPARE);
+        assertEquals(RunState.RUNNING, run(id).getState());
+    }
+
+    @Test
+    void aScheduledRunThatCouldOnlyStartOutsideTheAllowedHoursIsRefused() throws PersistenceException {
+        window = ScheduleWindow.of("Asia/Kolkata", 0, 9);
+        // 10:00 UTC is 15:30 in India
+        String id = scheduledRun(now.minus(Duration.ofHours(12)));
+        step(id, AuditStage.PREPARE);
+        assertEquals(RunState.REJECTED, run(id).getState());
+        assertTrue(run(id).getMessage().contains("between 00:00 and 09:00 IST"), run(id).getMessage());
+        assertNull(lock());
+    }
+
+    @Test
+    void aCancelledScheduledRunIsClosedAtOnce() throws PersistenceException {
+        String id = scheduledRun(now.plus(Duration.ofDays(3)));
+        RunStore.requestStop(resolver(), id, "lead1");
+        step(id, AuditStage.PREPARE);
+        assertEquals(RunState.STOPPED, run(id).getState());
+        assertEquals("Cancelled by lead1.", run(id).getMessage());
     }
 }

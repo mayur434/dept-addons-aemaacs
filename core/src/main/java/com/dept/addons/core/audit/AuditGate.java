@@ -12,8 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The single door a run has to pass before it reads anything: no other run is active, and the run limit allows it. Both
- * facts live on one node and change in one commit, so two Author pods cannot both pass: the repository rejects the second
+ * The single door a run has to pass before it reads anything: audits are not paused, no other run is active, and the run
+ * limit allows it. These facts live on one node and change in one commit, so two Author pods cannot both pass: the repository rejects the second
  * commit. It fails closed: if the node is missing or the commit fails, the run does not start.
  */
 public final class AuditGate {
@@ -32,7 +32,7 @@ public final class AuditGate {
     }
 
     public enum Outcome {
-        ENTERED, BUSY, LIMIT_REACHED, UNAVAILABLE
+        ENTERED, PAUSED, BUSY, LIMIT_REACHED, UNAVAILABLE
     }
 
     public static final class Result {
@@ -62,6 +62,9 @@ public final class AuditGate {
         ModifiableValueMap gate = gate(resolver);
         if (gate == null) {
             return new Result(Outcome.UNAVAILABLE, null, null);
+        }
+        if (gate.containsKey(AuditPause.PAUSED_SINCE)) {
+            return new Result(Outcome.PAUSED, null, null);
         }
         String holder = liveHolder(gate, staleAfter, now);
         if (holder != null && !holder.equals(runId)) {

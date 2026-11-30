@@ -44,6 +44,10 @@
                         <filter><root>/apps/cq/core/content/nav/tools</root></filter>
                         <filter><root>/oak:index</root></filter>
                         <filter><root>/conf</root></filter>
+                        <filter><root>/conf/global</root></filter>
+                        <filter><root>/conf/global/settings</root></filter>
+                        <filter><root>/conf/global/settings/workflow</root></filter>
+                        <filter><root>/conf/global/settings/workflow/models</root></filter>
                         <filter><root>/content</root></filter>
                     </filters>
                 </configuration>

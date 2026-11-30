@@ -36,6 +36,7 @@ class AuditJobsTest {
         context.registerInjectActivateService(new AuditStatus(), Collections.<String, Object>singletonMap("enabled", enabled));
         context.registerInjectActivateService(new AuditRunCap());
         context.registerInjectActivateService(new AuditRuntime());
+        context.registerInjectActivateService(new com.dept.addons.core.audit.AuditScheduleRules());
         return jobs;
     }
 
@@ -74,6 +75,21 @@ class AuditJobsTest {
         JobExecutionContext execution = mock(JobExecutionContext.class, RETURNS_DEEP_STUBS);
         job.process(message, execution);
         verify(execution.result().message("Not an audit stage")).cancelled();
+    }
+
+    @Test
+    void aRunIsScheduledAndUnscheduledByItsId() {
+        JobManager jobs = mock(JobManager.class);
+        JobBuilder builder = mock(JobBuilder.class, RETURNS_DEEP_STUBS);
+        when(jobs.createJob("dept/addons/audit/prepare")).thenReturn(builder);
+        java.time.Instant when = java.time.Instant.parse("2026-12-01T20:00:00Z");
+        StageQueues.schedule(jobs, "r1", when);
+        verify(builder.properties(Collections.<String, Object>singletonMap("runId", "r1")).schedule()).at(java.util.Date.from(when));
+        ScheduledJobInfo waiting = mock(ScheduledJobInfo.class);
+        when(jobs.getScheduledJobs("dept/addons/audit/prepare", 100, Collections.<String, Object>singletonMap("runId", "r1")))
+                .thenReturn(Collections.singletonList(waiting));
+        StageQueues.unschedule(jobs, "r1");
+        verify(waiting).unschedule();
     }
 
     @Test

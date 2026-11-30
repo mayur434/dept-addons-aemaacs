@@ -28,6 +28,8 @@ public final class AuditRun {
     static final String STAGES = "stageLog";
     static final String NOTIFIED = "notificationIds";
     static final String NOTIFY_PROBLEM = "notificationProblem";
+    static final String SCHEDULED_FOR = "scheduledFor";
+    static final String DELETE_BY = "deleteRequestedBy";
 
     private final Resource resource;
 
@@ -94,6 +96,16 @@ public final class AuditRun {
 
     public Instant getNextAllowedAt() {
         return time(NEXT_ALLOWED);
+    }
+
+    /** When a scheduled run is due; null for a run that was started at once. */
+    public Instant getScheduledFor() {
+        return time(SCHEDULED_FOR);
+    }
+
+    /** Who asked to delete the run, or null. */
+    public String getDeleteRequestedBy() {
+        return read().get(DELETE_BY, String.class);
     }
 
     public String getMessage() {
@@ -168,6 +180,10 @@ public final class AuditRun {
 
     void stopRequestedBy(String user) {
         write().put(STOP_REQUESTED, user);
+    }
+
+    void deleteRequestedBy(String user) {
+        write().put(DELETE_BY, user);
     }
 
     void notified(List<String> taskIds) {

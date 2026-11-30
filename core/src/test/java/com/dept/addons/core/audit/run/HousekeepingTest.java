@@ -30,8 +30,19 @@ class HousekeepingTest {
     private static final Duration STALE = Duration.ofHours(3);
 
     private final AemContext context = new AemContext();
-    private final StagePipeline pipeline = new StagePipeline((stage, id) -> true, (r, run) -> Collections.<String>emptyList(),
-            null, null, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final List<String> withdrawn = new ArrayList<String>();
+    private final StagePipeline pipeline = new StagePipeline((stage, id) -> true, new RunNotifier() {
+        @Override
+        public List<String> runFinished(ResourceResolver r, AuditRun run) {
+            return Collections.<String>emptyList();
+        }
+
+        @Override
+        public void withdraw(ResourceResolver r, List<String> ids) {
+            withdrawn.addAll(ids);
+        }
+    },
+            null, null, null, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void repository() {
@@ -107,5 +118,43 @@ class HousekeepingTest {
         }
         assertEquals(Housekeeping.MAX_DELETIONS, clean(10).deleted);
         assertEquals(5, RunStore.list(resolver()).size());
+    }
+
+    @Test
+    void aRunSomeoneAskedToDeleteIsRemovedWithItsNotifications() throws PersistenceException {
+        String id = finished(Duration.ofMinutes(5));
+        String other = finished(Duration.ofMinutes(10));
+        RunStore.find(resolver(), id).notified(java.util.Arrays.asList("task-1", "task-2"));
+        resolver().commit();
+        assertTrue(RunStore.requestDelete(resolver(), id, "lead"));
+        assertEquals(1, clean(10).deleted);
+        assertNull(RunStore.find(resolver(), id));
+        assertNotNull(RunStore.find(resolver(), other));
+        assertEquals(java.util.Arrays.asList("task-1", "task-2"), withdrawn);
+    }
+
+    @Test
+    void anUnfinishedRunCannotBeMarkedForDeletion() throws PersistenceException {
+        String running = RunStore.create(resolver(), AuditFixtures.usage("a"), NOW).getId();
+        assertTrue(!RunStore.requestDelete(resolver(), running, "lead"));
+        assertTrue(!RunStore.requestDelete(resolver(), "unknown", "lead"));
+    }
+
+    @Test
+    void aScheduledRunWaitsForItsTimeAndIsClosedOnlyWhenItNeverStarted() throws PersistenceException {
+        String later = RunStore.create(resolver(), AuditFixtures.usage("a"), NOW.minus(Duration.ofDays(5)), NOW.plus(Duration.ofDays(1))).getId();
+        String missed = RunStore.create(resolver(), AuditFixtures.usage("a"), NOW.minus(Duration.ofDays(5)), NOW.minus(Duration.ofHours(4))).getId();
+        assertEquals(1, clean(10).closed);
+        assertEquals(RunState.SCHEDULED, RunStore.find(resolver(), later).getState());
+        assertEquals(RunState.FAILED, RunStore.find(resolver(), missed).getState());
+    }
+
+    @Test
+    void oldIncidentRecordsAreRemoved() throws PersistenceException {
+        context.create().resource(Housekeeping.INCIDENTS + "/old", "createdAt", NOW.minus(Duration.ofDays(91)).toEpochMilli());
+        context.create().resource(Housekeeping.INCIDENTS + "/new", "createdAt", NOW.minus(Duration.ofDays(1)).toEpochMilli());
+        clean(10);
+        assertNull(resolver().getResource(Housekeeping.INCIDENTS + "/old"));
+        assertNotNull(resolver().getResource(Housekeeping.INCIDENTS + "/new"));
     }
 }

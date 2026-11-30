@@ -5,13 +5,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.apache.sling.api.resource.PersistenceException;
+import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ResourceResolver;
 
 /**
- * Keeps the repository healthy: closes runs that stopped reporting, frees a lock left behind and removes old run records.
- * It reads known paths only, and removes a limited number of records per call.
+ * Keeps the repository healthy: removes the runs people asked to delete (with their Inbox notifications) and old run
+ * records and incident records, closes runs that stopped reporting, frees a lock left behind and tells the administrators
+ * about a pause they have not heard of. It reads known paths only, and removes a limited number of records per call.
  */
 public final class Housekeeping {
+
+    /** Where the details of pauses are stored. */
+    public static final String INCIDENTS = "/var/dept-addons/audit/incidents";
 
     static final int MAX_DELETIONS = 100;
     static final int SAVE_EVERY = 20;
@@ -39,7 +44,18 @@ public final class Housekeeping {
         Report report = new Report();
         resolver.refresh();
         for (AuditRun run : RunStore.list(resolver)) {
-            Instant touched = run.getUpdatedAt();
+            if (run.getDeleteRequestedBy() != null && run.getState().isFinished() && report.deleted < MAX_DELETIONS) {
+                pipeline.withdrawNotifications(resolver, run);
+                RunStore.delete(resolver, run);
+                resolver.commit();
+                report.deleted++;
+            }
+        }
+
+        resolver.refresh();
+        for (AuditRun run : RunStore.list(resolver)) {
+            // a scheduled run is only late once its time has passed
+            Instant touched = run.getState() == RunState.SCHEDULED ? run.getScheduledFor() : run.getUpdatedAt();
             if (!run.getState().isFinished() && (touched == null || touched.plus(staleAfter).isBefore(now))) {
                 pipeline.abandon(resolver, run.getId(), "The run did not finish: the server stopped reporting on it.");
                 report.closed++;
@@ -74,9 +90,21 @@ public final class Housekeeping {
                 }
             }
         }
+        Resource incidents = resolver.getResource(INCIDENTS);
+        if (incidents != null) {
+            for (Resource incident : incidents.getChildren()) {
+                Long created = incident.getValueMap().get("createdAt", Long.class);
+                if (created != null && Instant.ofEpochMilli(created.longValue()).plus(keepFor).isBefore(now)
+                        && report.deleted < MAX_DELETIONS) {
+                    resolver.delete(incident);
+                    report.deleted++;
+                }
+            }
+        }
         if (resolver.hasChanges()) {
             resolver.commit();
         }
+        pipeline.raiseAlertIfDue(resolver);
         return report;
     }
 }

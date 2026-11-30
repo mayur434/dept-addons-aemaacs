@@ -28,6 +28,7 @@ import javax.jcr.Session;
 import javax.servlet.ServletException;
 import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.event.jobs.Job;
+import org.apache.sling.event.jobs.JobBuilder;
 import org.apache.sling.event.jobs.JobManager;
 import org.apache.sling.testing.mock.sling.servlet.MockSlingHttpServletRequest;
 import org.apache.sling.testing.mock.sling.servlet.MockSlingHttpServletResponse;
@@ -67,6 +68,11 @@ class AuditApiServletTest {
         cap.put("windowHours", Integer.valueOf(72));
         context.registerInjectActivateService(new AuditRunCap(), cap);
         context.registerInjectActivateService(new AuditRuntime());
+        Map<String, Object> hours = new HashMap<String, Object>();
+        hours.put("timeZone", "Asia/Kolkata");
+        hours.put("fromHour", Integer.valueOf(0));
+        hours.put("untilHour", Integer.valueOf(9));
+        context.registerInjectActivateService(new com.dept.addons.core.audit.AuditScheduleRules(), hours);
         return context.registerInjectActivateService(new AuditApiServlet());
     }
 
@@ -229,5 +235,106 @@ class AuditApiServletTest {
         assertEquals("Component usage", run.get("focus").getAsString());
         assertEquals("brand-a", run.getAsJsonArray("projects").get(0).getAsString());
         assertEquals(6, run.getAsJsonArray("plan").size());
+    }
+
+    private static final java.time.ZoneId INDIA = java.time.ZoneId.of("Asia/Kolkata");
+
+    /** Tomorrow at the given hour in India, as the console sends it. */
+    private MockSlingHttpServletResponse schedule(AuditApiServlet servlet, String selector, int hour) throws Exception {
+        String day = java.time.LocalDate.now(INDIA).plusDays(1).toString();
+        return call(servlet, "POST", selector, "focus", "component-usage", "project", "brand-a", "contentRoot", "/content/brand-a",
+                "when", "schedule", "scheduledDate", day, "scheduledTime", String.format("%02d:00", hour));
+    }
+
+    private JobBuilder scheduling() {
+        JobBuilder builder = mock(JobBuilder.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(jobs.createJob("dept/addons/audit/prepare")).thenReturn(builder);
+        return builder;
+    }
+
+    @Test
+    void aRunCanBeScheduledForTheAllowedHours() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        scheduling();
+        MockSlingHttpServletResponse response = schedule(servlet, "start", 2);
+        assertEquals(202, response.getStatus());
+        String id = json(response).get("runId").getAsString();
+        assertEquals(RunState.SCHEDULED, RunStore.find(context.resourceResolver(), id).getState());
+        assertEquals(java.time.LocalDate.now(INDIA).plusDays(1).atTime(2, 0).atZone(INDIA).toInstant(),
+                RunStore.find(context.resourceResolver(), id).getScheduledFor());
+        org.mockito.Mockito.verify(jobs, org.mockito.Mockito.never()).addJob(anyString(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void aTimeInWorkingHoursIsRefused() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        MockSlingHttpServletResponse response = schedule(servlet, "start", 14);
+        assertEquals(400, response.getStatus());
+        assertTrue(response.getOutputAsString().contains("\"field\":\"scheduledFor\""));
+        assertTrue(response.getOutputAsString().contains("between 00:00 and 09:00 IST"));
+        MockSlingHttpServletResponse noDate = call(servlet, "POST", "validate", "focus", "component-usage", "project", "brand-a",
+                "contentRoot", "/content/brand-a", "when", "schedule");
+        assertTrue(noDate.getOutputAsString().contains("Choose the date and time"));
+        assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
+    }
+
+    @Test
+    void onlyOneRunIsScheduledAtATimeAndItDoesNotBlockRunningNow() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        scheduling();
+        schedule(servlet, "start", 2);
+        MockSlingHttpServletResponse second = schedule(servlet, "start", 3);
+        assertEquals(409, second.getStatus());
+        assertTrue(second.getOutputAsString().contains("already scheduled"));
+        assertEquals(202, start(servlet).getStatus());
+    }
+
+    @Test
+    void cancellingAScheduledRunRemovesTheScheduleAndClosesItInTheBackground() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        scheduling();
+        String id = json(schedule(servlet, "start", 2)).get("runId").getAsString();
+        assertEquals(202, call(servlet, "POST", "stop", "runId", id).getStatus());
+        org.mockito.Mockito.verify(jobs).getScheduledJobs("dept/addons/audit/prepare", 100, Collections.<String, Object>singletonMap("runId", id));
+        org.mockito.Mockito.verify(jobs).addJob("dept/addons/audit/prepare", Collections.<String, Object>singletonMap("runId", id));
+    }
+
+    @Test
+    void aFinishedRunIsMarkedAndTheCleanUpJobIsAskedToRemoveIt() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        String id = json(start(servlet)).get("runId").getAsString();
+        assertEquals(409, call(servlet, "POST", "delete", "runId", id).getStatus());
+        context.resourceResolver().getResource(RunStore.ROOT + "/" + id)
+                .adaptTo(org.apache.sling.api.resource.ModifiableValueMap.class).put("state", "STOPPED");
+        context.resourceResolver().commit();
+        assertEquals(202, call(servlet, "POST", "delete", "runId", id).getStatus());
+        assertEquals("lead1", RunStore.find(context.resourceResolver(), id).getDeleteRequestedBy());
+        org.mockito.Mockito.verify(jobs).addJob("dept/addons/audit/housekeeping", Collections.<String, Object>singletonMap("requestedBy", "lead1"));
+        assertEquals(404, call(servlet, "POST", "delete", "runId", "unknown").getStatus());
+    }
+
+    @Test
+    void aPauseBlocksStartingAndSchedulingUntilItIsResumed() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        assertEquals(409, call(servlet, "POST", "resume").getStatus());
+        for (String run : new String[] {"a", "b"}) {
+            com.dept.addons.core.audit.AuditPause.noteFailure(context.resourceResolver(), run, "boom", java.time.Instant.now());
+        }
+        context.resourceResolver().commit();
+        assertEquals(409, start(servlet).getStatus());
+        assertEquals(409, schedule(servlet, "start", 2).getStatus());
+        JsonObject status = json(call(servlet, "GET", "runs"));
+        assertEquals(2, status.getAsJsonObject("pause").getAsJsonArray("failures").size());
+        assertEquals("between 00:00 and 09:00 IST", status.getAsJsonObject("schedule").get("allowed").getAsString());
+        assertEquals(202, call(servlet, "POST", "resume").getStatus());
+        assertEquals(202, start(servlet).getStatus());
+    }
+
+    @Test
+    void peopleWithoutTheRightCannotDeleteOrResume() throws Exception {
+        AuditApiServlet servlet = servlet("true");
+        allowed(false);
+        assertEquals(403, call(servlet, "POST", "delete", "runId", "x").getStatus());
+        assertEquals(403, call(servlet, "POST", "resume").getStatus());
     }
 }

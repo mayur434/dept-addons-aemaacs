@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dept.addons.core.audit.job.AuditHousekeepingJob;
+import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -84,8 +85,13 @@ class AuditBuildGuardsTest {
     void theRunLimitsAreTheAgreedOnesAndFixedInVersionControl() throws IOException {
         assertLimit("config.author", 1, 72);
         assertLimit("config.author.prod", 1, 72);
-        assertLimit("config.author.stage", 5, 24);
-        assertLimit("config.author.dev", 5, 24);
+        for (String testing : new String[] {"config.author.stage", "config.author.dev", "config.author.rde", "config.author.sdk"}) {
+            assertLimit(testing, 10, 24);
+            assertHours(testing, 0, 24);
+        }
+        // Production, and any environment without its own settings, schedules at night only
+        assertHours("config.author", 0, 9);
+        assertHours("config.author.prod", 0, 9);
     }
 
     /** In a queue configuration a topic ending in * covers every subpackage, so a broad pattern would take another add-on's jobs. */
@@ -176,7 +182,8 @@ class AuditBuildGuardsTest {
             rules++;
             if (!m.group(1).equals("jcr:read")) {
                 for (String path : m.group(2).split(",")) {
-                    assertTrue(path.startsWith("/var/dept-addons/audit") || path.equals("/var/taskmanagement"),
+                    assertTrue(// /var/workflow/instances: starting the pause workflow creates its instance there
+                    path.startsWith("/var/dept-addons/audit") || path.equals("/var/taskmanagement") || path.equals("/var/workflow/instances"),
                             "write access on " + path);
                 }
             }
@@ -253,6 +260,33 @@ class AuditBuildGuardsTest {
                         || text.contains("queryResources"), file + " must use AuditQueries");
             }
         }
+    }
+
+    private static void assertHours(String folder, int from, int until) throws IOException {
+        JsonObject config = json(folder + "/com.dept.addons.core.audit.AuditScheduleRules.cfg.json");
+        assertTrue(config.get("fromHour").getAsJsonPrimitive().isNumber(), folder + " must not use a placeholder for the hours");
+        assertEquals(from, config.get("fromHour").getAsInt(), folder);
+        assertEquals(until, config.get("untilHour").getAsInt(), folder);
+        assertEquals("$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]", config.get("timeZone").getAsString(), folder);
+    }
+
+    @Test
+    void theWorkflowPurgeTouchesOnlyTheAuditsOwnModel() throws IOException {
+        JsonObject purge = json("config.author/com.adobe.granite.workflow.purge.Scheduler~dept-addons-audit.cfg.json");
+        assertEquals(1, purge.getAsJsonArray("scheduledpurge.modelIds").size());
+        assertEquals(WorkflowFailureAlert.MODEL, purge.getAsJsonArray("scheduledpurge.modelIds").get(0).getAsString());
+        assertEquals("COMPLETED", purge.get("scheduledpurge.workflowStatus").getAsString());
+    }
+
+    @Test
+    void onlyTheDesignTimeWorkflowModelIsShippedAndItAsksTheAuditAdministrators() throws IOException {
+        Path content = Paths.get("../ui.content/src/main/content/jcr_root");
+        String model = read(content.resolve("conf/global/settings/workflow/models/dept-addons-audit-failure/.content.xml"));
+        assertTrue(model.contains("PARTICIPANT=\"" + WorkflowFailureAlert.ADMINS + "\""));
+        assertTrue(model.contains("cq/workflow/components/model/participant"));
+        assertFalse(Files.exists(content.resolve("var")), "nothing under /var is shipped");
+        assertTrue(read(content.resolve("../META-INF/vault/filter.xml").normalize())
+                .contains("<filter root=\"/conf/global/settings/workflow/models/dept-addons-audit-failure\" mode=\"merge\"/>"));
     }
 
     private static void assertLimit(String folder, int runs, int hours) throws IOException {

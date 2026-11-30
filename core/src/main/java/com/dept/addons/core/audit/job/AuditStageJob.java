@@ -4,10 +4,12 @@ import com.dept.addons.core.audit.AuditLimits;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditRunCap;
 import com.dept.addons.core.audit.AuditRuntime;
+import com.dept.addons.core.audit.AuditScheduleRules;
 import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.notify.InboxNotifier;
+import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.query.AuditContentCheck;
 import com.dept.addons.core.audit.run.StagePipeline;
 import com.dept.addons.core.audit.run.StageWork;
@@ -58,6 +60,9 @@ public class AuditStageJob implements JobExecutor {
     @Reference
     private AuditRuntime runtime;
 
+    @Reference
+    private AuditScheduleRules scheduleRules;
+
     /** No stage reads or analyses anything yet: a run passes through its stages and finishes. */
     private final StageWork work = new StageWork() {
         @Override
@@ -77,8 +82,9 @@ public class AuditStageJob implements JobExecutor {
         }
         try (ResourceResolver resolver = AuditServiceAccess.open(resolverFactory)) {
             StagePipeline pipeline = new StagePipeline(StageQueues.of(jobManager), new InboxNotifier(), work,
-                    new AuditContentCheck(AuditLimits.DEFAULTS), Clock.systemUTC());
-            StagePipeline.Rules rules = new StagePipeline.Rules(status.isEnabled(), runCap.get(), runtime.maxRunTime(), runtime.staleAfter());
+                    new AuditContentCheck(AuditLimits.DEFAULTS), new WorkflowFailureAlert(), Clock.systemUTC());
+            StagePipeline.Rules rules = new StagePipeline.Rules(status.isEnabled(), runCap.get(), runtime.maxRunTime(),
+                    runtime.staleAfter(), scheduleRules.get());
             StagePipeline.Outcome outcome = pipeline.execute(resolver, runId, stage, rules, new BooleanSupplier() {
                 @Override
                 public boolean getAsBoolean() {
