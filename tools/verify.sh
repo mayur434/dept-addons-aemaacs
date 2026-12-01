@@ -49,6 +49,9 @@ while [ "$#" -gt 0 ]; do
           mvn -B -q clean verify -Daem.api.version="$v"
         done
       fi
+      # target/ now holds a build against the last API above, which an older AEM cannot start: build the normal one again.
+      echo "== build again against the oldest supported API"
+      mvn -B -q clean verify
       shift
       ;;
     --parity)

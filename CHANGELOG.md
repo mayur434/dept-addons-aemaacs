@@ -40,6 +40,7 @@ the Git history.
 - The release script finds the content package: its file name now carries the platform, like the bundle's.
 - The publishing warning in the Component Library Setup console keeps its box over several lines.
 - The repository can be cloned and built on Windows.
+- The package installs on an instance that has no Tools menu folders under `/apps` yet, or has them as `nt:folder`.
 
 ### Platforms
 

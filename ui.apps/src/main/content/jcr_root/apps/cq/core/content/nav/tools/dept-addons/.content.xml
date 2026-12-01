@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- a sling:Folder, so it can also be added where an instance already has "tools" as an nt:folder -->
 <jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0"
-    jcr:primaryType="nt:unstructured"
+    jcr:primaryType="sling:Folder"
     jcr:title="DEPT Addons"
     id="dept-addons">
     <component-library-setup

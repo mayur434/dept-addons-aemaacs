@@ -65,7 +65,8 @@ The defaults for host, port and user are in the root `pom.xml`.
 ### Package Manager
 
 1. Open `/crx/packmgr` on Author.
-2. **Upload Package**, choose the zip, then **Install**.
+2. **Upload Package**, choose the zip, then **Install**. Install only this `dept-addons.all`
+   package: it installs the others itself.
 3. Repeat on Publish.
 
 ### As part of a project
