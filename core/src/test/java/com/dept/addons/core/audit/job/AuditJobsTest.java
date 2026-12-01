@@ -10,8 +10,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.day.cq.wcm.msm.api.LiveRelationshipManager;
 import com.dept.addons.core.audit.AuditRunCap;
+import com.dept.addons.core.audit.AuditFixtures;
 import com.dept.addons.core.audit.AuditRuntime;
+import com.dept.addons.core.audit.run.RunState;
+import com.dept.addons.core.audit.run.RunStore;
 import com.dept.addons.core.audit.AuditStatus;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -33,10 +37,12 @@ class AuditJobsTest {
         context.runMode("author");
         JobManager jobs = mock(JobManager.class);
         context.registerService(JobManager.class, jobs);
+        context.registerService(LiveRelationshipManager.class, mock(LiveRelationshipManager.class));
         context.registerInjectActivateService(new AuditStatus(), Collections.<String, Object>singletonMap("enabled", enabled));
         context.registerInjectActivateService(new AuditRunCap());
         context.registerInjectActivateService(new AuditRuntime());
         context.registerInjectActivateService(new com.dept.addons.core.audit.AuditScheduleRules());
+        context.registerInjectActivateService(new com.dept.addons.core.audit.mail.EmailSetup());
         return jobs;
     }
 
@@ -99,5 +105,37 @@ class AuditJobsTest {
         assertEquals(true, StageQueues.of(jobs).add(com.dept.addons.core.audit.AuditStage.PREPARE, "r1"));
         verify(jobs).addJob("dept/addons/audit/prepare", Collections.<String, Object>singletonMap("runId", "r1"));
         verify(jobs, never()).getScheduledJobs(anyString(), anyLong());
+    }
+
+    /** A queued run met by its job while the audit is switched off: it ends there. */
+    private String endARun(JobManager jobs) throws Exception {
+        AuditFixtures.repository(context);
+        String id = RunStore.create(context.resourceResolver(), AuditFixtures.usage("a"), java.time.Instant.now()).getId();
+        AuditStageJob job = context.registerInjectActivateService(new AuditStageJob());
+        Job message = mock(Job.class);
+        when(message.getTopic()).thenReturn("dept/addons/audit/prepare");
+        when(message.getProperty("runId", String.class)).thenReturn(id);
+        JobExecutionContext execution = mock(JobExecutionContext.class, RETURNS_DEEP_STUBS);
+        job.process(message, execution);
+        verify(execution.result()).succeeded();
+        context.resourceResolver().refresh();
+        assertEquals(RunState.STOPPED, RunStore.find(context.resourceResolver(), id).getState());
+        return id;
+    }
+
+    @Test
+    void theCleanUpIsQueuedWhenARunEnds() throws Exception {
+        JobManager jobs = services("false");
+        when(jobs.addJob(anyString(), any())).thenReturn(mock(Job.class));
+        String id = endARun(jobs);
+        verify(jobs).addJob(AuditHousekeepingJob.TOPIC, Collections.<String, Object>singletonMap("afterRun", id));
+    }
+
+    @Test
+    void aCleanUpThatCannotBeQueuedDoesNotFailTheRun() throws Exception {
+        JobManager jobs = services("false");
+        when(jobs.addJob(anyString(), any())).thenThrow(new IllegalStateException("no queue"));
+        String id = endARun(jobs);
+        verify(jobs).addJob(AuditHousekeepingJob.TOPIC, Collections.<String, Object>singletonMap("afterRun", id));
     }
 }

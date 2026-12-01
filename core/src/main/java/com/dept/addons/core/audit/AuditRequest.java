@@ -6,6 +6,7 @@ import com.dept.addons.core.common.validation.ProjectNames;
 import com.dept.addons.core.common.validation.ValidationIssue;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,8 +117,22 @@ public final class AuditRequest {
         return pageStatus;
     }
 
+    /** The stages of a run that reads the repository; see {@code AuditRun#getPlan} for the stages of a stored run. */
     public List<AuditStage> plan() {
         return focus.plan(includeExperienceFragments);
+    }
+
+    /** True when both ask for the same results, whoever asks and in whatever order the values were chosen. */
+    public boolean sameQuestion(AuditRequest other) {
+        return other != null && focus == other.focus && includeExperienceFragments == other.includeExperienceFragments
+                && pageStatus == other.pageStatus && sameValues(projects, other.projects)
+                && sameValues(contentRoots, other.contentRoots) && sameValues(experienceFragmentRoots, other.experienceFragmentRoots)
+                && sameValues(components, other.components) && sameValues(componentGroups, other.componentGroups)
+                && sameValues(templates, other.templates);
+    }
+
+    private static boolean sameValues(List<String> a, List<String> b) {
+        return new HashSet<String>(a).equals(new HashSet<String>(b));
     }
 
     /** Simple values only, so they can be stored as repository properties. */

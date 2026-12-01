@@ -13,11 +13,14 @@ import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
 import com.dept.addons.core.audit.ScheduleWindow;
+import com.dept.addons.core.audit.analyse.AnalyseStage;
+import com.dept.addons.core.audit.result.AuditResult;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunFiles;
 import com.dept.addons.core.audit.run.RunState;
 import com.dept.addons.core.audit.run.RunStore;
 import com.dept.addons.core.audit.run.StagePipeline;
+import com.dept.addons.core.audit.run.StageWork;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 import java.io.IOException;
@@ -36,7 +39,14 @@ class ComponentStagesTest {
 
     private final AemContext context = new AemContext();
     private final LinkedList<AuditStage> queued = new LinkedList<AuditStage>();
-    private final ComponentStages work = new ComponentStages(AuditLimits.DEFAULTS, Duration.ofHours(1));
+    private final ComponentStages components = new ComponentStages(AuditLimits.DEFAULTS, Duration.ofHours(1));
+    private final AnalyseStage analyse = new AnalyseStage();
+    private final StageWork work = (resolver, runId, stage, request, stop) -> {
+        components.run(resolver, runId, stage, request, stop);
+        if (stage == AuditStage.ANALYSE) {
+            analyse.run(resolver, runId, stage, request, stop);
+        }
+    };
     private final StagePipeline pipeline = new StagePipeline((stage, id) -> queued.add(stage),
             (resolver, run) -> Collections.<String>emptyList(), work, (resolver, request) -> null,
             (resolver, pause) -> "alert", Clock.systemUTC());
@@ -62,7 +72,8 @@ class ComponentStagesTest {
     }
 
     private ComponentAnalysis analysis(String id) throws IOException {
-        return RunFiles.read(context.resourceResolver(), id, ComponentStages.ANALYSIS_FILE, ComponentAnalysis.class);
+        AuditResult result = RunFiles.read(context.resourceResolver(), id, AuditResult.FILE, AuditResult.class);
+        return result == null ? null : result.components;
     }
 
     @Test
@@ -83,24 +94,24 @@ class ComponentStagesTest {
 
     @Test
     void aRepeatedStageReplacesItsFile() throws Exception {
-        String id = RunStore.create(context.resourceResolver(), AuditFixtures.usage("author1"), Instant.now()).getId();
-        AuditRequest request = AuditFixtures.usage("author1");
+        AuditRequest request = AuditRequest.builder(AuditFocus.CODE_HEALTH, "author1").project("brand-a").build(AuditLimits.DEFAULTS);
+        String id = RunStore.create(context.resourceResolver(), request, Instant.now()).getId();
         work.run(context.resourceResolver(), id, AuditStage.COMPONENTS, request, () -> false);
         work.run(context.resourceResolver(), id, AuditStage.COMPONENTS, request, () -> false);
         work.run(context.resourceResolver(), id, AuditStage.ANALYSE, request, () -> false);
         work.run(context.resourceResolver(), id, AuditStage.ANALYSE, request, () -> false);
         ComponentAnalysis analysis = analysis(id);
         assertEquals(2, analysis.components.size());
-        assertEquals(false, analysis.duplicatesChecked, "component usage does not compare files");
+        assertEquals(true, analysis.duplicatesChecked);
         assertNotNull(context.resourceResolver().getResource(RunStore.ROOT + "/" + id + "/analysis.json.gz/jcr:content"));
     }
 
     @Test
-    void aFocusWithoutComponentsStoresNothing() throws IOException {
-        String id = drain(AuditRequest.builder(AuditFocus.TEMPLATE_USAGE, "author1").project("brand-a")
-                .contentRoot("/content/brand-a").build(AuditLimits.DEFAULTS));
-        assertEquals(RunState.SUCCEEDED, RunStore.find(context.resourceResolver(), id).getState());
-        assertNull(analysis(id));
-        assertEquals(Collections.emptyMap(), RunStore.find(context.resourceResolver(), id).getCounts());
+    void aFocusWithoutComponentsStoresNone() throws Exception {
+        AuditRequest request = AuditRequest.builder(AuditFocus.TEMPLATE_USAGE, "author1").project("brand-a")
+                .contentRoot("/content/brand-a").build(AuditLimits.DEFAULTS);
+        String id = RunStore.create(context.resourceResolver(), request, Instant.now()).getId();
+        components.run(context.resourceResolver(), id, AuditStage.COMPONENTS, request, () -> false);
+        assertNull(context.resourceResolver().getResource(RunStore.ROOT + "/" + id + "/stage-data"));
     }
 }

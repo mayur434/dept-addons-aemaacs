@@ -1,5 +1,6 @@
 package com.dept.addons.core.audit;
 
+import com.dept.addons.core.common.platform.EnvironmentPlaceholders;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -12,7 +13,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The hours in which a scheduled audit may start on this environment. The hours live in a configuration per run mode, fixed
- * in version control; the time zone may be set by the environment.
+ * in version control; the time zone may be set by the environment. Where the instance does not read environment variables
+ * into configurations, the default time zone applies until the configuration names another one.
  */
 @Component(service = AuditScheduleRules.class, configurationPolicy = ConfigurationPolicy.REQUIRE)
 @Designate(ocd = AuditScheduleRules.Config.class)
@@ -22,8 +24,8 @@ public class AuditScheduleRules {
 
     @ObjectClassDefinition(name = "DEPT Addons - Component Audit scheduling", description = "When scheduled audits may start.")
     public @interface Config {
-        @AttributeDefinition(name = "Time zone", description = "A time zone id such as Asia/Kolkata. The Cloud Manager variable "
-                + "DEPT_ADDONS_AUDIT_TIMEZONE can fill it.")
+        @AttributeDefinition(name = "Time zone", description = "A time zone id such as Asia/Kolkata. The environment variable "
+                + "DEPT_ADDONS_AUDIT_TIMEZONE (a Cloud Manager variable on Cloud Service) can fill it.")
         String timeZone() default ScheduleWindow.DEFAULT_ZONE;
 
         @AttributeDefinition(name = "From (hour)", description = "The first hour of the day in which a scheduled audit may start, 0 to 23.")
@@ -38,10 +40,17 @@ public class AuditScheduleRules {
     @Activate
     @Modified
     void activate(Config config) {
-        window = ScheduleWindow.of(config.timeZone(), config.fromHour(), config.untilHour());
+        String zone = config.timeZone();
+        if (EnvironmentPlaceholders.isUnresolved(zone)) {
+            // not a mistake of anyone: this instance has no way to fill it in
+            LOG.info("This instance does not read environment variables into configurations; the audit uses the time zone {}",
+                    ScheduleWindow.DEFAULT_ZONE);
+            zone = ScheduleWindow.DEFAULT_ZONE;
+        }
+        window = ScheduleWindow.of(zone, config.fromHour(), config.untilHour());
         if (!ScheduleWindow.isUsable(config.fromHour(), config.untilHour())
-                || !window.getZone().getId().equals(String.valueOf(config.timeZone()).trim())) {
-            LOG.error("The audit scheduling settings ({}, {} to {}) are not usable; scheduled audits start {}", config.timeZone(),
+                || !window.getZone().getId().equals(String.valueOf(zone).trim())) {
+            LOG.error("The audit scheduling settings ({}, {} to {}) are not usable; scheduled audits start {}", zone,
                     Integer.valueOf(config.fromHour()), Integer.valueOf(config.untilHour()), window.describe());
         }
     }

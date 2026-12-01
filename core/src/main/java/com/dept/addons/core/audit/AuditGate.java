@@ -24,6 +24,10 @@ public final class AuditGate {
     static final String LOCK_RUN = "lockRunId";
     static final String LOCK_SINCE = "lockSince";
     static final String RUNS = "runs";
+    /** Set while the lock is held by a run that reads nothing and so was not counted. */
+    static final String LOCK_UNCOUNTED = "lockUncounted";
+    /** The run that took the one place for a scheduled run. It counts only while that run still waits for its time. */
+    static final String SCHEDULED_RUN = "scheduledRunId";
 
     private static final Logger LOG = LoggerFactory.getLogger(AuditGate.class);
     private static final Pattern RUN_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
@@ -55,6 +59,19 @@ public final class AuditGate {
      *                   longest run allowed
      */
     public static Result enter(ResourceResolver resolver, String runId, RunCap cap, Duration staleAfter, Instant now) {
+        return pass(resolver, runId, cap, staleAfter, now);
+    }
+
+    /**
+     * The door for a derived run, which reads nothing from the content: audits must not be paused and no other run may be
+     * active, but the run limit is neither asked nor charged. The lock remembers this, and no stage that reads may run under it.
+     */
+    public static Result enterWithoutCounting(ResourceResolver resolver, String runId, Duration staleAfter, Instant now) {
+        return pass(resolver, runId, null, staleAfter, now);
+    }
+
+    /** @param cap the run limit to count the run against, or null for a run that is not counted */
+    private static Result pass(ResourceResolver resolver, String runId, RunCap cap, Duration staleAfter, Instant now) {
         if (runId == null || !RUN_ID.matcher(runId).matches()) {
             throw new IllegalArgumentException("Not a run id: " + runId);
         }
@@ -70,11 +87,16 @@ public final class AuditGate {
         if (holder != null && !holder.equals(runId)) {
             return new Result(Outcome.BUSY, holder, null);
         }
-        QuotaLedger.Decision decision = QuotaLedger.enter(gate.get(RUNS, String[].class), cap, now, runId);
-        if (!decision.allowed) {
-            return new Result(Outcome.LIMIT_REACHED, null, decision.nextAllowedAt);
+        if (cap == null) {
+            gate.put(LOCK_UNCOUNTED, Boolean.TRUE);
+        } else {
+            QuotaLedger.Decision decision = QuotaLedger.enter(gate.get(RUNS, String[].class), cap, now, runId);
+            if (!decision.allowed) {
+                return new Result(Outcome.LIMIT_REACHED, null, decision.nextAllowedAt);
+            }
+            gate.put(RUNS, decision.entries.toArray(new String[0]));
+            gate.remove(LOCK_UNCOUNTED);
         }
-        gate.put(RUNS, decision.entries.toArray(new String[0]));
         gate.put(LOCK_RUN, runId);
         gate.put(LOCK_SINCE, Long.valueOf(now.toEpochMilli()));
         try {
@@ -122,6 +144,13 @@ public final class AuditGate {
         return resource != null && runId != null && runId.equals(resource.getValueMap().get(LOCK_RUN, String.class));
     }
 
+    /** True when the lock is held by a run that was let in without being counted. */
+    public static boolean heldWithoutCounting(ResourceResolver resolver) {
+        Resource resource = resolver.getResource(PATH);
+        return resource != null && resource.getValueMap().get(LOCK_RUN, String.class) != null
+                && resource.getValueMap().get(LOCK_UNCOUNTED, false);
+    }
+
     /** The run named by the lock, expired or not; null when there is no lock. */
     public static String holder(ResourceResolver resolver) {
         Resource resource = resolver.getResource(PATH);
@@ -144,6 +173,7 @@ public final class AuditGate {
         }
         gate.remove(LOCK_RUN);
         gate.remove(LOCK_SINCE);
+        gate.remove(LOCK_UNCOUNTED);
         try {
             resolver.commit();
             return true;
@@ -151,6 +181,31 @@ public final class AuditGate {
             LOG.warn("Run {} could not free the audit lock; it expires by itself", runId, e);
             resolver.revert();
             return false;
+        }
+    }
+
+    /**
+     * Takes the one place for a scheduled run, without committing: the caller saves it together with the run, and of two that
+     * do so at once the repository rejects the second. Call it only after finding, on the same view of the repository, that no
+     * run waits for its time; whatever the gate still names is then left over and is replaced. False if the gate is missing.
+     */
+    public static boolean claimScheduled(ResourceResolver resolver, String runId) {
+        ModifiableValueMap gate = gate(resolver);
+        if (gate == null) {
+            return false;
+        }
+        gate.put(SCHEDULED_RUN, runId);
+        return true;
+    }
+
+    /** Gives the place for a scheduled run back if this run took it; the caller commits. */
+    public static void releaseScheduled(ResourceResolver resolver, String runId) {
+        Resource resource = resolver.getResource(PATH);
+        if (resource != null && runId.equals(resource.getValueMap().get(SCHEDULED_RUN, String.class))) {
+            ModifiableValueMap gate = gate(resolver);
+            if (gate != null) {
+                gate.remove(SCHEDULED_RUN);
+            }
         }
     }
 

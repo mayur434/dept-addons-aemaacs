@@ -1,0 +1,32 @@
+{
+  "scripts": [
+    "create service user dept-addons-audit-service with path system/dept-addons",
+    "create group dept-addons-audit-admins with path /home/groups/dept-addons",
+    "create group dept-addons-audit-tech with path /home/groups/dept-addons",
+    "create group dept-addons-audit-business with path /home/groups/dept-addons",
+    "create path (sling:Folder) /var/dept-addons",
+    "create path (sling:Folder) /var/dept-addons/audit",
+    "create path (sling:Folder) /var/dept-addons/audit/runs",
+    "create path (sling:Folder) /var/dept-addons/audit/incidents",
+    "create path (nt:unstructured) /var/dept-addons/audit/gate",
+    "create path (nt:unstructured) /var/dept-addons/audit/control",
+    "create path (sling:Folder) /var/taskmanagement",
+    "create path (sling:Folder) /var/workflow/models",
+    "create path (sling:Folder) /var/workflow/instances",
+    "create path (sling:Folder) /conf/dept-addons",
+    "create path (sling:Folder) /conf/dept-addons/component-audit",
+    "create path (nt:unstructured) /var/dept-addons/audit/access",
+    "create path (nt:unstructured) /var/dept-addons/audit/access-technical",
+    "create path (nt:unstructured) /var/dept-addons/audit/access-business",
+    "set ACL for dept-addons-audit-service\n  allow jcr:read on /apps,/libs,/conf,/content,/var/workflow/models\n  allow jcr:read,rep:write on /var/dept-addons/audit,/var/taskmanagement,/var/workflow/instances\n  deny jcr:all on /content/dam\nend",
+    "set ACL for dept-addons-audit-admins\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/audit-api*)\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/component-audit*)\n  allow jcr:read,rep:write on /var/dept-addons/audit/control\n  allow jcr:read on /var/dept-addons/audit/incidents\nend",
+    "set ACL for everyone\n  deny jcr:all on /conf/dept-addons/component-audit\nend",
+    "set ACL for dept-addons-audit-admins\n  allow jcr:read,rep:write on /conf/dept-addons/component-audit\nend",
+    "set ACL for dept-addons-audit-service\n  allow jcr:read on /conf/dept-addons/component-audit\nend",
+    "set ACL for everyone\n  deny jcr:all on /var/dept-addons/audit\nend",
+    "set ACL for dept-addons-audit-admins,dept-addons-audit-tech,dept-addons-audit-business\n  allow jcr:read on /var/dept-addons/audit/access\nend",
+    "set ACL for dept-addons-audit-tech,dept-addons-audit-business\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/audit-api*)\n  allow jcr:read on /apps restriction(rep:glob,/dept-addons/consoles/component-audit*)\nend",
+    "set ACL for dept-addons-audit-admins,dept-addons-audit-tech\n  allow jcr:read on /var/dept-addons/audit/access-technical\n  allow jcr:read on /var/dept-addons/audit/runs restriction(rep:glob,/*/Component-Audit-*)\nend",
+    "set ACL for dept-addons-audit-admins,dept-addons-audit-business\n  allow jcr:read on /var/dept-addons/audit/access-business\nend"
+  ]
+}

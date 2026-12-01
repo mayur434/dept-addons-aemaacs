@@ -126,6 +126,17 @@ class AuditQueriesTest {
     }
 
     @Test
+    void aFragmentRunChecksEveryQueryItsStageUses() throws RepositoryException {
+        repository();
+        AuditRequest fragments = AuditRequest.builder(AuditFocus.EXPERIENCE_FRAGMENTS, "u").project("brand-a")
+                .contentRoot("/content/brand-a").experienceFragmentRoot("/content/experience-fragments/brand-a")
+                .build(AuditLimits.DEFAULTS);
+        assertNull(new AuditContentCheck(AuditLimits.DEFAULTS).problem(context.resourceResolver(), fragments));
+        assertEquals(4, statements.stream().filter(s -> s.startsWith("EXPLAIN")).count(),
+                "pages, resource types, nodes of a type and fragment references");
+    }
+
+    @Test
     void codeHealthReadsNoContentSoNothingIsAsked() throws RepositoryException {
         repository();
         assertNull(new AuditContentCheck(AuditLimits.DEFAULTS).problem(context.resourceResolver(), request(AuditFocus.CODE_HEALTH)));

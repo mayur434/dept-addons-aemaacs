@@ -42,10 +42,49 @@
         <sourceDirectory>src/main/content/jcr_root</sourceDirectory>
 
         <plugins>
+            <!--
+             |  Component Audit's repoinit exists once per flavour: osgiconfig/config.author/...~dept-addons-audit-author-<flavour>.
+             |  The cloud one uses principal-based access control, which AEM 6.5 does not have enabled; the 6.5 one uses ordinary
+             |  access rules. The <flavour> property of the root pom picks the one that is packaged (the exclude below); this
+             |  check stops a build whose flavour has none, which would otherwise ship no audit repoinit at all.
+             -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.0.0</version>
+                <executions>
+                    <execution>
+                        <id>flavour-has-its-audit-repoinit</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireFilesExist>
+                                    <files>
+                                        <file>${project.basedir}/src/main/content/jcr_root/apps/dept-addons/osgiconfig/config.author/org.apache.sling.jcr.repoinit.RepositoryInitializer~dept-addons-audit-author-${flavour}.cfg.json</file>
+                                    </files>
+                                    <message>There is no Component Audit repoinit for the flavour "${flavour}" (aemaacs or aemams).</message>
+                                </requireFilesExist>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.jackrabbit</groupId>
                 <artifactId>filevault-package-maven-plugin</artifactId>
                 <configuration>
+                    <excludes>
+                        <!-- the plugin's own defaults, which this list would otherwise replace -->
+                        <exclude>**/.vlt</exclude>
+                        <exclude>**/.vltignore</exclude>
+                        <exclude>**/.gitignore</exclude>
+                        <exclude>**/.gitattributes</exclude>
+                        <!-- every flavour's audit repoinit except this build's own -->
+                        <exclude>%regex[.*~dept-addons-audit-author-(?!${flavour}\.cfg\.json).*]</exclude>
+                    </excludes>
                     <properties>
                         <cloudManagerTarget>none</cloudManagerTarget>
                     </properties>

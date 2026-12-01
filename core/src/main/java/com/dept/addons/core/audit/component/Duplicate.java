@@ -20,4 +20,11 @@ public final class Duplicate {
     public String kind = "";
     /** {@code same-site} or {@code cross-site}. */
     public String scope = "";
+    /** Instances of each in the content the run read; 0 when it read none. */
+    public int usageA;
+    public int usageB;
+    /** The resource type of the copy to keep: the more used one, and A when they are even or usage is not known. */
+    public String canonical = "";
+    /** What to do about the pair, in words. */
+    public String remediation = "";
 }

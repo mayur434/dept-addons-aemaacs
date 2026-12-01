@@ -14,6 +14,8 @@ import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.RunCap;
 import com.dept.addons.core.audit.ScheduleWindow;
 import com.dept.addons.core.audit.AuditPause;
+import com.dept.addons.core.audit.settings.AuditSettings;
+import com.dept.addons.core.audit.settings.AuditSettingsStore;
 import com.dept.addons.core.common.run.RunBudget;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -480,6 +482,115 @@ class StagePipelineTest {
         assertEquals("alert-1", AuditPause.read(resolver()).alert);
     }
 
+    private AuditSettings frozen(String id) throws Exception {
+        return FrozenSettings.read(resolver(), id);
+    }
+
+    private void saved(int keepRuns, int keepDays) throws PersistenceException {
+        org.apache.sling.api.resource.Resource node = resolver().getResource(AuditSettingsStore.PATH);
+        if (node == null) {
+            context.create().resource(AuditSettingsStore.PATH, "keepRuns", (long) keepRuns, "keepDays", (long) keepDays);
+        } else {
+            org.apache.sling.api.resource.ModifiableValueMap values = node.adaptTo(org.apache.sling.api.resource.ModifiableValueMap.class);
+            values.put("keepRuns", (long) keepRuns);
+            values.put("keepDays", (long) keepDays);
+        }
+        resolver().commit();
+    }
+
+    @Test
+    void aRunFreezesTheSettingsWhenItStartsAndKeepsThem() throws Exception {
+        saved(4, 40);
+        String id = newRun();
+        assertNull(frozen(id));
+        step(id, AuditStage.PREPARE);
+        assertEquals(40, frozen(id).keepDays);
+        assertEquals(4, frozen(id).keepRuns);
+        saved(5, 50);
+        drain(id);
+        assertEquals(RunState.SUCCEEDED, run(id).getState());
+        assertEquals(40, frozen(id).keepDays);
+    }
+
+    @Test
+    void aRepeatedPrepareKeepsTheFirstCopyOfTheSettings() throws Exception {
+        saved(4, 40);
+        queueWorks = false;
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        saved(5, 50);
+        queueWorks = true;
+        step(id, AuditStage.PREPARE);
+        assertEquals(40, frozen(id).keepDays);
+    }
+
+    @Test
+    void aRefusedRunHasNoSettings() throws Exception {
+        contentProblem = "Too many pages.";
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        assertNull(frozen(id));
+    }
+
+    /** A pipeline whose notifier records what follows a successful run. */
+    private StagePipeline following(List<String> followed, boolean fails) {
+        return new StagePipeline((stage, runId) -> queued.add(stage), new RunNotifier() {
+            @Override
+            public List<String> runFinished(ResourceResolver r, AuditRun finished) throws NotificationException {
+                if (!notifierWorks) {
+                    throw new NotificationException("no inbox", null);
+                }
+                return Collections.singletonList("task");
+            }
+
+            @Override
+            public void runSucceeded(ResourceResolver r, AuditRun succeeded) {
+                followed.add(succeeded.getId() + " " + succeeded.getState());
+                if (fails) {
+                    throw new IllegalStateException("no workflow");
+                }
+                try {
+                    RunStore.recordEmail(r, succeeded.getId(), EmailState.REQUESTED, "Waiting.", 0, now);
+                } catch (PersistenceException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }, (r, runId, stage, request, stop) -> {
+        }, (r, request) -> null, null, Clock.fixed(now, ZoneOffset.UTC));
+    }
+
+    private void drain(StagePipeline other, String id) {
+        other.execute(resolver(), id, AuditStage.PREPARE, rules(true, TWO_A_DAY), () -> false, false);
+        while (!queued.isEmpty()) {
+            other.execute(resolver(), id, queued.removeFirst(), rules(true, TWO_A_DAY), () -> false, false);
+        }
+    }
+
+    @Test
+    void whatFollowsASuccessfulRunStartsOnceAndOnlyForSuccess() throws PersistenceException {
+        List<String> followed = new ArrayList<String>();
+        StagePipeline other = following(followed, false);
+        String id = newRun();
+        drain(other, id);
+        other.execute(resolver(), id, AuditStage.FINALISE, rules(true, TWO_A_DAY), () -> false, false);
+        assertEquals(Collections.singletonList(id + " SUCCEEDED"), followed);
+        String stopped = newRun();
+        RunStore.requestStop(resolver(), stopped, "lead");
+        drain(other, stopped);
+        assertEquals(1, followed.size());
+    }
+
+    @Test
+    void whatFollowsASuccessfulRunNeverChangesItsOutcomeEvenWithoutAnInbox() throws PersistenceException {
+        notifierWorks = false;
+        List<String> followed = new ArrayList<String>();
+        String id = newRun();
+        drain(following(followed, true), id);
+        assertEquals(RunState.SUCCEEDED, run(id).getState());
+        assertEquals(1, followed.size());
+        assertNull(lock());
+    }
+
     private String scheduledRun(Instant due) throws PersistenceException {
         return RunStore.create(resolver(), AuditFixtures.usage("author1"), now, due).getId();
     }
@@ -514,5 +625,111 @@ class StagePipelineTest {
         step(id, AuditStage.PREPARE);
         assertEquals(RunState.STOPPED, run(id).getState());
         assertEquals("Cancelled by lead1.", run(id).getMessage());
+    }
+
+    private void writeResults(String id) {
+        try {
+            for (String name : new String[] {"analysis.json.gz", "summary.json.gz", "reuse-data/facts.json.gz",
+                    "stage-data/x.json.gz"}) {
+                RunFiles.write(resolver(), id, name, "x");
+            }
+            RunFiles.writeBinary(resolver(), id, "Business-Summary.xlsx", "application/octet-stream",
+                    new java.io.ByteArrayInputStream(new byte[1]));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private List<String> files(String id) {
+        List<String> names = new java.util.ArrayList<String>();
+        for (org.apache.sling.api.resource.Resource child : resolver().getResource(RunStore.ROOT + "/" + id).getChildren()) {
+            names.add(child.getName());
+        }
+        java.util.Collections.sort(names);
+        return names;
+    }
+
+    @Test
+    void aRunThatEndsUnsuccessfullyKeepsNoResultsOnlyItsSettings() throws PersistenceException {
+        final String id = newRun();
+        step(id, AuditStage.PREPARE);
+        writeResults(id);
+        RunStore.requestStop(resolver(), id, "lead1");
+        step(id, run(id).getStage());
+        assertEquals(RunState.STOPPED, run(id).getState());
+        assertEquals(Collections.singletonList(AuditSettings.RUN_FILE), files(id));
+    }
+
+    @Test
+    void aSuccessfulRunKeepsItsResults() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        writeResults(id);
+        while (!run(id).getState().isFinished()) {
+            step(id, run(id).getStage());
+        }
+        assertEquals(RunState.SUCCEEDED, run(id).getState());
+        assertTrue(files(id).containsAll(java.util.Arrays.asList("Business-Summary.xlsx", "analysis.json.gz", "reuse-data",
+                "summary.json.gz")));
+        assertTrue(!files(id).contains("stage-data"));
+    }
+
+    @Test
+    void aStageThatRunsOutOfMemoryFailsTheRunAtOnceAndFreesTheLock() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        duringWork = () -> {
+            writeResults(id);
+            throw new OutOfMemoryError("test");
+        };
+        assertEquals(StagePipeline.Outcome.DONE, step(id, run(id).getStage()));
+        assertEquals(RunState.FAILED, run(id).getState());
+        assertEquals("Stopped: too large for one run, select fewer projects or narrow the filters.", run(id).getMessage());
+        assertNull(AuditGate.holder(resolver()));
+        assertEquals(Collections.singletonList(AuditSettings.RUN_FILE), files(id));
+    }
+
+    @Test
+    void otherErrorsAreNotSwallowed() throws PersistenceException {
+        String id = newRun();
+        step(id, AuditStage.PREPARE);
+        duringWork = () -> {
+            throw new StackOverflowError("test");
+        };
+        org.junit.jupiter.api.Assertions.assertThrows(StackOverflowError.class, () -> step(id, run(id).getStage()));
+    }
+
+    private String claim() {
+        return resolver().getResource(AuditGate.PATH).getValueMap().get("scheduledRunId", String.class);
+    }
+
+    private String newScheduledRun() throws PersistenceException {
+        return RunStore.createScheduled(resolver(), AuditFixtures.usage("author1"), now, now).getId();
+    }
+
+    @Test
+    void thePlaceForAScheduledRunIsGivenBackWhenItStarts() throws PersistenceException {
+        String id = newScheduledRun();
+        assertEquals(id, claim());
+        assertNull(RunStore.createScheduled(resolver(), AuditFixtures.usage("author1"), now, now));
+        step(id, AuditStage.PREPARE);
+        assertEquals(RunState.RUNNING, run(id).getState());
+        assertNull(claim());
+    }
+
+    @Test
+    void thePlaceForAScheduledRunIsGivenBackWhenItIsCancelledRefusedOrGone() throws PersistenceException {
+        String cancelled = newScheduledRun();
+        RunStore.requestStop(resolver(), cancelled, "lead1");
+        assertNull(claim());
+        String refused = newScheduledRun();
+        contentProblem = "no index.";
+        step(refused, AuditStage.PREPARE);
+        assertEquals(RunState.REJECTED, run(refused).getState());
+        assertNull(claim());
+        String deleted = newScheduledRun();
+        RunStore.delete(resolver(), run(deleted));
+        resolver().commit();
+        assertNull(claim());
     }
 }

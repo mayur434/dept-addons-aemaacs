@@ -9,12 +9,16 @@ import java.util.Locale;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import org.apache.sling.api.resource.ResourceResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Before a run reads content: every query it will use is answered by its index (right after an installation an index may
  * still be building), and the selected folders do not hold more pages than one run may read.
  */
 public final class AuditContentCheck implements ContentCheck {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AuditContentCheck.class);
 
     private final AuditLimits limits;
 
@@ -34,11 +38,9 @@ public final class AuditContentCheck implements ContentCheck {
         List<String> folders = new ArrayList<String>(request.getContentRoots());
         folders.addAll(request.getExperienceFragmentRoots());
         for (AuditQuery query : AuditQuery.values()) {
-            if (query.getStage() == null || request.plan().contains(query.getStage())) {
-                if (!AuditQueries.explain(session, query, folders.get(0)).contains(query.getIndex())) {
-                    return "A search index the audit needs is not ready (" + query.getIndex() + "). Right after an installation "
-                            + "it may still be building; try again later.";
-                }
+            if (query.isNeededBy(request.plan()) && !answeredByItsIndex(session, query, folders.get(0))) {
+                return "A search index the audit needs is not ready (" + query.getIndex() + "). Right after an installation "
+                        + "it may still be building; try again later.";
             }
         }
         int pages = 0;
@@ -50,5 +52,15 @@ public final class AuditContentCheck implements ContentCheck {
             }
         }
         return null;
+    }
+
+    private static boolean answeredByItsIndex(Session session, AuditQuery query, String folder) {
+        try {
+            return AuditQueries.explain(session, query, folder).contains(query.getIndex());
+        } catch (RepositoryException e) {
+            // AEM 6.5 refuses even to explain such a query while no index can answer it without traversing
+            LOG.info("The query plan of {} is not available yet", query.name(), e);
+            return false;
+        }
     }
 }

@@ -3,60 +3,45 @@ package com.dept.addons.core.audit.notify;
 import com.adobe.granite.taskmanagement.Task;
 import com.adobe.granite.taskmanagement.TaskManager;
 import com.adobe.granite.taskmanagement.TaskManagerException;
+import com.dept.addons.core.audit.AuditLimits;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunNotifier;
 import com.dept.addons.core.audit.run.RunState;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import org.apache.sling.api.resource.ResourceResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * AEM Inbox notifications through the Granite {@link TaskManager}: the person who started the run is always told; when the
- * run succeeded, the technical and business reader groups too.
+ * The AEM Inbox notification of a finished run, through the Granite {@link TaskManager}: one, to the person who started the
+ * run, and to nobody else.
  */
 public final class InboxNotifier implements RunNotifier {
 
-    public static final String TECH_GROUP = "dept-addons-audit-tech";
-    public static final String BUSINESS_GROUP = "dept-addons-audit-business";
-    private static final String TASK_TYPE = "Notification";
+    /** Where every notification sends its reader. */
+    static final String WHERE = "Open Tools > DEPT Addons > Component Audit > Reports.";
+
     private static final Logger LOG = LoggerFactory.getLogger(InboxNotifier.class);
 
     @Override
     public List<String> runFinished(ResourceResolver resolver, AuditRun run) throws NotificationException {
+        if (run.getRequestedBy().isEmpty()) {
+            return Collections.emptyList();
+        }
         TaskManager tasks = resolver.adaptTo(TaskManager.class);
         if (tasks == null) {
             throw new NotificationException("The Inbox is not available on this instance.", null);
         }
-        Set<String> readers = new LinkedHashSet<String>();
-        if (!run.getRequestedBy().isEmpty()) {
-            readers.add(run.getRequestedBy());
+        try {
+            Task task = tasks.getTaskManagerFactory().newTask("Notification");
+            task.setName(title(run));
+            task.setDescription(description(run));
+            task.setCurrentAssignee(run.getRequestedBy());
+            return Collections.singletonList(tasks.createTask(task).getId());
+        } catch (TaskManagerException e) {
+            throw new NotificationException("The Inbox notification could not be created.", e);
         }
-        if (run.getState() == RunState.SUCCEEDED) {
-            readers.add(TECH_GROUP);
-            readers.add(BUSINESS_GROUP);
-        }
-        List<String> sent = new ArrayList<String>();
-        TaskManagerException failure = null;
-        for (String reader : readers) {
-            try {
-                Task task = tasks.getTaskManagerFactory().newTask(TASK_TYPE);
-                task.setName(title(run.getState()));
-                task.setDescription(run.getMessage() + " Run " + run.getId() + ".");
-                task.setCurrentAssignee(reader);
-                sent.add(tasks.createTask(task).getId());
-            } catch (TaskManagerException e) {
-                LOG.warn("Audit run {}: one Inbox notification could not be created", run.getId(), e);
-                failure = e;
-            }
-        }
-        if (sent.isEmpty() && failure != null) {
-            throw new NotificationException("The Inbox notification could not be created.", failure);
-        }
-        return sent;
     }
 
     @Override
@@ -75,16 +60,34 @@ public final class InboxNotifier implements RunNotifier {
         }
     }
 
-    private static String title(RunState state) {
+    /** What happened and to which projects, such as "Component Audit finished: dept-a, dept-b". */
+    private static String title(AuditRun run) {
+        String projects = "";
+        try {
+            projects = ": " + String.join(", ", run.getRequest(AuditLimits.DEFAULTS).getProjects());
+        } catch (IllegalArgumentException e) {
+            // a damaged record still gets its news, without the names
+            LOG.debug("Audit run {}: its projects cannot be read", run.getId(), e);
+        }
+        return "Component Audit " + outcome(run.getState()) + projects;
+    }
+
+    /** Why a run did not succeed comes from its record; then where to look. */
+    private static String description(AuditRun run) {
+        String why = run.getState() == RunState.SUCCEEDED ? "" : run.getMessage();
+        return why.isEmpty() ? WHERE : why + " " + WHERE;
+    }
+
+    private static String outcome(RunState state) {
         switch (state) {
             case SUCCEEDED:
-                return "Component Audit finished";
+                return "finished";
             case REJECTED:
-                return "Component Audit not started";
+                return "not started";
             case STOPPED:
-                return "Component Audit stopped";
+                return "stopped";
             default:
-                return "Component Audit failed";
+                return "failed";
         }
     }
 }

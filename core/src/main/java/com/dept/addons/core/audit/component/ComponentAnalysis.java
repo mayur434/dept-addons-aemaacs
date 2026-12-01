@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** What the analyse stage concludes about the components of a run. Stored as {@code analysis.json.gz}. */
+/** What the analyse stage concludes about the components of a run: {@code components} of the result of the run. */
 public final class ComponentAnalysis {
 
     /** Raised when the stored shape changes in a way a reader must know about. */
@@ -59,7 +59,8 @@ public final class ComponentAnalysis {
         return analysis;
     }
 
-    private static boolean selected(ComponentInfo c, List<String> types, List<String> groups) {
+    /** Whether a component passes the component filters; with no filter, every component does. */
+    public static boolean selected(ComponentInfo c, List<String> types, List<String> groups) {
         if (types.isEmpty() && groups.isEmpty()) {
             return true;
         }

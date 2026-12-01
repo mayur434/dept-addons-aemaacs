@@ -20,6 +20,7 @@ public final class Duplicates {
     public static final int THRESHOLD = 50;
     private static final int NEAR = 80;
     private static final int LARGEST_SCRIPT_GROUP = 25;
+    private static final int NAMED_FILES = 4;
 
     private Duplicates() {
     }
@@ -70,6 +71,43 @@ public final class Duplicates {
             }
         });
         return found;
+    }
+
+    /**
+     * Says which copy of each pair to keep and what to do, with the reference engine's sentences.
+     *
+     * @param instances resource type to number of instances in content; null when the run did not look for usage
+     */
+    public static void advise(List<Duplicate> duplicates, Map<String, Integer> instances) {
+        for (Duplicate d : duplicates) {
+            d.usageA = instancesOf(instances, d.componentA);
+            d.usageB = instancesOf(instances, d.componentB);
+            boolean keepA = d.usageA >= d.usageB;
+            d.canonical = keepA ? d.componentA : d.componentB;
+            String other = keepA ? d.componentB : d.componentA;
+            String note = instances == null ? ""
+                    : " (" + Math.max(d.usageA, d.usageB) + " vs " + Math.min(d.usageA, d.usageB) + " instance(s))";
+            if ("exact".equals(d.kind)) {
+                d.remediation = "cross-site".equals(d.scope)
+                        ? "Identical after ignoring site names. Keep " + d.canonical + note + ": repoint " + other
+                                + " content to it and delete the copy, or move it to a shared component library."
+                        : "Identical copy in the same site. Keep " + d.canonical + note + ", repoint " + other
+                                + " content and delete the copy.";
+            } else {
+                String files = d.differingFiles.isEmpty() ? "no files"
+                        : String.join(", ", d.differingFiles.subList(0, Math.min(NAMED_FILES, d.differingFiles.size())));
+                d.remediation = "Differs in: " + files + (d.differingFiles.size() > NAMED_FILES ? ", \u2026" : "") + ". "
+                        + (d.similarity >= NEAR
+                                ? "Fold the differences into " + d.canonical + note + " using dialog options or policies, then retire "
+                                        + other + "."
+                                : "Review manually; consolidation is only worthwhile if the differences are cosmetic.");
+            }
+        }
+    }
+
+    private static int instancesOf(Map<String, Integer> instances, String resourceType) {
+        Integer found = instances == null ? null : instances.get(resourceType);
+        return found == null ? 0 : found.intValue();
     }
 
     /** Component names present in two or more projects. */

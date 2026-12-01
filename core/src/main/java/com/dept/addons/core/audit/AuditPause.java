@@ -24,6 +24,9 @@ public final class AuditPause {
     static final String FAILURES = "failures";
     static final String PAUSED_SINCE = "pausedSince";
     static final String ALERT = "pauseAlert";
+    /** Marks that someone is sending the alert; after a while the sender counts as lost. */
+    private static final String SENDING = "sending@";
+    private static final long SENDING_LIMIT_MILLIS = 600000L;
 
     private AuditPause() {
     }
@@ -75,7 +78,9 @@ public final class AuditPause {
                 }
             }
         }
-        return new State(since == null ? null : Instant.ofEpochMilli(since.longValue()), failures, values.get(ALERT, String.class));
+        String alert = values.get(ALERT, String.class);
+        return new State(since == null ? null : Instant.ofEpochMilli(since.longValue()), failures,
+                alert == null || alert.startsWith(SENDING) ? null : alert);
     }
 
     /** Counts a failed run, and pauses when there are too many in a row. The caller commits. */
@@ -102,6 +107,48 @@ public final class AuditPause {
         ModifiableValueMap gate = gate(resolver);
         if (gate != null && !gate.containsKey(PAUSED_SINCE)) {
             gate.remove(FAILURES);
+        }
+    }
+
+    /**
+     * Takes the sending of the alert, so that two callers never tell the administrators twice. False if it was sent, is being
+     * sent, or another caller took it in the same moment. Commits.
+     */
+    public static boolean claimAlert(ResourceResolver resolver, Instant now) {
+        resolver.refresh();
+        ModifiableValueMap gate = gate(resolver);
+        if (gate == null || !gate.containsKey(PAUSED_SINCE)) {
+            return false;
+        }
+        String alert = gate.get(ALERT, String.class);
+        if (alert != null && (!alert.startsWith(SENDING) || now.toEpochMilli() - since(alert) < SENDING_LIMIT_MILLIS)) {
+            return false;
+        }
+        gate.put(ALERT, SENDING + now.toEpochMilli());
+        try {
+            resolver.commit();
+            return true;
+        } catch (PersistenceException e) {
+            resolver.revert();
+            return false;
+        }
+    }
+
+    private static long since(String sending) {
+        try {
+            return Long.parseLong(sending.substring(SENDING.length()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Gives the claim back after a failed send, so that a later call tries again. Commits. */
+    public static void releaseAlert(ResourceResolver resolver) throws PersistenceException {
+        resolver.refresh();
+        ModifiableValueMap gate = gate(resolver);
+        if (gate != null && gate.get(ALERT, "").startsWith(SENDING)) {
+            gate.remove(ALERT);
+            resolver.commit();
         }
     }
 

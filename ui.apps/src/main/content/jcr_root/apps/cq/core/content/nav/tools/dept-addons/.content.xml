@@ -17,11 +17,11 @@
         id="dept-addons-component-audit"
         href="/apps/dept-addons/consoles/component-audit.html"
         icon="graphBarVertical">
-        <!-- shown only to people who may use the audit -->
+        <!-- shown only to the three audit groups (repoinit grants them this one node) -->
         <granite:rendercondition
             jcr:primaryType="nt:unstructured"
             sling:resourceType="granite/ui/components/coral/foundation/renderconditions/privilege"
-            path="/var/dept-addons/audit/control"
-            privileges="[jcr:modifyProperties]"/>
+            path="/var/dept-addons/audit/access"
+            privileges="[jcr:read]"/>
     </component-audit>
 </jcr:root>

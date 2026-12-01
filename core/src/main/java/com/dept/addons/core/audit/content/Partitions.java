@@ -1,0 +1,176 @@
+package com.dept.addons.core.audit.content;
+
+import com.dept.addons.core.audit.query.AuditQuery;
+import com.dept.addons.core.audit.query.ContentSearch;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import javax.jcr.RepositoryException;
+import org.apache.sling.api.resource.Resource;
+
+/**
+ * Runs a query so that no single execution reads more than a set number of rows: a folder with a larger result is split into
+ * its sub-folders, and those again, as far as needed. A search below a folder leaves the folder itself out, so each child of a
+ * split folder is looked at directly as well. The results of one part are handed on only when that part is complete.
+ */
+final class Partitions {
+
+    private final Reading reading;
+    /** Facet counts already asked for, by folder. */
+    private final Map<String, Map<String, Long>> counted = new HashMap<String, Map<String, Long>>();
+
+    Partitions(Reading reading) {
+        this.reading = reading;
+    }
+
+    /**
+     * @param value    the value of the query's binding, or null
+     * @param done     parts that are finished and are skipped; finished parts are added
+     * @param split    parts known to need splitting
+     * @param results  gets the paths of one finished part
+     * @param expected the number of results if the facets told, otherwise null
+     */
+    void search(AuditQuery query, String root, String value, Long expected, Set<String> done, Set<String> split,
+            Consumer<List<String>> results) throws RepositoryException, IOException {
+        part(query, root, root, value, expected, done, split, results);
+    }
+
+    private void part(AuditQuery query, String root, String folder, String value, Long expected, Set<String> done, Set<String> split,
+            Consumer<List<String>> results) throws RepositoryException, IOException {
+        String unit = query.name() + "|" + folder + "|" + (value == null ? "" : value);
+        if (done.contains(unit)) {
+            return;
+        }
+        reading.betweenBatches();
+        int most = reading.limits.queryRows;
+        if (!split.contains(unit) && (expected == null || expected.longValue() <= most)) {
+            final List<String> found = new ArrayList<String>();
+            boolean complete;
+            try {
+                complete = reading.search.find(query, root, folder, value, most, new Consumer<String>() {
+                    @Override
+                    public void accept(String path) {
+                        reading.indexRow();
+                        found.add(path);
+                    }
+                });
+            } catch (ContentSearch.ReadLimitException e) {
+                complete = false;
+            }
+            if (complete) {
+                results.accept(found);
+                finish(unit, done);
+                return;
+            }
+        }
+        split.add(unit);
+        List<Resource> children = children(folder);
+        String own = unit + "|children";
+        if (!done.contains(own)) {
+            List<String> matching = new ArrayList<String>();
+            for (Resource child : children) {
+                reading.read();
+                if (matches(query, child, value)) {
+                    matching.add(child.getPath());
+                }
+            }
+            results.accept(matching);
+            finish(own, done);
+        }
+        for (Resource child : children) {
+            Long below = null;
+            if (query == AuditQuery.NODES_OF_TYPE) {
+                Long count = types(root, child.getPath()).get(value);
+                if (count == null) {
+                    continue;
+                }
+                below = count;
+            }
+            part(query, root, child.getPath(), value, below, done, split, results);
+        }
+        finish(unit, done);
+    }
+
+    private void finish(String unit, Set<String> done) throws IOException {
+        done.add(unit);
+        reading.data.checkpointIfDue();
+    }
+
+    /**
+     * The resource types below a folder with their numbers, from the facets; a folder too large for one query is added up from
+     * its children.
+     */
+    Map<String, Long> types(String root, String folder) throws RepositoryException {
+        Map<String, Long> known = counted.get(folder);
+        if (known != null) {
+            return known;
+        }
+        reading.betweenBatches();
+        reading.read();
+        Map<String, Long> types;
+        try {
+            types = reading.search.resourceTypes(root, folder);
+        } catch (ContentSearch.ReadLimitException e) {
+            types = new LinkedHashMap<String, Long>();
+            for (Resource child : children(folder)) {
+                reading.read();
+                if (isContent(child)) {
+                    count(types, child.getValueMap().get("sling:resourceType", String.class), 1L);
+                }
+                for (Map.Entry<String, Long> below : types(root, child.getPath()).entrySet()) {
+                    count(types, below.getKey(), below.getValue().longValue());
+                }
+            }
+        }
+        counted.put(folder, types);
+        return types;
+    }
+
+    private static void count(Map<String, Long> types, String type, long more) {
+        if (type != null) {
+            Long before = types.get(type);
+            types.put(type, Long.valueOf(more + (before == null ? 0L : before.longValue())));
+        }
+    }
+
+    private List<Resource> children(String folder) {
+        List<Resource> children = new ArrayList<Resource>();
+        Resource resource = reading.resolver.getResource(folder);
+        if (resource != null) {
+            for (Resource child : resource.getChildren()) {
+                // access control lists are not content
+                if (!child.getName().startsWith("rep:")) {
+                    children.add(child);
+                }
+            }
+        }
+        return children;
+    }
+
+    /** What the query itself would say about this one node. */
+    private static boolean matches(AuditQuery query, Resource node, String value) {
+        switch (query) {
+            case PAGES:
+                return "cq:Page".equals(node.getValueMap().get("jcr:primaryType", String.class));
+            case NODES_OF_TYPE:
+                return isContent(node) && value.equals(node.getValueMap().get("sling:resourceType", String.class));
+            case PAGES_OF_TEMPLATE:
+                return "cq:PageContent".equals(node.getValueMap().get("jcr:primaryType", String.class))
+                        && value.equals(node.getValueMap().get("cq:template", String.class));
+            case FRAGMENT_REFERENCES:
+                return isContent(node) && node.getValueMap().containsKey("fragmentVariationPath");
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isContent(Resource node) {
+        String type = node.getValueMap().get("jcr:primaryType", String.class);
+        return "nt:unstructured".equals(type) || "cq:PageContent".equals(type);
+    }
+}

@@ -6,6 +6,32 @@ per repository and is published next to every release.
 ## [Unreleased]
 
 ### Added
+- Component Audit reads content: how components and templates are used, pages (live or not), Experience Fragments and
+  references to things that do not exist. It reads at a limited speed and pauses while the server is busy.
+- Component Audit reports: a Technical Audit for developers and a Business Summary for account and project managers, as Excel
+  files (a ZIP of CSV files where Excel cannot be made). The Business Summary has a status per metric, health scores, a quality
+  score per component, a table per site and the trend since an earlier comparable audit, and can also be read in the console.
+- Component Audit console tabs for administrators: New audit, Reports, Delivery (which reports, who is told, how long runs are
+  kept, email) and Benchmarks, plus Help. Technical and business readers get Reports and Help, and each group downloads only
+  its own report (administrators both).
+- Component Audit reuse: when a recent audit (up to 7 days by default) already answers a question exactly, its results can be
+  used instead. Nothing is read again and it does not count towards the run limit.
+- Component Audit email of the Business Summary to people without an AEM login. Off until it is switched on for the
+  environment with the allowed email domains, the AEM mail service is configured and the workflow "DEPT Addons - Component
+  Audit email" is synced once.
+- Component Audit user manual on the Help tab; a team can replace it with its own file in Assets. Nothing of it reaches Publish.
+
+### Changed
+- Component Audit is for AEM as a Cloud Service and AEM 6.5 LTS. On 6.5 it is switched on with the environment variable or the
+  OSGi configuration, and its service user gets ordinary access rules.
+
+### Fixed
+- Component Audit, found in the first live runs: it no longer logs a warning for every page when asking for the page language
+  (the language is empty when neither the page nor its path names one); it no longer pauses a healthy server, because it now
+  watches long-lived memory instead of the whole memory; a "Complete content usage" audit includes Experience Fragments unless
+  they are unticked.
+
+### Added
 - Component Audit analyses components (Component usage, Code health, Complete content usage): kind, dialogs, duplicates and
   names shared by projects; totals are shown on the run. Content is not read yet.
 

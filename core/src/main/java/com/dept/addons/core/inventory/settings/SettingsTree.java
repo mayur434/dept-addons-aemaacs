@@ -11,7 +11,7 @@ import java.util.Set;
 /**
  * The settings as the repository stores them: a flat set of properties on one node plus one child node per project. Kept
  * as plain maps (values are String, Long, Boolean or String[]) so the conversion in both directions is tested without a
- * repository; {@code SettingsStore} only copies these maps to and from JCR nodes.
+ * repository; {@code SettingsStore} only passes these maps to and from the shared settings store.
  */
 public final class SettingsTree {
 

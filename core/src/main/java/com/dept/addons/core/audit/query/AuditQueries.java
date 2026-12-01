@@ -27,7 +27,43 @@ public final class AuditQueries {
         return String.format(query.getTemplate(), "'" + folder + "'");
     }
 
-    private static Query create(Session session, String statement) throws RepositoryException {
+    /**
+     * The statement for one part of a content folder, used when a folder holds more than one query may read. The folder given
+     * by the request passes {@link PathPolicy} as before. A folder below it is a node name the repository itself returned,
+     * such as {@code jcr:content}; it is written between square brackets, and no name can hold a bracket.
+     *
+     * @throws IllegalArgumentException if the folder is not the content folder or a folder below it
+     */
+    public static String statement(AuditQuery query, String root, String folder) {
+        String whole = statement(query, root);
+        if (root.equals(folder)) {
+            return whole;
+        }
+        if (folder == null || !folder.startsWith(root + "/")) {
+            throw new IllegalArgumentException("Not a folder below " + root + ": " + folder);
+        }
+        for (String name : folder.substring(root.length() + 1).split("/", -1)) {
+            if (!isNodeName(name)) {
+                throw new IllegalArgumentException("Not a folder a query may read: " + folder);
+            }
+        }
+        return String.format(query.getTemplate(), "[" + folder + "]");
+    }
+
+    private static boolean isNodeName(String name) {
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '[' || c == ']' || c == '*' || c == '|' || Character.isISOControl(c)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static Query create(Session session, String statement) throws RepositoryException {
         return session.getWorkspace().getQueryManager().createQuery(statement, Query.JCR_SQL2);
     }
 

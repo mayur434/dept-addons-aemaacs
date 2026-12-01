@@ -1,8 +1,12 @@
 package com.dept.addons.core.audit.run;
 
+import com.dept.addons.core.audit.AuditFocus;
 import com.dept.addons.core.audit.AuditLimits;
 import com.dept.addons.core.audit.AuditRequest;
 import com.dept.addons.core.audit.AuditStage;
+import com.dept.addons.core.audit.result.ReadVolume;
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,10 +33,21 @@ public final class AuditRun {
     static final String STOP_REQUESTED = "stopRequestedBy";
     static final String STAGES = "stageLog";
     static final String NOTIFIED = "notificationIds";
+    /** Set, and saved, before the notification is sent: whoever finds it leaves the run alone. */
+    static final String NOTIFY_CLAIM = "notificationClaim";
     static final String NOTIFY_PROBLEM = "notificationProblem";
     static final String SCHEDULED_FOR = "scheduledFor";
     static final String DELETE_BY = "deleteRequestedBy";
     static final String COUNTS = "counts";
+    static final String VOLUME = "readVolume";
+    static final String EMAIL_STATE = "emailState";
+    static final String EMAIL_MESSAGE = "emailMessage";
+    static final String EMAIL_RECIPIENTS = "emailRecipients";
+    static final String EMAIL_AT = "emailAt";
+    static final String SOURCE_RUNS = "sourceRunIds";
+    static final String BASED_ON = "basedOnRunId";
+    static final String BASED_ON_READ_AT = "basedOnReadAt";
+    static final String ADDON_VERSION = "addonVersion";
 
     private final Resource resource;
 
@@ -135,6 +150,20 @@ public final class AuditRun {
         write().put(COUNTS, entries.toArray(new String[0]));
     }
 
+    /** How much the run read, as its result says; null while nothing was recorded. */
+    public ReadVolume getVolume() {
+        String stored = read().get(VOLUME, String.class);
+        try {
+            return stored == null ? null : new Gson().fromJson(stored, ReadVolume.class);
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
+    void volume(ReadVolume volume) {
+        write().put(VOLUME, new Gson().toJson(volume));
+    }
+
     /** Who asked to stop the run, or null. */
     public String getStopRequestedBy() {
         return read().get(STOP_REQUESTED, String.class);
@@ -153,6 +182,73 @@ public final class AuditRun {
 
     public String getNotificationProblem() {
         return read().get(NOTIFY_PROBLEM, String.class);
+    }
+
+    /** What happened to the email of the summary; null for a run that was not to be emailed. */
+    public EmailState getEmailState() {
+        String state = read().get(EMAIL_STATE, String.class);
+        for (EmailState known : EmailState.values()) {
+            if (known.name().equals(state)) {
+                return known;
+            }
+        }
+        return null;
+    }
+
+    /** The email outcome in words, such as "Emailed to 3 addresses."; "" without an email. */
+    public String getEmailMessage() {
+        return read().get(EMAIL_MESSAGE, "");
+    }
+
+    /** How many addresses the email was sent to. */
+    public int getEmailRecipientCount() {
+        return read().get(EMAIL_RECIPIENTS, 0);
+    }
+
+    /** When the email state last changed, or null. */
+    public Instant getEmailAt() {
+        return time(EMAIL_AT);
+    }
+
+    /** Kept runs whose results this run is built from; the clean-up keeps them while this run is unfinished. */
+    public List<String> getSourceRunIds() {
+        return Arrays.asList(read().get(SOURCE_RUNS, new String[0]));
+    }
+
+    /** The run whose kept results a derived run is made from; null for a run that reads the repository itself. */
+    public String getBasedOnRunId() {
+        return read().get(BASED_ON, String.class);
+    }
+
+    /** When the results a derived run is made from were read from the repository; null for another run. */
+    public Instant getBasedOnReadAt() {
+        return time(BASED_ON_READ_AT);
+    }
+
+    /** The version of the add-on that started reading for this run; null for a derived run and one that never started. */
+    public String getAddonVersion() {
+        return read().get(ADDON_VERSION, String.class);
+    }
+
+    /** The stages this run goes through: those of its request, or the short list of a derived run. */
+    public List<AuditStage> getPlan(AuditRequest request) {
+        return getBasedOnRunId() == null ? request.plan() : AuditFocus.derivedPlan();
+    }
+
+    void addonVersion(String version) {
+        write().put(ADDON_VERSION, version);
+    }
+
+    void email(EmailState state, String message, int recipients, Instant now) {
+        ModifiableValueMap values = write();
+        values.put(EMAIL_STATE, state.name());
+        values.put(EMAIL_MESSAGE, message);
+        values.put(EMAIL_RECIPIENTS, Integer.valueOf(recipients));
+        values.put(EMAIL_AT, Long.valueOf(now.toEpochMilli()));
+    }
+
+    void sourceRunIds(List<String> ids) {
+        write().put(SOURCE_RUNS, ids.toArray(new String[0]));
     }
 
     private Instant time(String key) {
@@ -207,6 +303,21 @@ public final class AuditRun {
 
     void deleteRequestedBy(String user) {
         write().put(DELETE_BY, user);
+    }
+
+    /** True while the notification is being sent, and for good once it was. */
+    boolean isNotificationClaimed() {
+        return read().containsKey(NOTIFY_CLAIM);
+    }
+
+    /** @param claim unique to this attempt, so that two attempts saved at the same moment conflict */
+    void claimNotification(String claim) {
+        write().put(NOTIFY_CLAIM, claim);
+    }
+
+    /** Nothing was sent, so a later call may try again. */
+    void releaseNotification() {
+        write().remove(NOTIFY_CLAIM);
     }
 
     void notified(List<String> taskIds) {

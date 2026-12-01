@@ -74,6 +74,27 @@ class DuplicatesTest {
     }
 
     @Test
+    void theMoreUsedCopyIsKeptWithTheReferenceEnginesSentences() {
+        List<Duplicate> found = Duplicates.detect(Arrays.asList(
+                component("a", "hero", "x=1"), component("b", "hero", "x=1")), 50);
+        Duplicates.advise(found, java.util.Collections.singletonMap("b/components/hero", Integer.valueOf(7)));
+        assertEquals("b/components/hero", found.get(0).canonical);
+        assertEquals(0, found.get(0).usageA);
+        assertEquals(7, found.get(0).usageB);
+        assertEquals("Identical after ignoring site names. Keep b/components/hero (7 vs 0 instance(s)): repoint a/components/hero "
+                + "content to it and delete the copy, or move it to a shared component library.", found.get(0).remediation);
+        Duplicates.advise(found, null);
+        assertEquals("a/components/hero", found.get(0).canonical, "usage unknown: the first of the two");
+        assertTrue(found.get(0).remediation.startsWith("Identical after ignoring site names. Keep a/components/hero: repoint"));
+
+        found = Duplicates.detect(Arrays.asList(component("a", "hero", "a=1", "b=2", "c=3", "d=4", "e=5", "f=6", "g=7", "h=8", "i=9",
+                "j=0"), component("a", "card/hero", "a=1", "b=2", "c=3", "d=4", "e=5", "f=0", "g=0", "h=0", "i=0", "j=1")), 50);
+        Duplicates.advise(found, null);
+        assertEquals("Differs in: f, g, h, i, \u2026. Review manually; consolidation is only worthwhile if the differences are "
+                + "cosmetic.", found.get(0).remediation);
+    }
+
+    @Test
     void oneDifferingFileAmongManyIsNotAnExactCopy() {
         assertEquals(99, Duplicates.percent(399, 400));
         assertEquals(100, Duplicates.percent(400, 400));

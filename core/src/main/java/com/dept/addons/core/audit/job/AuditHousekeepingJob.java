@@ -10,6 +10,7 @@ import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.run.Housekeeping;
 import com.dept.addons.core.audit.run.StagePipeline;
 import com.dept.addons.core.audit.run.StageWork;
+import com.dept.addons.core.audit.run.StorageUsage;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,7 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The clean-up of the audit's data, daily and whenever someone deletes a run, on the same ordered queue as the runs, so
+ * The clean-up of the audit's data, daily, whenever a run ends and whenever someone deletes one, on the same ordered queue as the runs, so
  * the two never overlap. Its schedule
  * exists only while the audit is switched on. The component is immediate: a delayed one is activated only when a job asks for
  * it, and no job would ever come to create the schedule.
@@ -56,12 +57,21 @@ public class AuditHousekeepingJob implements JobExecutor {
         @AttributeDefinition(name = "When", description = "Cron expression of the daily clean-up.")
         String cron() default "0 30 3 * * ?";
 
-        @AttributeDefinition(name = "Runs kept", description = "Finished runs kept, newest first. 1 to 20.")
+        @AttributeDefinition(name = "Runs kept", description = "Finished runs kept, last ended first, while the console settings say "
+                + "nothing. Counted apart, this many each: successful runs that read content, successful runs made from kept "
+                + "results, and runs that did not succeed. 1 to 20.")
         int keepRuns() default 10;
 
-        @AttributeDefinition(name = "Days kept", description = "A finished run is removed after this many days. 7 to 365.")
+        @AttributeDefinition(name = "Days kept", description = "A finished run is removed after this many days, while the console "
+                + "settings say nothing. 7 to 365.")
         int keepDays() default 90;
+
+        @AttributeDefinition(name = "Storage warning (MB)", description = "The console warns when the audit stores more than this. "
+                + "1 to 100000.")
+        int storageWarningMb() default DEFAULT_STORAGE_WARNING_MB;
     }
+
+    static final int DEFAULT_STORAGE_WARNING_MB = 200;
 
     @Reference
     private ResourceResolverFactory resolverFactory;
@@ -77,11 +87,13 @@ public class AuditHousekeepingJob implements JobExecutor {
 
     private volatile int keepRuns = 10;
     private volatile int keepDays = 90;
+    private volatile long storageWarningBytes;
 
     @Activate
     void activate(Config config) {
         keepRuns = Math.max(1, Math.min(config.keepRuns(), 20));
         keepDays = Math.max(7, Math.min(config.keepDays(), 365));
+        storageWarningBytes = Math.max(1, Math.min(config.storageWarningMb(), 100000)) * 1024L * 1024L;
         // remove first, so a repeated activation never leaves two schedules
         for (ScheduledJobInfo scheduled : jobManager.getScheduledJobs(TOPIC, 100)) {
             scheduled.unschedule();
@@ -111,6 +123,11 @@ public class AuditHousekeepingJob implements JobExecutor {
             Housekeeping.Report report = Housekeeping.run(resolver, pipeline, keepRuns, Duration.ofDays(keepDays), runtime.staleAfter(),
                     Instant.now());
             LOG.info("Audit clean-up: {}", report);
+            StorageUsage storage = StorageUsage.measure(resolver, storageWarningBytes, Instant.now());
+            if (storage.overLimit) {
+                LOG.warn("Component Audit stores {} bytes, more than the warning limit of {}", Long.valueOf(storage.bytes),
+                        Long.valueOf(storage.limitBytes));
+            }
             return context.result().message(report.toString()).succeeded();
         } catch (LoginException | PersistenceException e) {
             LOG.error("The audit clean-up failed; it runs again tomorrow", e);

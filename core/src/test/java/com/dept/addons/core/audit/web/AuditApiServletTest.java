@@ -54,7 +54,7 @@ class AuditApiServletTest {
     }
 
     private void allowed(boolean yes) throws RepositoryException {
-        when(session.hasPermission(eq(AuditApiServlet.CONTROL), anyString())).thenReturn(yes);
+        when(session.hasPermission(anyString(), anyString())).thenReturn(yes);
     }
 
     private void queueAccepts(boolean yes) {
@@ -73,6 +73,7 @@ class AuditApiServletTest {
         hours.put("fromHour", Integer.valueOf(0));
         hours.put("untilHour", Integer.valueOf(9));
         context.registerInjectActivateService(new com.dept.addons.core.audit.AuditScheduleRules(), hours);
+        context.registerInjectActivateService(new com.dept.addons.core.audit.mail.EmailSetup());
         return context.registerInjectActivateService(new AuditApiServlet());
     }
 
@@ -141,7 +142,7 @@ class AuditApiServletTest {
         MockSlingHttpServletResponse missing = call(servlet, "POST", "start", "focus", "component-usage", "project", "brand-a",
                 "contentRoot", "/content/gone");
         assertEquals(400, missing.getStatus());
-        assertEquals(400, call(servlet, "POST", "start", "focus", "everything").getStatus());
+        assertEquals(400, call(servlet, "POST", "start").getStatus());
         assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
     }
 
@@ -195,10 +196,10 @@ class AuditApiServletTest {
     }
 
     @Test
-    void theConsoleIsOfferedTheFocusesAndTheProjectsTheCallerCanRead() throws Exception {
+    void theConsoleIsOfferedTheProjectsTheCallerCanRead() throws Exception {
         context.create().resource("/content/experience-fragments/brand-a");
         JsonObject body = json(call(servlet("true"), "GET", "projects"));
-        assertEquals(5, body.getAsJsonArray("focuses").size());
+        assertTrue(!body.has("focuses"), body.toString());
         assertEquals(4, body.get("maxProjects").getAsInt());
         JsonObject first = body.getAsJsonArray("projects").get(0).getAsJsonObject();
         assertEquals("brand-a", first.get("name").getAsString());
@@ -224,7 +225,12 @@ class AuditApiServletTest {
                 "contentRoot", "/content/brand-a"));
         assertEquals(true, blocked.get("valid").getAsBoolean());
         assertEquals(false, blocked.get("canStart").getAsBoolean());
-        assertEquals("An audit is already queued or running.", blocked.get("blockedBy").getAsString());
+        assertTrue(blocked.get("blockedBy").getAsString()
+                .startsWith("A run for the same projects and folders is already queued or running"));
+        JsonObject other = json(call(servlet, "POST", "validate", "project", "brand-b", "contentRoot", "/content/brand-b"));
+        assertEquals("An audit is already queued or running.", other.get("blockedBy").getAsString());
+        assertEquals("busy", other.get("blockCode").getAsString());
+        assertEquals("same", blocked.get("blockCode").getAsString());
     }
 
     @Test
@@ -232,9 +238,10 @@ class AuditApiServletTest {
         AuditApiServlet servlet = servlet("true");
         start(servlet);
         JsonObject run = json(call(servlet, "GET", "runs")).getAsJsonArray("runs").get(0).getAsJsonObject();
-        assertEquals("Component usage", run.get("focus").getAsString());
+        assertTrue(!run.has("focus"), run.toString());
         assertEquals("brand-a", run.getAsJsonArray("projects").get(0).getAsString());
-        assertEquals(6, run.getAsJsonArray("plan").size());
+        assertEquals(7, run.getAsJsonArray("steps").size());
+        assertEquals("prepare", run.getAsJsonArray("steps").get(0).getAsJsonObject().get("id").getAsString());
     }
 
     private static final java.time.ZoneId INDIA = java.time.ZoneId.of("Asia/Kolkata");
@@ -274,7 +281,10 @@ class AuditApiServletTest {
         assertTrue(response.getOutputAsString().contains("between 00:00 and 09:00 IST"));
         MockSlingHttpServletResponse noDate = call(servlet, "POST", "validate", "focus", "component-usage", "project", "brand-a",
                 "contentRoot", "/content/brand-a", "when", "schedule");
-        assertTrue(noDate.getOutputAsString().contains("Choose the date and time"));
+        assertTrue(noDate.getOutputAsString().contains("Choose the date to start."));
+        assertTrue(noDate.getOutputAsString().contains("\"field\":\"scheduledTime\""));
+        JsonObject slot = json(noDate).getAsJsonObject("nextSlot");
+        assertTrue(slot.get("time").getAsString().compareTo("09:00") < 0, slot.toString());
         assertTrue(RunStore.list(context.resourceResolver()).isEmpty());
     }
 
