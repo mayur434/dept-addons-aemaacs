@@ -42,13 +42,11 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Repository
 
-### Before the next push or release
+### Publishing
 
 | # | Item | Why it matters | Added |
 | --- | --- | --- | --- |
 | R3 | Decide the licence, or whether the repositories and the documentation site stay public | The README says nothing may be made public until the licence is decided; both repositories and the site are public | 2026-12-01 |
-| R4 | Rewrite [PUBLIC-CONTEXT.md](PUBLIC-CONTEXT.md) | It still describes a walking skeleton with no add-on, and it is published next to every release | 2026-12-01 |
-| R5 | Tidy the Unreleased section of the change log | Under Added it still lists the two reports and the tabs that were removed, and it is published next to every release | 2026-12-01 |
 | R6 | After the documentation site is published, open the console's Documentation link on both platforms | The Component Audit pages are not on the public site yet, so the link answers "not found" | 2026-12-01 |
 
 ### Housekeeping
