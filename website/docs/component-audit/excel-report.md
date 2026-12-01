@@ -7,6 +7,18 @@ title: The Excel report
 Each finished run makes **one workbook**. Audit administrators and developers download it. Business readers see the
 results [on screen](console.md#results-on-screen).
 
+![The Overview sheet: the run, the health score and one score for each area](/img/audit/excel-overview.png)
+
+## Read it in five steps
+
+1. **Overview.** Start with the overall health and the areas that are **At risk**.
+2. **What needs attention.** Each finding says what to do, the effort, and where to look.
+3. **Issues.** Filter by **Finding** to get the exact components, pages or templates to work on.
+4. **Components and Component usage.** Before removing a component, filter by it to see every place that holds it.
+5. **Metrics.** For each number: how it is counted, its target and why it matters.
+
+![The Components sheet: one row for each component, with its use and quality](/img/audit/excel-components.png)
+
 ## File
 
 The name is `Component-Audit-<projects>-<date>.xlsx`. The date is the day the content was read (UTC). A very long list

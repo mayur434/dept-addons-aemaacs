@@ -7,6 +7,7 @@ title: Email and notifications
 ## Inbox notification
 
 Each run sends **exactly one** AEM Inbox notification, to the person who started or scheduled it. Nobody else gets it.
+For a [repeating audit](scheduling.md#repeating-audits), it goes to the user or group that its configuration names.
 
 | Title | When |
 | --- | --- |

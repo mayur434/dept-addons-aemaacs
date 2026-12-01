@@ -4,24 +4,35 @@ title: Library page
 
 # Library page
 
-## What visitors see
+The page your visitors use. It is built for you once, and after that it is yours.
 
-**Listing:** a card per component, with search, category chips, sorting and favourites. Favourites are kept in the
-visitor's browser. Keys: `/` search, `f` favourites, `?` help.
+![The listing](/img/library/page.png)
 
-**Component page:**
+## Find a component
 
-- **Overview:** what it is, what it is built on, where it is used
-- **Authoring options:** every dialog option with property name, data type, default, validation, limits, choices and
-  tooltip
-- **Template settings:** what template authors can set
-- **Technical details:** where each part is defined, the inheritance chain, editor behaviour, files, properties and code
-  to copy
-- **README and pictures**, when added
+| To | Do this |
+| --- | --- |
+| Search | Type in the search box, or press `/` first |
+| Narrow the list | Choose a category chip |
+| Change the order | **Sort**: latest updated, most used or name |
+| Keep favourites | Star a card. Press `f` to show only favourites. They stay in your browser. |
+| See the keys | Press `?` |
+
+## Read a component page
+
+![The page of one component](/img/library/component.png)
+
+| Section | Shows |
+| --- | --- |
+| **Overview** | What it is, what it is built on, where it is used |
+| **Authoring options** | Every dialog option with property name, data type, default, validation, limits, choices and tooltip |
+| **Template settings** | What template authors can set |
+| **Technical details** | Where each part is defined, the inheritance chain, editor behaviour, files, properties and code to copy |
+| **README and pictures** | Your own text and images, when [added](document-components.md) |
 
 The cards are drawn in the browser, so the page needs JavaScript. The page asks search engines not to index it.
 
-## Addresses
+## Share a link
 
 | Page | Address |
 | --- | --- |
@@ -31,24 +42,31 @@ The cards are drawn in the browser, so the page needs JavaScript. The page asks 
 
 `?sections=` can only hide sections. It cannot show one that is switched off in the console.
 
-## Edit the page
+## Change the top and the footer
 
-Open the library page in the Sites page editor. You can change the **top** (tag, title, text) and the **footer**. The rest
-of the page is fixed. Publish the page afterwards; no refresh is needed.
+1. Open the library page in the Sites page editor.
+2. Edit the **top** (tag, title, text) or the **footer**. The rest of the page is fixed.
+3. Publish the page. No refresh is needed.
 
-## Brand
+## Change the brand
 
-In Sites, select the page, open **Properties**, tab **Library brand**. Choose **DEPT** (black and white) or **Client**
-(navy and teal), save and publish. A project can add its own brand by copying the client library `site-brand-client` and
-its colour tokens (`--dept-lib-*`). A project's own client libraries can be assigned in the page policy.
+1. In Sites, select the library page and open **Properties**.
+2. On the tab **Library brand**, choose **DEPT** (black and white) or **Client** (navy and teal).
+3. Save and publish.
 
-## Update the template
+A project can add its own brand by copying the client library `site-brand-client` and its colour tokens (`--dept-lib-*`). A
+project's own client libraries can be assigned in the page policy.
 
-Installing a new version never replaces a page template that already exists. After an upgrade, open the console's **Page**
-tab. When it says a newer template is available, press **Update template** and confirm.
+## Update the page template after an upgrade
 
-- Your own client libraries and policies are kept.
-- A copy of the old template is saved first (the newest 5 are kept) under
-  `/conf/dept-addons/component-inventory/template-backups`.
-- If publishing is on, the template and the library page are also published. **Unpublished edits on that page are
-  published with it.**
+Installing a new version never replaces a page template that already exists.
+
+1. Open the console's **Page** tab.
+2. When it says a newer template is available, press **Update template**.
+3. Confirm.
+
+| What happens | Detail |
+| --- | --- |
+| Kept | Your own client libraries and policies |
+| Backed up | A copy of the old template (the newest 5 are kept) under `/conf/dept-addons/component-inventory/template-backups` |
+| Published | If publishing is on, the template and the library page are published too. **Unpublished edits on that page go with it.** |

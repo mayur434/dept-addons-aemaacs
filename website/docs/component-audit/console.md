@@ -27,6 +27,8 @@ The server checks the role on every request. Times are shown in the time zone of
 
 ## Run audit
 
+![The Run audit tab: projects, folders, time and the box that says what will happen](/img/audit/run.png)
+
 ### Projects
 
 | Item | Rule |
@@ -89,6 +91,8 @@ Suggestions are only existing folders.
 
 When you choose **Schedule once**, the next free slot is filled in. **Use this time** applies it again.
 
+![Scheduling a run once](/img/audit/schedule.png)
+
 ### The bottom line and the button
 
 | It says | Meaning |
@@ -105,6 +109,8 @@ always reads the content again.
 If you choose **Now** while another audit is scheduled, the console warns that this may use the run it needs.
 
 ## Reports
+
+![The Reports tab](/img/audit/reports.png)
 
 | Section | Holds |
 | --- | --- |
@@ -144,6 +150,8 @@ While audits are paused, audit administrators see the errors and a **Resume audi
 
 ### Results on screen
 
+![Results on screen](/img/audit/results.png)
+
 | Part | Content |
 | --- | --- |
 | **Health** | Overall score and one score for each area, 0 to 100 |
@@ -159,6 +167,8 @@ messages that could contain a repository path are replaced by a short sentence.
 
 Audit administrators only. Nothing is saved until you press **Save settings**. The server checks while you type. A run
 takes a copy of the settings when it starts, so a change never affects a run under way.
+
+![The Settings tab: retention, email and this environment, with a repeating audit](/img/audit/settings.png)
 
 ### Keeping reports
 
@@ -182,8 +192,9 @@ can only be kept while email is off.
 
 ### This environment
 
-Read only: **Run limit**, **Runs left now**, **Scheduled runs start** and **Storage used**. Storage is measured by the
-daily clean-up.
+Read only: **Run limit**, **Runs left now**, **Scheduled runs start**, **Storage used** and
+[**Repeating audits**](scheduling.md#repeating-audits) with the next start of each. Storage is measured by the daily
+clean-up. A run made by a repeating audit shows **repeating audit** and its name instead of a person.
 
 ### Saving
 

@@ -4,6 +4,15 @@ title: Administration
 
 # Administration
 
+## Give someone access
+
+1. Open **Tools > Security > Groups** on Author.
+2. Edit one of `dept-addons-audit-admins`, `dept-addons-audit-tech` or `dept-addons-audit-business` and add the person or
+   their group.
+3. For an audit administrator, also give **read** access to `/apps/<project>` and to the site and fragment folders. The
+   audit groups do not include it.
+4. Ask them to open **Tools > DEPT Addons > Component Audit** and check that they see the tabs of their role.
+
 ## Groups and permissions
 
 The package creates three groups under `/home/groups/dept-addons` on Author.
@@ -44,10 +53,10 @@ PIDs below start with `com.dept.addons.core.audit`.
 
 ### Per run mode
 
-Run modes `config.author.dev`, `.rde`, `.sdk` and `.stage` replace the default. `config.author.prod` repeats it. An
-environment with none of these run modes gets the default.
+`config.author.prod` holds production back. Every other Author gets the default; `config.author.stage`, `.dev`, `.rde` and
+`.sdk` hold the same values, ready to be changed for one environment.
 
-| PID and property | Default and `prod` | `stage`, `dev`, `rde`, `sdk` | Allowed |
+| PID and property | Production (`prod`) | Every other Author | Allowed |
 | --- | --- | --- | --- |
 | `AuditRunCap` `maxRuns` | 1 | 10 | 1 to 24 |
 | `AuditRunCap` `windowHours` | 72 | 24 | 1 to 720 |
@@ -77,6 +86,8 @@ An unusable run limit becomes 1 run in 72 hours.
 | `mail.EmailSetup` | `email.enabled` | `false` | Allows email on this environment |
 | | `email.allowedDomains` | empty | Domains that may receive email |
 | `job.AuditStageJob` | none | | Present so that the job runs on Author only |
+| `job.RepeatingAuditJob` | none | | Present so that the job runs on Author only |
+| `job.RepeatingAudit~<name>` | see [Repeating audits](scheduling.md#repeating-audits) | none shipped | One factory configuration for each repeating audit. Not on production. |
 | `web.AuditApiServlet` | none | | Present so that the console API exists on Author only |
 | `mail.EmailBusinessSummaryProcess` | none | | Present so that the email step exists on Author only |
 

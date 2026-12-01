@@ -4,6 +4,16 @@ title: Administration
 
 # Administration
 
+## Give someone access
+
+1. Open **Tools > Security > Groups** on Author and edit `dept-addons-administrators`.
+2. Add the person or their group.
+3. Give them **read** access to `/apps/<project>`, the project's pages, assets and `/conf` folder. The add-on's group does
+   not include it.
+4. If they should publish the library, give them the right to publish the library page folder.
+5. Ask them to open **Tools > DEPT Addons > Component Library Setup** and pick the project. Every folder should show a
+   green tick.
+
 ## Permissions
 
 The package creates the group `dept-addons-administrators`.

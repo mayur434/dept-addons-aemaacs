@@ -11,7 +11,7 @@ const sidebars = {
       group('Get started', ['install', 'quick-start']),
       group('Use it', ['console', 'document-components', 'library-page', 'refresh-and-publish']),
       group('Run it', ['administration', 'troubleshooting']),
-      group('Develop it', ['architecture', 'contributing', 'validation']),
+      group('Tech and development', ['tech-stack', 'architecture', 'platforms', 'contributing', 'validation']),
     ]),
     addon('Component Audit', 'component-audit/overview', [
       group('Get started', [
@@ -27,8 +27,10 @@ const sidebars = {
         'component-audit/email-and-notifications',
       ]),
       group('Run it', ['component-audit/administration', 'component-audit/troubleshooting']),
-      group('Develop it', [
+      group('Tech and development', [
+        'component-audit/tech-stack',
         'component-audit/architecture',
+        {type: 'ref', id: 'platforms'},
         {type: 'ref', id: 'contributing'},
         'component-audit/validation',
       ]),

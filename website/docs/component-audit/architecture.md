@@ -14,7 +14,7 @@ another add-on.
 | --- | --- |
 | (root) | Request rules and limits, switch, run limit, gate, pause, schedule rules, stages |
 | `web` | Console API, access, validation, folder suggestions |
-| `job` | Sling jobs for the stages and the clean-up |
+| `job` | Sling jobs for the stages, the clean-up and repeating audits |
 | `run` | Run records and files, moving between stages, retention |
 | `query` | Every repository query, each with a named index |
 | `component` | Reading components, classification, duplicates |
@@ -27,16 +27,16 @@ another add-on.
 
 ## Data flow
 
-```text
-Console (Author) -> validate -> run record -> job queue
-  prepare     checks, indexes, run lock and limit, copy of the settings
-  components  reads /apps/<project>/components
-  usage       indexed queries, then pages, templates and policies
-  templates   what usage has not already read
-  fragments   Experience Fragments and the places that include them
-  analyse     reads only the stage files, writes the result
-  report      summary and Excel workbook
-  finalise    marks success, sends the notification, starts the email
+```mermaid
+flowchart TD
+  S["Console or repeating audit: validate, store the run, queue it"] --> P["<b>prepare</b>: checks, indexes, run lock and limit, copy of the settings"]
+  P --> C["<b>components</b>: reads the projects' components in /apps"]
+  C --> U["<b>usage</b>: indexed queries, then pages, templates and policies"]
+  U --> T["<b>templates</b>: what usage has not already read"]
+  T --> F["<b>fragments</b>: Experience Fragments and the places that include them"]
+  F --> A["<b>analyse</b>: reads only the stage files, writes the result"]
+  A --> R["<b>report</b>: summary and Excel workbook"]
+  R --> Z["<b>finalise</b>: success, notification, email"]
 ```
 
 All content questions are answered from the stage files. The analyse and report steps do not read pages again.
@@ -51,7 +51,8 @@ All content questions are answered from the stage files. The analyse and report 
 - A stop request or a switch-off is noticed while a stage works.
 - One **gate** node holds the run lock, the counted starts and the pause. They are changed in one save, so two requests
   cannot start two runs.
-- A scheduled run is a scheduled Sling job.
+- A scheduled run is a scheduled Sling job. A repeating audit is a Sling job on a cron schedule that creates an ordinary run;
+  that run passes the same checks as any other.
 
 A run that does not succeed keeps no results. A successful run removes its stage files.
 
@@ -117,13 +118,6 @@ rules are created on Author only. Verified: nothing of the audit is registered, 
 - The workbook is written row by row to a temporary file.
 - Cell text is protected so that content cannot become a spreadsheet formula.
 
-## Platform differences
+## Platforms
 
-The Java code and the console are the same. The build picks the platform's configuration.
-
-| Subject | AEM as a Cloud Service | AEM 6.5 LTS |
-| --- | --- | --- |
-| Switch on | Cloud Manager variable | Environment variable or OSGi configuration |
-| Service user | Under `system/cq:services`, principal-based access rules | Under `system`, ordinary resource access rules, with `/content/dam` denied |
-| Run modes | Set by the platform | Set them yourself; without them the production rules apply |
-| Index | Deployed with the code, also to Publish | Built on the instance after installation |
+The code is the same on both platforms. What differs is on one page: [AEMaaCS and AEMams](../platforms.md).

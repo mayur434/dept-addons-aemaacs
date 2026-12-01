@@ -4,23 +4,69 @@ title: Quick start
 
 # Quick start
 
-You need to be in `dept-addons-audit-admins`, with read access to the projects. The audit must be
-[switched on](install.md).
+Your first audit, from the Tools menu to the Excel report.
+
+## Before you start
+
+- The audit is [switched on](install.md).
+- You are in `dept-addons-audit-admins`.
+- You can read the code and content of the projects you want to audit.
+
+## Step 1. Open the console
 
 On Author, open **Tools > DEPT Addons > Component Audit**.
 
-1. **Run audit tab, Projects.** Tick 1 to 4 projects.
-2. **Folders.** The site folder and the Experience Fragment folder of each project are filled in when they exist. Check
-   them. Fix anything marked red. A suggested folder is applied with one click.
-3. **When.** Keep **Now**, or choose **Schedule once** with a date and time.
-4. Read the line at the bottom. It says what will happen, or lists what to fix. Press **Run audit** (or
-   **Schedule audit**).
-5. The **Reports** tab shows the run and its progress. You can leave the page.
-6. You get an Inbox notification when the run is finished. Open the report: **View results** or **Download Excel**.
+![Tools > DEPT Addons](/img/tools.png)
 
-Keep the Experience Fragment folders in the run. Without them, a component or a template that is used only inside
-fragments can look unused.
+## Step 2. Choose the projects
 
-On Production only one run is allowed in three days. See [Limits](limits.md).
+On the **Run audit** tab, tick 1 to 4 projects. The counter at the top right shows how many you have chosen.
 
-Next: [The console](console.md) and [The Excel report](excel-report.md).
+## Step 3. Check the folders
+
+The site folder and the Experience Fragment folder of each project are filled in when they exist.
+
+| You see | Do this |
+| --- | --- |
+| A green **Found** under a folder | Nothing, it is usable |
+| A red message | Fix the folder. Click a **Did you mean** suggestion to apply it. |
+| A folder is missing | **Add folder** and pick it |
+
+Keep the Experience Fragment folders in the run. Without them, a component or a template that is used only inside fragments
+can look unused.
+
+## Step 4. Choose when
+
+Keep **Now**, or choose **Schedule once** with a date and time.
+
+## Step 5. Start
+
+Read the box at the bottom. It says what will happen, or lists what to fix. Press **Run audit**.
+
+![Two projects chosen, folders checked and the run ready to start](/img/audit/run.png)
+
+## Step 6. Follow the run
+
+The **Reports** tab shows the run and its progress. You can leave the page: you get an AEM Inbox notification when it is
+finished.
+
+![The Reports tab with the latest report](/img/audit/reports.png)
+
+## Step 7. Read the results
+
+1. Press **View results**.
+2. Look at **Health** first: one score overall, and one for each area.
+3. Work down **Needs attention**. **Act** comes before **Watch**, and each line says what to do and how big it is.
+4. Press **Download Excel** for the detail behind every number.
+
+![The results of one run](/img/audit/results.png)
+
+## What next
+
+| To | Read |
+| --- | --- |
+| Understand every sheet | [The Excel report](excel-report.md) |
+| Run it at night | [Scheduling](scheduling.md) |
+| Know the limits | [Limits](limits.md) |
+
+On production only one run is allowed in three days.

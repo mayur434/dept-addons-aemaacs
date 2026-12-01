@@ -24,6 +24,14 @@ technical team can see why.**
 | **The projects could not be read** | The request failed | Reload; check the log |
 | **No project can be listed** | You cannot read any project's code | Get read access to `/apps/<project>` |
 
+## Repeating audits
+
+| You see | What to do |
+| --- | --- |
+| **Will not start** under Settings > This environment | The text gives the reason. Correct the [configuration](scheduling.md#repeating-audits). |
+| The audit is not in the list | The configuration is not in a run-mode folder that applies to this Author |
+| A run is **Not started** | The reason is on the run: paused, another run active, limit reached, outside the allowed hours, or a folder or index not usable |
+
 ## Folders and projects
 
 | Message | Action |

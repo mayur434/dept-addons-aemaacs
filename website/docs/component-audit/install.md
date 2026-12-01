@@ -16,6 +16,9 @@ starts too early says that a search index is not ready.
 
 The audit is **off** after installation. Switch on each environment separately.
 
+**On AEM 6.5, first set the run mode `prod` on every production Author.** An Author without it counts as non-production:
+[10 runs in 24 hours](limits.md#run-limit) and scheduled starts at any time. Cloud Service sets the run mode itself.
+
 ### AEM as a Cloud Service
 
 1. In **Cloud Manager**, open your program, then **Environments**, then the environment, then **Configuration**.

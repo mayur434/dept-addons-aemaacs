@@ -11,6 +11,8 @@ People without the right to change the settings can look at them. See [Permissio
 
 ## Page
 
+![The Page tab](/img/library/console-page.png)
+
 | Field | Rules | Default |
 | --- | --- | --- |
 | Page title (first time only) | Required, up to 120 characters | Component Library |
@@ -21,11 +23,13 @@ People without the right to change the settings can look at them. See [Permissio
 After the page exists, change its title and text in the page editor.
 
 The tab also shows whether the page template is up to date. See
-[Update the template](library-page.md#update-the-template).
+[Update the template](library-page.md#update-the-page-template-after-an-upgrade).
 
 ## Projects
 
 Add one entry per project, up to 200.
+
+![The Projects tab](/img/library/console-projects.png)
 
 | Field | Meaning |
 | --- | --- |
@@ -40,6 +44,8 @@ be readable by you. Components are always read from `/apps/<project>/components`
 
 ## Components
 
+![The Components tab](/img/library/console-components.png)
+
 | Field | Effect |
 | --- | --- |
 | Hide helper components | On by default. Hides components such as container, layout grid, parsys and page. |
@@ -52,6 +58,8 @@ Components in the `.hidden` group are never shown, even when pages use them. Com
 
 ## Detail page
 
+![The Detail page tab](/img/library/console-detail-page.png)
+
 | Field | Choices | Default |
 | --- | --- | --- |
 | Sections | **Business** (what it is for, where it is used), **Authors** (dialog options), **Tech** (technical name, inheritance, code samples). At least one. | all three |
@@ -61,6 +69,8 @@ Components in the `.hidden` group are never shown, even when pages use them. Com
 A section you leave unticked is left out of the library page together with its data.
 
 ## Refresh & publish
+
+![The Refresh & publish tab](/img/library/console-refresh-publish.png)
 
 | Field | Rules | Default |
 | --- | --- | --- |

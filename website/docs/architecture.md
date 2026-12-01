@@ -18,6 +18,8 @@ The modules hold both add-ons. This page describes the Component Library. See al
 | `ui.content` | `/conf/dept-addons`: editable template and policies, merged on install |
 | `all` | The one package a project deploys |
 
+Differences between the platforms: [AEMaaCS and AEMams](platforms.md).
+
 ## Java packages
 
 Under `com.dept.addons.core`:
@@ -37,14 +39,16 @@ Under `com.dept.addons.core`:
 
 ## Data flow
 
-```text
-Console (Author) -> settings -> Refresh job (Author)
-   reads /apps/<project>/components and finds pages with one indexed query
-   writes usage-<project>.json, then library.json, to Assets
-   (publishing on) replicates the files and the page
-Library page (Author and Publish)
-   Sling Model reads library.json and puts the data into the page
-   Browser script draws cards and detail views
+```mermaid
+flowchart TD
+  A["<b>Setup console</b>: save settings, Refresh now or schedule"] --> B["<b>Refresh job</b> on Author: one Sling job"]
+  B --> C["Reads the components in /apps/&lt;project&gt;/components"]
+  C --> D["Finds the pages that use them with one indexed query"]
+  D --> E["Writes the usage files, then library.json, to Assets"]
+  E --> F["<b>Library page</b>: a Sling Model puts the data into the page"]
+  E -.->|publishing on| G["Replicates the files and the page to Publish"]
+  G --> F
+  F --> H["The browser script draws cards and detail views"]
 ```
 
 There is one library. Each run overwrites the files. The usage files are written and published before `library.json`.

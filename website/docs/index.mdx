@@ -1,0 +1,68 @@
+---
+slug: /
+title: DEPT Addons
+sidebar_label: Home
+hide_title: true
+hide_table_of_contents: true
+---
+
+import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<div className="hero-panel">
+  <p className="hero-eyebrow">Adobe Experience Manager</p>
+  <h1>DEPT Addons</h1>
+  <p>Two add-ons in one package. Show your components to everyone, and measure how they are really used.</p>
+  <div className="hero-actions">
+    <Link to="/install">Install the package</Link>
+    <Link to="/platforms">AEMaaCS and AEMams</Link>
+  </div>
+</div>
+
+## The add-ons
+
+<div className="cards">
+  <Link className="card-link" to="/component-library">
+    <img src={useBaseUrl('/img/library/page.png')} alt="The Component Library page with a card for each component" />
+    <div className="card-body">
+      <strong>Component Library</strong>
+      <span>Which components exist, and how do you use them? One web page for business users, designers, authors and developers.</span>
+      <span className="card-more">Open the guide</span>
+    </div>
+  </Link>
+  <Link className="card-link" to="/component-audit">
+    <img src={useBaseUrl('/img/audit/results.png')} alt="Component Audit results with health scores" />
+    <div className="card-body">
+      <strong>Component Audit</strong>
+      <span>How are components, templates and Experience Fragments used? Health scores on screen and one Excel report for each run.</span>
+      <span className="card-more">Open the guide</span>
+    </div>
+  </Link>
+</div>
+
+## Side by side
+
+| | Component Library | Component Audit |
+| --- | --- | --- |
+| Console | **Tools > DEPT Addons > Component Library Setup** | **Tools > DEPT Addons > Component Audit** |
+| Result | A library page with one page per component | One Excel report per run, with a summary on screen |
+| Runs on | Set up on Author. The page can be published. | Author only |
+| After installation | Does nothing until it is set up | Switched off until an administrator switches it on |
+
+## Choose your path
+
+| You are | Start with | Then |
+| --- | --- | --- |
+| Installing it | [Install](install.md) | [AEMaaCS and AEMams](platforms.md) |
+| Setting up the library | [Library quick start](quick-start.md) | [Setup console](console.md) |
+| Running an audit | [Audit quick start](component-audit/quick-start.md) | [The Excel report](component-audit/excel-report.md) |
+| Reading results | [Results on screen](component-audit/console.md#results-on-screen) | [Health scores](component-audit/excel-report.md#health-scores) |
+| Operating the add-ons | [Library administration](administration.md) | [Audit administration](component-audit/administration.md) |
+| Developing them | [Library tech stack](tech-stack.md) | [Audit tech stack](component-audit/tech-stack.md) |
+
+:::note[Version]
+
+The version is `0.1.0-SNAPSHOT`: neither add-on has been released yet. What has and has not been checked is listed for the
+[library](validation.md) and the [audit](component-audit/validation.md).
+
+:::

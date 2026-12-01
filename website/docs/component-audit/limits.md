@@ -10,10 +10,13 @@ The limits protect the Author server.
 
 Each environment allows a number of runs in a moving time window.
 
-| Author run mode | Runs allowed |
+| Author | Runs allowed |
 | --- | --- |
-| `prod`, or none of `stage`, `dev`, `rde`, `sdk` | 1 in 3 days |
-| `stage`, `dev`, `rde`, `sdk` | 10 in 24 hours |
+| Production: run mode `prod` | 1 in 3 days |
+| Every other Author | 10 in 24 hours |
+
+Cloud Service sets `prod` itself. **On AEM 6.5, set the run mode `prod` on every production Author**, or it gets the
+non-production limit. See [AEMaaCS and AEMams](../platforms.md#environments).
 
 - A run counts when it starts reading. A run that then fails or is stopped still counts.
 - A refused run does not count. A scheduled run that is cancelled before it starts does not count.
