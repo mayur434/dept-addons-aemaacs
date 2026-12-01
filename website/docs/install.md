@@ -23,8 +23,8 @@ One package holds both add-ons, Component Library and Component Audit. Install i
 | AEM as a Cloud Service | `dept-addons-aemaacs` | `main` |
 | AEM 6.5, 6.5 LTS, Managed Services | `dept-addons-aemams` | `main` |
 
-After cloning, open the root `pom.xml` and check `<flavour>`: `aemaacs` or `aemams`. On GitHub the two repository names are
-currently swapped, so trust the flavour. See [AEMaaCS and AEMams](platforms.md#which-repository).
+After cloning, open the root `pom.xml` and check `<flavour>`: `aemaacs` or `aemams`. See
+[AEMaaCS and AEMams](platforms.md#which-repository).
 
 ## Step 2. Prepare AEM 6.5 only
 

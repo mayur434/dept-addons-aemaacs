@@ -11,13 +11,20 @@ Every other page applies to both, unless it says otherwise.
 
 ## Which repository
 
-| Platform | `<flavour>` in the root `pom.xml` | Name used in these pages | Name on GitHub today |
-| --- | --- | --- | --- |
-| AEMaaCS | `aemaacs` | `dept-addons-aemaacs` | `dept-addons-aemams` |
-| AEMams | `aemams` | `dept-addons-aemams` | `dept-addons-aemaacs` |
+| Platform | Repository | `<flavour>` in the root `pom.xml` |
+| --- | --- | --- |
+| AEMaaCS | `dept-addons-aemaacs` | `aemaacs` |
+| AEMams | `dept-addons-aemams` | `aemams` |
 
-**The two GitHub names are swapped against their content.** After cloning, check `<flavour>` before you build. This site is
-published from the repository that holds the `aemams` flavour.
+This site is published from `dept-addons-aemaacs`.
+
+:::warning[Cloned before 1 December 2026?]
+
+The two repositories on GitHub exchanged names that day, so an older clone now points at the other platform. Check
+`<flavour>` in your clone, then point it at the repository of that platform with `git remote set-url origin <address>`
+before you pull or push.
+
+:::
 
 ## The same on both
 

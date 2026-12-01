@@ -49,7 +49,6 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 | # | Item | Why it matters | Added |
 | --- | --- | --- | --- |
 | R3 | Decide the licence, or whether the repositories and the documentation site stay public | The README says nothing may be made public until the licence is decided; both repositories and the site are public | 2026-12-01 |
-| R7 | Swap the two GitHub repository names back, or rename them | `dept-addons-aemaacs` on GitHub holds the AEM 6.5 code and `dept-addons-aemams` the Cloud Service code; the documentation warns about it | 2026-12-01 |
 
 ### Housekeeping
 

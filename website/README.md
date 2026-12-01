@@ -11,8 +11,8 @@ npm run build      # static site in website/build; fails on a broken link
 npm run serve      # serve the built site
 ```
 
-Published address: <https://mayur434.github.io/dept-addons-aemaacs/>. A push to `main` publishes the site in the GitHub
-repository that has the variable `DOCS_PUBLISH` set to `true`; see the top of
+Published address: <https://mayur434.github.io/dept-addons-aemaacs/>. A push to `main` publishes the site from the GitHub
+repository that has the variable `DOCS_PUBLISH` set to `true`, which is `dept-addons-aemaacs`; see the top of
 [.github/workflows/docs.yml](../.github/workflows/docs.yml).
 
 The pages are in `docs/`: Component Library pages and shared pages at the top, Component Audit pages in

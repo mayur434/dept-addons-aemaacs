@@ -9,8 +9,8 @@ How to set up, change and check both add-ons. The full rules are in `CONTRIBUTIN
 ## Set up your machine
 
 1. Install JDK 11 or newer and Maven 3.8 or newer.
-2. Clone both repositories side by side, in two folders named `dept-addons-aemaacs` and `dept-addons-aemams`. Check
-   `<flavour>` in each root `pom.xml`, because the [GitHub names are swapped](platforms.md#which-repository).
+2. Clone both repositories side by side: `dept-addons-aemaacs` and `dept-addons-aemams`. Check `<flavour>` in each root
+   `pom.xml`. See [which repository is which](platforms.md#which-repository).
 3. In each, run `tools/verify.sh`. It builds and tests.
 4. Start a local AEM Author on port 4502 and install with `mvn clean install -PautoInstallSinglePackage`.
 
@@ -76,5 +76,5 @@ npm start          # local preview that reloads as you type
 npm run build      # fails on a broken link
 ```
 
-Keep `website/` identical in both repositories. A push to `main` publishes the site from the repository that has the
-variable `DOCS_PUBLISH` set.
+Keep `website/` identical in both repositories. A push to `main` of `dept-addons-aemaacs` publishes the site: it is the
+repository that has the variable `DOCS_PUBLISH` set.
