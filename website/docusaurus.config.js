@@ -1,11 +1,12 @@
 // @ts-check
-// Documentation of one add-on: the Component Library (Component Inventory). The same files live in both repositories.
+// Documentation of DEPT Addons: Component Library (Component Inventory) and Component Audit. The same files live in both
+// repositories.
 const {themes} = require('prism-react-renderer');
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'Component Library',
-  tagline: 'DEPT Addons for Adobe Experience Manager',
+  title: 'DEPT Addons',
+  tagline: 'Add-ons for Adobe Experience Manager',
   // The docs workflow passes the address of the hosting site. Locally the site is served from the root.
   url: process.env.DOCS_URL || 'http://localhost',
   baseUrl: `${process.env.DOCS_BASE_PATH || ''}/`,
@@ -29,7 +30,14 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      navbar: {title: 'Component Library', items: [{to: '/install', label: 'Install', position: 'left'}]},
+      navbar: {
+        title: 'DEPT Addons',
+        items: [
+          {to: '/component-library', label: 'Component Library', position: 'left'},
+          {to: '/component-audit', label: 'Component Audit', position: 'left'},
+          {to: '/install', label: 'Install', position: 'left'},
+        ],
+      },
       footer: {style: 'dark', copyright: 'DEPT Addons. Internal documentation.'},
       prism: {theme: themes.github, darkTheme: themes.dracula, additionalLanguages: ['bash', 'json']},
     }),

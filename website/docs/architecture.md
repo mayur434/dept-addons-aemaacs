@@ -4,6 +4,9 @@ title: Architecture
 
 # Architecture
 
+The modules hold both add-ons. This page describes the Component Library. See also
+[Component Audit architecture](component-audit/architecture.md).
+
 ## Modules
 
 | Module | Holds |

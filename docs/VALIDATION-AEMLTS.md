@@ -2,7 +2,9 @@
 
 Identical in both repositories. This is the record of running the finished add-on (not the Phase 0 probe) on a 6.5 LTS Author and
 Publish, with the checks that were run, what they found and what is still not proven. The earlier runtime proof is
-[PHASE0-AEMLTS.md](PHASE0-AEMLTS.md).
+[PHASE0-AEMLTS.md](PHASE0-AEMLTS.md). Open points are in [BACKLOG.md](BACKLOG.md); the
+current state of both add-ons is on the *What has been checked* pages under [website/docs](../website/docs/validation.md)
+and [website/docs/component-audit](../website/docs/component-audit/validation.md).
 
 ## What was run
 

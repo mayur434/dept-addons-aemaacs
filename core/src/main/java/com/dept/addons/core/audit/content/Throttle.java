@@ -11,7 +11,7 @@ import java.util.function.LongSupplier;
  */
 final class Throttle {
 
-    static final String TOO_LARGE = "Stopped: too large for one run, select fewer projects or narrow the filters.";
+    static final String TOO_LARGE = "Stopped: too large for one run, choose fewer projects or smaller folders.";
 
     /** What the run does while it waits. */
     interface Listener {

@@ -2,7 +2,7 @@
   "name": "dept-component-library-docs",
   "version": "0.1.0",
   "private": true,
-  "description": "Documentation of the DEPT Addons Component Library",
+  "description": "Documentation of DEPT Addons",
   "scripts": {
     "start": "docusaurus start",
     "build": "docusaurus build",

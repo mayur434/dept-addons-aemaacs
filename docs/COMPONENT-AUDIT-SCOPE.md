@@ -1,9 +1,10 @@
 # Component Audit: scope and technical workflow (add-on 2, AEM as a Cloud Service and AEM 6.5 LTS)
 
-Status: **v5, phases A to F built**, 2026-11-30; incremental runs are not built, and checks that need a client environment or
-a client review are open (section 18.9). Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md sections 2 and
-5.4). Where this file and ARCHITECTURE.md disagree, this file wins. What is built is in section 18; where it differs from
-an earlier section that describes the plan, section 18 applies.
+Status: **v6, phases A to F built and then changed by the owner**, 2026-11-30. **Section 19 describes the product as it is
+now** and applies over every earlier section, which is kept as history; after it, section 18 applies over the plan.
+Incremental runs are not built, and checks that need a client environment or a client review are open
+([BACKLOG.md](BACKLOG.md)). Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md sections 2 and 5.4).
+Where this file and ARCHITECTURE.md disagree, this file wins.
 
 Owner requirements (2026-11-26 / 27):
 1. **Two analyses per run**: a **Technical Audit** (developers, architects) and a **Business Summary** (account managers,
@@ -1186,4 +1187,32 @@ Through the endpoint and a real browser.
 | Client security review of the write access to workflow instances (17.3) |
 
 Not built: incremental runs (section 10).
+
+## 19. Owner changes 2026-11-30 (as built)
+
+These replace anything above that differs. User documentation: [website/docs/component-audit](../website/docs/component-audit/overview.md).
+
+| Topic | Now | Replaces |
+| --- | --- | --- |
+| What a run answers | Always one full report: components, usage, templates, Experience Fragments (when a fragment folder is given) and duplicates. No question choice and no filters | 15.1, 15.2, 15.4 |
+| Reuse | Not offered; every run reads the content again. Unused reuse code remains ([BACKLOG.md](BACKLOG.md), A6) | 15.3, 15.6 |
+| Console | Tabs **Run audit** (up to 4 projects, site and fragment folders with checks and suggestions, now or schedule once), **Reports** (latest, earlier, unfinished) and **Settings**. No Benchmarks tab, no Help tab | 7.1, 7.2, 18.5 |
+| Report | One workbook, `Component-Audit-<projects>-<yyyy-mm-dd>.xlsx` (CSV zip without Excel): Overview, Metrics, Sites, Components, Component usage, Pages, Templates, Experience Fragments, Duplicates, Issues. A sheet whose data was not read is left out | 2, 18.3 |
+| Access | Audit admins and `-tech` download the workbook; `-business` reads the results on screen only | 2, 18.5 |
+| Settings | Reports kept, days kept, email. No report choice, notified groups or benchmarks; the thresholds are fixed in code | 7.2, 18.4 |
+| Inbox | Exactly one notification per run, to the person who started it. One separate alert to the audit admins when audits pause after two failures | 2, 6, 18.4 |
+| Email | The summary in the message, no attachment | 7.3 |
+| Manual | Not part of the product; `COMPONENT-AUDIT-MANUAL.md` is deleted. The documentation site replaces it | 15.5 |
+
+Verified on 2026-11-30, local instances only: 810 unit tests (Cloud Service build); counts equal to the retired reference
+tool on an invented test project on both platforms; on a content set of 1,360 pages and 314 components the workbook agreed
+row by row with the stored result and the reference, with the expected differences (only `cq:Page` nodes are pages; a
+component's own edit configuration counts as a change; templates used only by fragment variations are not unused), in
+about 70 seconds; browser checks (administrator on both platforms; developer, business reader and switched off on 6.5
+LTS); stop, switch-off and bundle restart during a run; schedule and cancel; run limit; pause and resume; retention; email
+delivery and failure with a local test server; access per group, ordinary author and visitor; nothing registered, stored or
+readable on Publish.
+
+Not verified: server load test, a client's Cloud environment, a real mail server, classic AEM 6.5, saving Component Library
+settings after the storage code moved.
 

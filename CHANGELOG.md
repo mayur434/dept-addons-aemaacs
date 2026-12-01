@@ -5,6 +5,20 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Changed
+- Component Audit: every run makes one full report (components, usage, templates, Experience Fragments, duplicates). The
+  console no longer offers a question, filters or earlier results; its tabs are Run audit, Reports and Settings.
+- Component Audit report: one Excel workbook (Overview, Metrics, Sites, Components, Component usage, Pages, Templates,
+  Experience Fragments, Duplicates, Issues) replaces the Technical Audit and the Business Summary files. Audit administrators
+  and developers download it; business readers see the results on screen.
+- Component Audit settings are only the reports and days kept and the email. One Inbox notification per run, to the person
+  who started it. The email holds the summary and no attachment.
+- Documentation: the site now covers both add-ons, with a section for each. The Component Library overview moved to
+  `/component-library`; every other page keeps its address.
+
+### Removed
+- Component Audit: the Benchmarks and Help tabs and the user manual (its content is in the documentation site).
+
 ### Added
 - Component Audit reads content: how components and templates are used, pages (live or not), Experience Fragments and
   references to things that do not exist. It reads at a limited speed and pauses while the server is busy.

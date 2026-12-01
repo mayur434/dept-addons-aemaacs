@@ -10,7 +10,7 @@ Identical in both repositories (AEM as a Cloud Service and AEM 6.5 / 6.5 LTS).
 | `ui.apps.structure` | content package (structure only) | Declares the repository roots the code packages deploy into |
 | `ui.apps` | content package (code, immutable) | The Tools tiles; `/apps/dept-addons`: the two consoles, their API nodes, client libraries, the page component; the two Oak indexes under `/oak:index` |
 | `ui.config` | content package (code, immutable) | OSGi configuration (`config.author*` for Author-only parts), RepoInit, service user mappings, job queues, workflow purge, logging. Component Audit's RepoInit exists per flavour; only the build's own is packaged |
-| `ui.content` | content package (mutable) | In merge mode: `/conf/dept-addons` (the editable template and its page policy) and the two Component Audit workflow models under `/conf/global/settings/workflow/models` (the audit manual is inside the bundle) |
+| `ui.content` | content package (mutable) | In merge mode: `/conf/dept-addons` (the editable template and its page policy) and the two Component Audit workflow models under `/conf/global/settings/workflow/models` |
 | `all` | container package | Embeds all of the above; the one package a project's pipeline deploys |
 
 A project embeds `dept-addons.all` in its own `all` package (or builds this repository as a module of its multi-module repo).
@@ -54,8 +54,9 @@ The same sources serve AEM as a Cloud Service and AEM 6.5 LTS. Classic AEM 6.5 (
    `com.dept.addons.core.audit.mail.EmailSetup`.
 
 Run limits and scheduling hours come from the run mode; the time zone is Asia/Kolkata unless `DEPT_ADDONS_AUDIT_TIMEZONE` or
-the OSGi configuration names another. Details: [COMPONENT-AUDIT-SCOPE.md](COMPONENT-AUDIT-SCOPE.md) sections 17 and 18, and
-the [user manual](COMPONENT-AUDIT-MANUAL.md).
+the OSGi configuration names another. Details:
+[Component Audit documentation](../website/docs/component-audit/administration.md) and
+[COMPONENT-AUDIT-SCOPE.md](COMPONENT-AUDIT-SCOPE.md) sections 17 to 19.
 
 ## Minimum platform versions
 

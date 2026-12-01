@@ -39,18 +39,18 @@ Component Audit's packages, all under `audit`:
 | Package | Holds |
 | --- | --- |
 | `audit` | Request rules and limits, the on/off switch, run cap, gate and pause, schedule rules, the list of stages |
-| `audit.web` | The console's API: access per group, validation, runs, settings, manual |
+| `audit.web` | The console's API: access per group, validation, folder suggestions, runs, settings |
 | `audit.job` | The Sling jobs for the stages and the daily clean-up, and which class does each stage |
 | `audit.run` | Run records and files, moving between stages, clean-up rules, storage used |
 | `audit.query` | Every repository query, each answered by a named index (build test) |
 | `audit.component` | The components stage: classification, dialogs, duplicates |
 | `audit.content` | The usage, templates and fragments stages: reading, speed limit and back-off, checkpoints |
-| `audit.analyse` | The analyse stage, and the data a run keeps for reuse |
-| `audit.reuse` | Which kept runs answer a question, and the derive stage |
+| `audit.analyse` | The analyse stage, and the data a run keeps (for reuse, which the console does not offer) |
+| `audit.reuse` | Which kept runs answer a question, and the derive stage. Unused ([docs/BACKLOG.md](docs/BACKLOG.md), A6) |
 | `audit.result` | What a run found, as stored |
-| `audit.summary` | Business Summary metrics, scores, site matrix |
-| `audit.report` | The report stage: Excel workbooks and the CSV fallback |
-| `audit.settings` | Console settings: delivery, retention, email addresses, benchmarks |
+| `audit.summary` | Measures of the report summary, scores, site table |
+| `audit.report` | The report stage: the Excel workbook and the CSV fallback |
+| `audit.settings` | Console settings: retention and email |
 | `audit.mail` | The email workflow, its process step and the email setup check |
 | `audit.notify` | Inbox notifications and the workflow that reports a pause |
 
@@ -93,6 +93,12 @@ That is intended: fix it in the shared code, not by letting the repositories div
 tools/verify.sh            # build, test and check the packaged audit repoinit; CI runs the same
 tools/verify.sh --matrix   # also compile against the other API versions (CI runs it for pull requests into main)
 ```
+
+## Documentation
+
+The user and developer documentation of both add-ons is the site in [website/](website/README.md). Change an add-on's pages
+in the same pull request as its behaviour, and keep published page addresses. The site is public: no client, project or
+person's name, local path or test data, only invented examples. Open points belong in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Releasing
 

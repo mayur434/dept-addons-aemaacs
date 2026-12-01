@@ -39,7 +39,7 @@ class AuditWorkTest {
         List<AuditStage> worked = new ArrayList<AuditStage>();
         StageWork nothing = (resolver, id, stage, request, stop) -> worked.add(stage);
         StageWork tooLarge = (resolver, id, stage, request, stop) -> {
-            throw new EndRun("Stopped: too large for one run, select fewer projects or narrow the filters.");
+            throw new EndRun("Stopped: too large for one run, choose fewer projects or smaller folders.");
         };
         AtomicReference<StagePipeline> pipeline = new AtomicReference<StagePipeline>();
         AuditWork work = new AuditWork(nothing, tooLarge, nothing, nothing,

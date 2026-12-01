@@ -49,7 +49,7 @@ public enum Metric {
             "Editable and static templates of the audit.",
             "Each template has to be governed.", "Keep only the templates authors need."),
     TEMPLATES_UNUSED("templates.unused", Area.TEMPLATES, "Unused templates", Unit.COUNT, null, null, false, "S",
-            "Templates that none of the pages read is made from. A template used only by Experience Fragments counts here.",
+            "Templates that no page and no Experience Fragment variation read is made from.",
             "Unused templates confuse authors.", "Disable or delete them."),
     STATIC_IN_USE("templates.staticInUse", Area.TEMPLATES, "Old static templates in use", Unit.COUNT, 0.0, 0.0, false, "L",
             "Static templates with at least one page.",

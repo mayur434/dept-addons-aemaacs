@@ -1,17 +1,38 @@
 // @ts-check
+/** One section for each add-on, with the same categories. Pages both need are shared and linked with "ref". */
+const group = (label, items) => ({type: 'category', label, collapsed: false, items});
+const addon = (label, overview, items) => ({type: 'category', label, link: {type: 'doc', id: overview}, items});
+
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
   docs: [
     'index',
-    {type: 'category', label: 'Get started', collapsed: false, items: ['install', 'quick-start']},
-    {
-      type: 'category',
-      label: 'Use the library',
-      collapsed: false,
-      items: ['console', 'document-components', 'library-page', 'refresh-and-publish'],
-    },
-    {type: 'category', label: 'Run it', collapsed: false, items: ['administration', 'troubleshooting']},
-    {type: 'category', label: 'Develop it', collapsed: false, items: ['architecture', 'contributing', 'validation']},
+    addon('Component Library', 'component-library', [
+      group('Get started', ['install', 'quick-start']),
+      group('Use it', ['console', 'document-components', 'library-page', 'refresh-and-publish']),
+      group('Run it', ['administration', 'troubleshooting']),
+      group('Develop it', ['architecture', 'contributing', 'validation']),
+    ]),
+    addon('Component Audit', 'component-audit/overview', [
+      group('Get started', [
+        {type: 'ref', id: 'install', label: 'Install the package'},
+        'component-audit/install',
+        'component-audit/quick-start',
+      ]),
+      group('Use it', [
+        'component-audit/console',
+        'component-audit/excel-report',
+        'component-audit/scheduling',
+        'component-audit/limits',
+        'component-audit/email-and-notifications',
+      ]),
+      group('Run it', ['component-audit/administration', 'component-audit/troubleshooting']),
+      group('Develop it', [
+        'component-audit/architecture',
+        {type: 'ref', id: 'contributing'},
+        'component-audit/validation',
+      ]),
+    ]),
   ],
 };
 

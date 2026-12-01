@@ -325,3 +325,6 @@
     .dept-audit coral-radio.dept-audit-card[checked], .dept-audit coral-checkbox.dept-audit-project[checked] { outline: 2px solid Highlight; }
     .dept-audit-footer-inner { border-color: CanvasText; }
 }
+
+/* the link to the documentation, on the line of the tabs */
+.dept-audit .dept-audit-docs { float: right; margin-top: .25rem; }

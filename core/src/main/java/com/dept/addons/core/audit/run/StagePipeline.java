@@ -37,7 +37,7 @@ public final class StagePipeline {
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
     private static final String SWITCHED_OFF = "Stopped: Component Audit was switched off.";
-    private static final String TOO_LARGE = "Stopped: too large for one run, select fewer projects or narrow the filters.";
+    private static final String TOO_LARGE = "Stopped: too large for one run, choose fewer projects or smaller folders.";
 
     /** What the job that called should report. */
     public enum Outcome {

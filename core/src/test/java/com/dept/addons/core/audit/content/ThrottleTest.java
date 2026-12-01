@@ -94,7 +94,7 @@ class ThrottleTest {
     void memoryThatStaysHighEndsTheRunAsTooLarge() {
         heap = 0.9;
         EndRun end = assertThrows(EndRun.class, () -> throttle(100).read());
-        assertEquals("Stopped: too large for one run, select fewer projects or narrow the filters.", end.getMessage());
+        assertEquals("Stopped: too large for one run, choose fewer projects or smaller folders.", end.getMessage());
         assertEquals(60000L, paused, "only after the patience is used up");
     }
 

@@ -113,7 +113,7 @@ class ContentLimitsTest {
     void aRunStopsWhileReadingWhenItPassesTheIndexLimit() throws Exception {
         repository.limits = AuditLimits.of(0, 0, 3);
         String id = repository.create(SampleSite.build(SampleSite.focus(AuditFocus.TEMPLATE_USAGE)));
-        assertTrue(endOf(id).getMessage().contains("narrow the filters"));
+        assertTrue(endOf(id).getMessage().contains("choose fewer projects or smaller folders"));
     }
 
     @Test

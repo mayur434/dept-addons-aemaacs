@@ -1,7 +1,8 @@
 name: Docs
 
-# Builds the Component Library documentation (website/). A push to main also publishes it to GitHub Pages, but ONLY in a
-# repository that has the variable DOCS_PUBLISH set to "true". Without it the workflow just proves the site builds.
+# Builds the DEPT Addons documentation (website/), which covers both add-ons. A push to main also publishes it to GitHub
+# Pages, but ONLY in a repository that has the variable DOCS_PUBLISH set to "true". Without it the workflow just proves
+# the site builds.
 #
 # Before setting it: a GitHub Pages site is public, also for a private repository (private sites need GitHub Enterprise
 # Cloud), and a private repository needs a paid GitHub plan to use Pages at all. Set it in one repository only; also set

@@ -684,7 +684,7 @@ class StagePipelineTest {
         };
         assertEquals(StagePipeline.Outcome.DONE, step(id, run(id).getStage()));
         assertEquals(RunState.FAILED, run(id).getState());
-        assertEquals("Stopped: too large for one run, select fewer projects or narrow the filters.", run(id).getMessage());
+        assertEquals("Stopped: too large for one run, choose fewer projects or smaller folders.", run(id).getMessage());
         assertNull(AuditGate.holder(resolver()));
         assertEquals(Collections.singletonList(AuditSettings.RUN_FILE), files(id));
     }

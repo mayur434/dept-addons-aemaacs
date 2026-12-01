@@ -1,14 +1,16 @@
 # DEPT Addons
 
-## Component Library documentation
+## Documentation
 
 **<https://mayur434.github.io/dept-addons-aemaacs/>**
 
-Install, set up, run and develop the Component Library. The pages are in [website/](website/README.md); a push to `main`
-publishes them.
+Install, set up, run and develop both add-ons:
+[Component Library](https://mayur434.github.io/dept-addons-aemaacs/component-library/) and
+[Component Audit](https://mayur434.github.io/dept-addons-aemaacs/component-audit/). The pages are in
+[website/](website/README.md); a push to `main` publishes them.
 
-> **Status:** both add-ons below are built. What has been verified, and what is still open, is recorded in the documents
-> listed under *Documents* and in the change log.
+> **Status:** both add-ons below are built, not yet released. What has been verified is on each add-on's *What has been
+> checked* page of the documentation; what is open is in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 A family of add-ons that run inside AEM, written in the skills an AEM team already has (Java, HTL, OSGi, Sling), and that
 project teams extend with their own customisations. This is the base setup that organisations and projects build on.
@@ -16,7 +18,7 @@ project teams extend with their own customisations. This is the base setup that 
 | Add-on | Status | What it is |
 | --- | --- | --- |
 | 1. **Component Inventory** | **Active** | A component library micro-site, set up from an Author console: choose which `/apps`, `/conf` and `/content` paths feed the library, then generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is ordinary AEM source that a team can read, change and contribute to. |
-| 2. **Component Audit** | Built; off until switched on per environment; client checks open | A background audit on Author of components, templates and Experience Fragments, with a Technical Audit and a Business Summary. For AEM as a Cloud Service and AEM 6.5 LTS. Replaces the parked "Content Analysis". |
+| 2. **Component Audit** | Built; off until switched on per environment; client checks open | A background audit on Author of components, templates, Experience Fragments and duplicates for up to four projects. Each run makes one Excel report, with a summary on screen. For AEM as a Cloud Service and AEM 6.5 LTS. Replaces the parked "Content Analysis". |
 
 ## Three repositories
 
@@ -39,8 +41,9 @@ project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). B
 ## Documents
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, compatibility facts, runtime design, phases, open decisions.
-- Component Audit: [scope, technical workflow and what is built](docs/COMPONENT-AUDIT-SCOPE.md) and the
-  [user manual](docs/COMPONENT-AUDIT-MANUAL.md).
+- Component Audit: [scope, technical workflow and what is built](docs/COMPONENT-AUDIT-SCOPE.md) (section 19 is the
+  current product). How to use it is in the [documentation](website/docs/component-audit/overview.md).
+- [docs/BACKLOG.md](docs/BACKLOG.md): open points of both add-ons.
 - [docs/BUILD-AND-INSTALL.md](docs/BUILD-AND-INSTALL.md): modules, build, install, prerequisites.
 - [docs/context.md](docs/context.md): how the retired VS Code extension implemented every feature (rules, report
   layout, generated runtime, history). The reference for what to build here.

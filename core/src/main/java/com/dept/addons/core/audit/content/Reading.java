@@ -104,7 +104,7 @@ final class Reading implements Throttle.Listener {
 
     EndRun tooManyHits() {
         return new EndRun("Stopped: too large for one run (the selection holds more than "
-                + String.format(Locale.ENGLISH, "%,d", Long.valueOf(limits.indexHits)) + " search results), narrow the filters.");
+                + String.format(Locale.ENGLISH, "%,d", Long.valueOf(limits.indexHits)) + " search results), choose fewer projects or smaller folders.");
     }
 
     /** Looks at the stop button now, not only every few hundred reads. Called between two pieces of work. */

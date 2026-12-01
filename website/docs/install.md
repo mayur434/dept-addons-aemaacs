@@ -4,6 +4,8 @@ title: Install
 
 # Install
 
+One package holds both add-ons, Component Library and Component Audit.
+
 ## Choose the repository
 
 | Your AEM | Repository | Branch |
@@ -60,4 +62,6 @@ multi-module repository.
 3. On AEM 6.5, wait until the index `/oak:index/dept.componentUsage-custom-1` is built (`reindex` is `false`) before the
    first refresh.
 
-Next: [Quick start](quick-start.md).
+4. **Tools > DEPT Addons > Component Audit** opens for members of its groups. The audit is off until you switch it on.
+
+Next: [Library quick start](quick-start.md), or [switch on Component Audit](component-audit/install.md).

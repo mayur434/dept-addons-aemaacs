@@ -4,7 +4,7 @@ title: Contributing
 
 # Contributing
 
-The full rules are in `CONTRIBUTING.md` in each repository.
+The full rules are in `CONTRIBUTING.md` in each repository. They apply to both add-ons.
 
 ## Two repositories, one product
 
@@ -41,5 +41,7 @@ tools/verify.sh --matrix   # also compile against other API versions
 - In client library CSS, do not use `calc()` with `+` or `-`: the AEM 6.5 minifier removes the spaces and the rule stops
   working.
 - Check user interface changes in a real browser on both platforms.
-- When the page template changes in a way existing installs need, raise `templateVersion`.
-- This documentation is in `website/`. Keep it identical in both repositories.
+- When the library's page template changes in a way existing installs need, raise `templateVersion`.
+- Component Audit's repository initialisation exists once for each platform. Change both. A build test compares them.
+- Every audit query names the index that answers it. A build test checks this.
+- This documentation is in `website/`. Keep it identical in both repositories. When an add-on changes, change its pages.

@@ -42,5 +42,6 @@ Update template, settings changes and permissions were not run again on this ins
 - A CDN or Dispatcher in front of Publish
 - More than one Author instance
 - A full instance restart while a refresh is waiting, or a scheduled refresh overlapping it
+- Saving the console settings on a live Author after the storage code moved to the shared package (covered by unit tests only)
 
 The live checks are scripts kept outside the repositories. They are not part of the Maven build.
