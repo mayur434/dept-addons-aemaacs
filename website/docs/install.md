@@ -46,8 +46,8 @@ In the root of the repository:
 mvn clean verify
 ```
 
-The package to install is `all/target/dept-addons.all-0.1.0-SNAPSHOT.zip`. Its name does not show the platform, so keep
-the two builds apart.
+The package to install is `all/target/dept-addons.all-<flavour>-<version>.zip`, for example
+`dept-addons.all-aemaacs-0.1.0-SNAPSHOT.zip`.
 
 ## Step 4. Install
 

@@ -41,7 +41,6 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 | --- | --- | --- | --- |
 | L1 | Save the setup settings once on a live Author (both platforms) | The storage code moved to `common`; reading was verified on both, saving only by unit tests | 2026-11-30 |
 | L2 | Add a link to its documentation in the Component Library console | Only the Component Audit console has one | 2026-12-01 |
-| L3 | Fix the publishing warning on the Refresh & publish tab on AEM 6.5 | Its first line is drawn half behind the warning's coloured edge | 2026-12-01 |
 
 ## Repository
 
@@ -51,7 +50,6 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 | --- | --- | --- | --- |
 | R3 | Decide the licence, or whether the repositories and the documentation site stay public | The README says nothing may be made public until the licence is decided; both repositories and the site are public | 2026-12-01 |
 | R7 | Swap the two GitHub repository names back, or rename them | `dept-addons-aemaacs` on GitHub holds the AEM 6.5 code and `dept-addons-aemams` the Cloud Service code; the documentation warns about it | 2026-12-01 |
-| R8 | Make the release script find the content package | `tools/publish-artifacts.sh` expects `dept-addons.all-<flavour>-<version>.zip`, but the build writes it without the flavour, so a release would stop with "Missing" | 2026-12-01 |
 
 ### Housekeeping
 

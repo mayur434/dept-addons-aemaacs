@@ -33,6 +33,7 @@ differ only in the name, the flavour and the AEM API lines of the root `pom.xml`
 | Also compiled against by `tools/verify.sh --matrix` | SDK API 2025.8, 2025.12 and 2026.10 | 6.5.12, 6.5.21, 6.5.25, 6.6.0 and 6.6.3 |
 | Cloud Manager analyser in the build | Runs | Skipped |
 | Bundle file name | `dept-addons.core-aemaacs-<version>.jar` | `dept-addons.core-aemams-<version>.jar` |
+| Package file name | `dept-addons.all-aemaacs-<version>.zip` | `dept-addons.all-aemams-<version>.zip` |
 
 ## Install and deploy
 

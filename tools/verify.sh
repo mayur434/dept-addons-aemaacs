@@ -18,6 +18,12 @@ if [ "$packaged" != "RepositoryInitializer~dept-addons-audit-author-$flavour" ];
   echo "ui.config holds the wrong Component Audit repoinit for $flavour: ${packaged:-none}"; exit 1
 fi
 
+# The release script picks these two files by their exact names; a build that names them otherwise cannot be released.
+version="$(sed -n 's:^  <version>\(.*\)</version>.*:\1:p' pom.xml | head -1)"
+for file in "core/target/dept-addons.core-$flavour-$version.jar" "all/target/dept-addons.all-$flavour-$version.zip"; do
+  [ -f "$file" ] || { echo "The release script would not find $file"; exit 1; }
+done
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --matrix)

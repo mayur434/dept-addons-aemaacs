@@ -12,7 +12,9 @@
 .dept-input--short { max-width: 10rem; }
 .dept-help { color: #5c5c5c; font-size: .875rem; margin: .25rem 0 0; }
 .dept-error { color: #c9252d; font-size: .875rem; min-height: 0; }
-.dept-warning { color: #8a5a00; background: #fff4e0; border-left: 4px solid #e68619; padding: .5rem .75rem; margin: .5rem 0; }
+/* Granite draws a warning text as a span: as a block, its box and its coloured edge hold over several lines */
+.dept-warning { display: block; color: #8a5a00; background: #fff4e0; border-left: 4px solid #e68619; padding: .5rem .75rem; margin: .5rem 0; }
+.dept-warning[hidden] { display: none; }
 .dept-ok { color: #12805c; }
 .dept-missing { color: #c9252d; }
 .dept-table { width: 100%; border-collapse: collapse; }

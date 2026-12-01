@@ -35,6 +35,11 @@ the Git history.
   the server is busy, limits the size and number of runs, and pauses all audits after two failed runs in a row.
 - Its own search index, `dept.componentAudit-custom-1`.
 
+### Fixed
+
+- The release script finds the content package: its file name now carries the platform, like the bundle's.
+- The publishing warning in the Component Library Setup console keeps its box over several lines.
+
 ### Platforms
 
 - AEM as a Cloud Service and AEM 6.5 LTS, checked on local instances. Classic AEM 6.5 builds and has never been run.

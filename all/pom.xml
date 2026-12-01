@@ -40,6 +40,9 @@
     <!-- B U I L D   D E F I N I T I O N                                        -->
     <!-- ====================================================================== -->
     <build>
+        <!-- The flavour is part of the file name, as for the bundle: the two builds cannot be mixed up, and
+             tools/publish-artifacts.sh looks for exactly this name. -->
+        <finalName>dept-addons.all-${flavour}-${project.version}</finalName>
         <plugins>
             <!-- ====================================================================== -->
             <!-- V A U L T   P A C K A G E   P L U G I N S                              -->
