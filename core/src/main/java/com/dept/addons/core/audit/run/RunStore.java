@@ -45,6 +45,15 @@ public final class RunStore {
     }
 
     /**
+     * Stores a new queued run made by a repeating audit and commits it. It passes the same checks as every run when its first
+     * stage starts.
+     */
+    public static AuditRun createRepeating(ResourceResolver resolver, AuditRequest request, String name, Instant now)
+            throws PersistenceException {
+        return store(resolver, request, now, null, Collections.<String, Object>singletonMap(AuditRun.REPEATING, name), false);
+    }
+
+    /**
      * Stores the one run that may wait for its time, taking its place on the {@link AuditGate} in the same commit. Returns null,
      * and stores nothing, when another run has that place, also when it took it at the same moment.
      */

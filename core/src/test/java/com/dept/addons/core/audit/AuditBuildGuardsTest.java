@@ -89,15 +89,16 @@ class AuditBuildGuardsTest {
 
     @Test
     void theRunLimitsAreTheAgreedOnesAndFixedInVersionControl() throws IOException {
-        assertLimit("config.author", 1, 72);
+        // production is held back; every other Author, with or without an environment run mode, gets ten
         assertLimit("config.author.prod", 1, 72);
+        assertLimit("config.author", 10, 24);
         for (String testing : new String[] {"config.author.stage", "config.author.dev", "config.author.rde", "config.author.sdk"}) {
             assertLimit(testing, 10, 24);
             assertHours(testing, 0, 24);
         }
-        // Production, and any environment without its own settings, schedules at night only
-        assertHours("config.author", 0, 9);
+        // production schedules at night only; any other Author at any time
         assertHours("config.author.prod", 0, 9);
+        assertHours("config.author", 0, 24);
     }
 
     /** In a queue configuration a topic ending in * covers every subpackage, so a broad pattern would take another add-on's jobs. */
@@ -142,7 +143,17 @@ class AuditBuildGuardsTest {
                 components++;
                 String relative = SOURCES.relativize(file).toString().replace(".java", "").replace('/', '.');
                 Path config = CONFIGS.resolve("config.author/com.dept.addons.core.audit." + relative + ".cfg.json");
-                assertTrue(Files.isRegularFile(config), "missing " + config);
+                if (read(file).contains("factory = true")) {
+                    // a factory component is a project's to configure: none ships, so nothing repeats by itself
+                    for (Path shipped : files(CONFIGS)) {
+                        String name = shipped.getFileName().toString();
+                        String pid = "com.dept.addons.core.audit." + relative;
+                        assertFalse(name.startsWith(pid + "~") || name.startsWith(pid + "-") || name.startsWith(pid + ".cfg"),
+                                shipped + " must not be shipped");
+                    }
+                } else {
+                    assertTrue(Files.isRegularFile(config), "missing " + config);
+                }
             }
         }
         assertTrue(components >= 6);
@@ -175,6 +186,7 @@ class AuditBuildGuardsTest {
             assertTrue(stage.getTopic().startsWith(prefix), stage.getTopic());
         }
         assertTrue(AuditHousekeepingJob.TOPIC.startsWith(prefix));
+        assertTrue("dept/addons/audit/repeat".startsWith(prefix));
     }
 
     /** One repoinit per flavour; ui.config packages the one the root pom names (see ui.config/pom.xml). */

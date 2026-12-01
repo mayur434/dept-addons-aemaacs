@@ -4,13 +4,21 @@ import static com.dept.addons.core.audit.web.ApiFixture.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.dept.addons.core.audit.job.RepeatingAudit;
 import com.dept.addons.core.audit.settings.AuditSettings;
 import com.dept.addons.core.audit.settings.AuditSettingsStore;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
+import java.util.HashMap;
+import java.util.Map;
+import org.apache.sling.event.jobs.JobBuilder;
 import org.apache.sling.testing.mock.sling.servlet.MockSlingHttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,6 +56,34 @@ class AuditApiSettingsTest {
         assertEquals(1, environment.get("runsLeft").getAsInt());
         assertTrue(environment.has("scheduleHours") && environment.has("limit"));
         assertFalse(environment.has("reuseDays"));
+        assertTrue(environment.get("repeatingAllowed").getAsBoolean());
+        assertEquals(0, environment.getAsJsonArray("repeating").size());
+    }
+
+    @Test
+    void theRepeatingAuditsAreListedWithTheirNextStartOrTheirProblem() {
+        when(api.jobs.createJob(anyString())).thenReturn(mock(JobBuilder.class, RETURNS_DEEP_STUBS));
+        repeating("nightly", "site");
+        repeating("weekly");
+        repeating("twice", "site");
+        repeating("twice", "site");
+        JsonArray list = json(api.call("GET", "settings")).getAsJsonObject("environment").getAsJsonArray("repeating");
+        assertEquals(4, list.size());
+        JsonObject nightly = list.get(0).getAsJsonObject();
+        assertEquals("nightly", nightly.get("name").getAsString());
+        assertEquals("site", nightly.getAsJsonArray("projects").get(0).getAsString());
+        assertFalse(nightly.has("problem") && !nightly.get("problem").isJsonNull());
+        assertEquals(SettingsApi.SAME_NAME, list.get(1).getAsJsonObject().get("problem").getAsString());
+        assertFalse(list.get(3).getAsJsonObject().get("problem").isJsonNull(), "no project, so it says why");
+    }
+
+    private void repeating(String name, String... projects) {
+        Map<String, Object> config = new HashMap<String, Object>();
+        config.put("name", name);
+        config.put("cron", "0 0 2 ? * MON");
+        config.put("projects", projects);
+        config.put("contentRoots", new String[] {"/content/site"});
+        context.registerInjectActivateService(new RepeatingAudit(), config);
     }
 
     @Test

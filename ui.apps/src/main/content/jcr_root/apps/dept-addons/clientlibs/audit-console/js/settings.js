@@ -232,9 +232,25 @@
             ["Runs left now", e.runsLeft + (e.runsLeft === 0 && e.nextAllowedAt ? " (next from " + audit.when(e.nextAllowedAt) + ")" : "")],
             ["Scheduled runs start", e.scheduleHours],
             ["Storage used", storage ? size(storage.bytes) + " of " + size(storage.limitBytes) + (storage.overLimit ? " (over the limit)" : "") : "Not measured yet"]];
-        return panel("This environment", el("dl", { "class": "dept-audit-tiles dept-audit-tiles--facts" }, facts.map(function (f) {
+        var repeating = e.repeating || [];
+        if (!repeating.length) {
+            facts.push(["Repeating audits", e.repeatingAllowed ? "None set up" : "Not on production"]);
+        }
+        return panel("This environment", [el("dl", { "class": "dept-audit-tiles dept-audit-tiles--facts" }, facts.map(function (f) {
             return el("div", { "class": "dept-audit-tile" }, [el("dt", {}, f[0]), el("dd", {}, f[1])]);
-        })));
+        })), repeating.length ? repeats(repeating) : null]);
+    }
+
+    /** The audits the configuration starts by itself: set by a developer, so only shown here. */
+    function repeats(list) {
+        return el("div", { "class": "dept-audit-repeating" }, [
+            el("div", { "class": "dept-audit-subhead" }, [el("span", { "class": "dept-audit-label" }, "Repeating audits"),
+                audit.help("Set up in the OSGi configuration of this environment. They count towards the run limit.")]),
+            audit.table("Repeating audits", ["Name", "Projects", "Next start"], list.map(function (r) {
+                return [r.name, (r.projects || []).join(", "), r.problem
+                    ? el("span", { "class": "dept-audit-sub dept-audit-sub--error" }, "Will not start: " + r.problem)
+                    : r.nextStart ? audit.when(r.nextStart) : "Not scheduled"];
+            }))]);
     }
 
     // ------------------------------------------------------------- the form, checking and saving

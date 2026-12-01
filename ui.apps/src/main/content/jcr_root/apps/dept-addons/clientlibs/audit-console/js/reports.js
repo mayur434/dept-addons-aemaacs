@@ -130,7 +130,7 @@
         cells.push(el("th", { scope: "row", "class": "dept-audit-col-name" }, [nameButton(run), words]));
         cells.push(el("td", { "class": "dept-audit-col-when" }, [
             el("div", {}, (run.state === "SCHEDULED" ? "Starts " : "") + audit.day(moment) + ", " + audit.clock(moment)),
-            el("div", { "class": "dept-audit-sub" }, run.requestedBy ? "by " + run.requestedBy : "")]));
+            el("div", { "class": "dept-audit-sub" }, audit.startedBy(run) || "")]));
         if (kind === "active") {
             cells.push(el("td", { "class": "dept-audit-col-time" }, run.state === "SCHEDULED"
                 ? el("span", { "class": "dept-audit-sub" }, "Not started yet") : audit.progress(run)));
@@ -151,7 +151,7 @@
         var figures = FIGURES.filter(function (f) { return counts[f[0]] !== undefined; }).map(function (f) {
             return el("div", { "class": "dept-audit-tile" }, [el("dt", {}, f[1]), el("dd", {}, audit.number(counts[f[0]]))]);
         });
-        var meta = ["Finished " + audit.when(run.finishedAt), run.requestedBy ? "by " + run.requestedBy : null,
+        var meta = ["Finished " + audit.when(run.finishedAt), audit.startedBy(run),
             run.durationSeconds !== undefined ? "took " + audit.duration(run.durationSeconds).toLowerCase() : null].filter(Boolean);
         return el("article", { "class": "dept-audit-panel dept-audit-latest", "data-run": run.id }, [
             el("div", { "class": "dept-audit-latest-head" }, [

@@ -1,5 +1,5 @@
 {
   "timeZone": "$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]",
   "fromHour": 0,
-  "untilHour": 9
+  "untilHour": 24
 }

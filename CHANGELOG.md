@@ -28,8 +28,9 @@ the Git history.
   duplicates and references to things that do not exist. It only reads code and content.
 - One Excel workbook per run (Overview, Metrics, Sites, Components, Component usage, Pages, Templates, Experience
   Fragments, Duplicates, Issues) and the results on screen, with health scores.
-- Run now or schedule once. One Inbox notification per run, to the person who started it. An optional email with a summary
-  and no attachment.
+- Run now or schedule once. Outside production, repeating audits set up in configuration. One Inbox notification per run, to
+  the person who started it, or to whom a repeating audit names. An optional email with a summary and no attachment.
+- Run limit: 1 run in 3 days on production (run mode `prod`), 10 runs in 24 hours on every other Author.
 - Protection for the server: the audit is off after installation, runs in background jobs at a limited speed, pauses while
   the server is busy, limits the size and number of runs, and pauses all audits after two failed runs in a row.
 - Its own search index, `dept.componentAudit-custom-1`.

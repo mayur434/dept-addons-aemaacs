@@ -249,6 +249,7 @@
 .dept-audit-tiles--facts { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .dept-audit-tiles--facts dd { font-size: .9375rem; font-weight: 700; margin-top: .125rem; }
 .dept-audit-tiles--facts .dept-audit-tile { flex-direction: column; justify-content: flex-start; }
+.dept-audit-repeating { margin-top: 1rem; }
 .dept-audit-technical { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--da-line); }
 .dept-audit-facts { margin: 0; }
 .dept-audit-facts > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: .25rem 1rem; padding: .375rem 0; border-bottom: 1px solid #efefef; }

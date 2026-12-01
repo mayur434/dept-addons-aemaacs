@@ -596,6 +596,27 @@ class StagePipelineTest {
     }
 
     @Test
+    void aRepeatingRunStartsOnlyInTheAllowedHours() throws PersistenceException {
+        window = ScheduleWindow.of("Asia/Kolkata", 0, 9);
+        now = Instant.parse("2026-12-07T01:00:00Z");
+        String inside = RunStore.createRepeating(resolver(), AuditFixtures.usage("team"), "weekly", now).getId();
+        step(inside, AuditStage.PREPARE);
+        assertEquals(RunState.RUNNING, run(inside).getState());
+        pipeline.abandon(resolver(), inside, "done with it");
+        now = Instant.parse("2026-12-07T08:00:00Z");
+        String outside = RunStore.createRepeating(resolver(), AuditFixtures.usage("team"), "weekly", now).getId();
+        step(outside, AuditStage.PREPARE);
+        assertEquals(RunState.REJECTED, run(outside).getState());
+        assertTrue(run(outside).getMessage().startsWith("Not started: a repeating audit starts only in the allowed hours"),
+                run(outside).getMessage());
+        assertNull(lock());
+        // a run a person starts at once is not held to the hours
+        String byHand = newRun();
+        step(byHand, AuditStage.PREPARE);
+        assertEquals(RunState.RUNNING, run(byHand).getState());
+    }
+
+    @Test
     void aScheduledRunStartsWhenItIsDueAndNotBefore() throws PersistenceException {
         String id = scheduledRun(now.plus(Duration.ofHours(5)));
         assertEquals(RunState.SCHEDULED, run(id).getState());

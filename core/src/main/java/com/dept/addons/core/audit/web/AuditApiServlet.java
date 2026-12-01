@@ -9,13 +9,16 @@ import com.dept.addons.core.audit.AuditServiceAccess;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.RunCap;
 import com.dept.addons.core.audit.ScheduleWindow;
+import com.dept.addons.core.audit.job.RepeatingAudit;
 import com.dept.addons.core.audit.mail.EmailSetup;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunStore;
+import com.dept.addons.core.common.platform.RunModes;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,9 +32,13 @@ import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.resource.ResourceResolverFactory;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
 import org.apache.sling.event.jobs.JobManager;
+import org.apache.sling.settings.SlingSettingsService;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
+import org.osgi.service.component.annotations.ReferencePolicyOption;
 
 /**
  * The console's API, bound to {@code /apps/dept-addons/consoles/audit-api}. It decides who may ask what and hands each
@@ -127,6 +134,13 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
     @Reference
     private transient EmailSetup emailSetup;
 
+    @Reference
+    private transient SlingSettingsService slingSettings;
+
+    @Reference(cardinality = ReferenceCardinality.MULTIPLE, policy = ReferencePolicy.DYNAMIC,
+            policyOption = ReferencePolicyOption.GREEDY)
+    private transient volatile List<RepeatingAudit> repeating;
+
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response) throws IOException {
         String view = request.getRequestPathInfo().getSelectorString();
@@ -160,7 +174,7 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
             case "settings":
                 try (ResourceResolver service = AuditServiceAccess.open(resolverFactory)) {
                     new SettingsApi(emailSetup).read(request, response, SettingsApi.environment(service, runCap.get(), runtime,
-                            scheduleRules.get().describe(), Instant.now()));
+                            scheduleRules.get().describe(), RunModes.isProduction(slingSettings), repeatingAudits(), Instant.now()));
                 }
                 return;
             case "context":
@@ -184,6 +198,11 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
                     }
                 }
         }
+    }
+
+    private List<RepeatingAudit> repeatingAudits() {
+        List<RepeatingAudit> current = repeating;
+        return current == null ? Collections.<RepeatingAudit>emptyList() : current;
     }
 
     private Map<String, Object> runs(ResourceResolver service, Access access) {

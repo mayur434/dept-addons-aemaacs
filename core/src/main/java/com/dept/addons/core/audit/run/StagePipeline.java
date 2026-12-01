@@ -195,6 +195,11 @@ public final class StagePipeline {
             }
         }
 
+        if (stage == AuditStage.PREPARE && run.getRepeating() != null && !rules.window.allows(now)) {
+            return end(resolver, run, RunState.REJECTED, "Not started: a repeating audit starts only in the allowed hours ("
+                    + rules.window.describe() + "). Change its timetable.");
+        }
+
         AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
         boolean derived = run.getBasedOnRunId() != null;
         if (!run.getPlan(request).contains(stage)) {

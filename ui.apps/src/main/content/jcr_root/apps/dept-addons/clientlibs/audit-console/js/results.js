@@ -148,7 +148,7 @@
         var parts = [];
         function part(title, content) { if (content) { parts.push(el("h4", {}, title), content); } }
         part("This run", facts([
-            ["Requested by", run.requestedBy],
+            ["Requested by", run.repeating ? "Repeating audit " + run.repeating : run.requestedBy],
             ["Scheduled for", audit.when(run.scheduledFor)],
             ["Started", audit.when(run.startedAt)],
             ["Finished", audit.when(run.finishedAt)],
@@ -210,7 +210,7 @@
         back.setAttribute("data-action", "back");
         var summary = run.summary;
         var read = summary && summary.contentReadAt ? "Content read " + audit.when(summary.contentReadAt) : null;
-        var meta = [read, run.requestedBy ? "by " + run.requestedBy : null,
+        var meta = [read, audit.startedBy(run),
             run.finishedAt && run.durationSeconds !== undefined ? "took " + audit.duration(run.durationSeconds).toLowerCase() : null].filter(Boolean);
         var title = el("h2", { tabindex: "-1", "class": "dept-audit-result-title" }, audit.title(run));
         audit.add(box, [back, el("div", { "class": "dept-audit-result-head" }, [

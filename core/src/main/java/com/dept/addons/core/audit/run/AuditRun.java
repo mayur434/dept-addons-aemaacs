@@ -48,6 +48,7 @@ public final class AuditRun {
     static final String BASED_ON = "basedOnRunId";
     static final String BASED_ON_READ_AT = "basedOnReadAt";
     static final String ADDON_VERSION = "addonVersion";
+    static final String REPEATING = "repeatingAudit";
 
     private final Resource resource;
 
@@ -94,6 +95,11 @@ public final class AuditRun {
 
     public String getRequestedBy() {
         return read().get("audit.requestedBy", "");
+    }
+
+    /** The name of the repeating audit that made this run; null for a run a person started or scheduled. */
+    public String getRepeating() {
+        return read().get(REPEATING, String.class);
     }
 
     public Instant getCreatedAt() {

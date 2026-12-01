@@ -1,4 +1,4 @@
 {
-  "maxRuns": 1,
-  "windowHours": 72
+  "maxRuns": 10,
+  "windowHours": 24
 }

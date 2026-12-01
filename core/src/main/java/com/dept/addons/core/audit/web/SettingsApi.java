@@ -3,6 +3,7 @@ package com.dept.addons.core.audit.web;
 import com.dept.addons.core.audit.AuditGate;
 import com.dept.addons.core.audit.AuditRuntime;
 import com.dept.addons.core.audit.RunCap;
+import com.dept.addons.core.audit.job.RepeatingAudit;
 import com.dept.addons.core.audit.mail.EmailSetup;
 import com.dept.addons.core.audit.run.StorageUsage;
 import com.dept.addons.core.audit.settings.AuditSettings;
@@ -16,6 +17,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +39,7 @@ final class SettingsApi {
 
     static final String CONFLICT = "Someone else saved these settings after you opened them. Load the latest settings, or save "
             + "yours over them.";
+    static final String SAME_NAME = "Another repeating audit has the same name; neither of them starts.";
     private static final String EMAIL_ENABLED = "emailEnabled";
     private static final String RECIPIENTS = "emailRecipients";
 
@@ -74,13 +78,15 @@ final class SettingsApi {
 
     /** A few facts the server configuration sets for this environment, and how much the audit stores. */
     static Map<String, Object> environment(ResourceResolver service, RunCap cap, AuditRuntime runtime, String scheduleHours,
-            Instant now) {
+            boolean production, List<RepeatingAudit> repeating, Instant now) {
         AuditGate.State gate = AuditGate.state(service, cap, runtime.staleAfter(), now);
         Map<String, Object> out = Responses.body();
         out.put("limit", cap.describe());
         out.put("runsLeft", Integer.valueOf(gate.runsLeft));
         out.put("nextAllowedAt", Responses.iso(gate.nextAllowedAt));
         out.put("scheduleHours", scheduleHours);
+        out.put("repeatingAllowed", Boolean.valueOf(!production));
+        out.put("repeating", repeating(repeating));
         StorageUsage storage = StorageUsage.read(service);
         if (storage != null) {
             Map<String, Object> stored = Responses.body();
@@ -89,6 +95,33 @@ final class SettingsApi {
             stored.put("overLimit", Boolean.valueOf(storage.overLimit));
             stored.put("measuredAt", Responses.iso(storage.measuredAt));
             out.put("storage", stored);
+        }
+        return out;
+    }
+
+    /** The repeating audits this environment is configured with, by name: when each starts next, or why it will not. */
+    private static List<Object> repeating(List<RepeatingAudit> configured) {
+        List<RepeatingAudit> sorted = new ArrayList<RepeatingAudit>(configured);
+        Collections.sort(sorted, new Comparator<RepeatingAudit>() {
+            @Override
+            public int compare(RepeatingAudit a, RepeatingAudit b) {
+                return a.getName().compareTo(b.getName());
+            }
+        });
+        Map<String, Integer> names = new HashMap<String, Integer>();
+        for (RepeatingAudit audit : sorted) {
+            Integer seen = names.get(audit.getName());
+            names.put(audit.getName(), Integer.valueOf(seen == null ? 1 : seen.intValue() + 1));
+        }
+        List<Object> out = new ArrayList<Object>();
+        for (RepeatingAudit audit : sorted) {
+            boolean twice = names.get(audit.getName()).intValue() > 1;
+            Map<String, Object> one = Responses.body();
+            one.put("name", audit.getName());
+            one.put("projects", audit.getProjects());
+            one.put("nextStart", twice ? null : Responses.iso(audit.nextStart()));
+            one.put("problem", twice ? SAME_NAME : audit.getProblem());
+            out.add(one);
         }
         return out;
     }

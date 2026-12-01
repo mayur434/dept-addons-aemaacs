@@ -52,6 +52,7 @@ final class RunViews {
         out.put("id", run.getId());
         out.put("state", run.getState().name());
         out.put("requestedBy", run.getRequestedBy());
+        out.put("repeating", run.getRepeating());
         out.put("scheduledFor", Responses.iso(run.getScheduledFor()));
         out.put("deleteRequestedBy", run.getDeleteRequestedBy());
         out.put("stopRequestedBy", run.getStopRequestedBy());

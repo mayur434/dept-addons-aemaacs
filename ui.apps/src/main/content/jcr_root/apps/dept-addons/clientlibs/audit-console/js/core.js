@@ -172,6 +172,11 @@
         return day ? day + ", " + audit.clock(iso) + " " + audit.zoneName : "";
     };
 
+    /** Who a run came from, as it follows a date: "by jane" or the repeating audit; null when the record says neither. */
+    audit.startedBy = function (run) {
+        return run.repeating ? "repeating audit " + run.repeating : run.requestedBy ? "by " + run.requestedBy : null;
+    };
+
     audit.useZone = function (schedule) {
         if (schedule) { audit.zone = schedule.zone; audit.zoneName = schedule.zoneName; }
     };
