@@ -94,4 +94,4 @@ The audit adds no runtime library to AEM.
 | wcm.io AEM Mocks | 5.5.4 | AEM and Sling behaviour in tests |
 | Sling Mock Oak | 4.0.0 | A real repository in tests, for the run gate |
 | ArchUnit | 1.3.0 | An add-on never depends on another add-on |
-| GitHub Actions | | Build, test, parity and documentation |
+| GitHub Actions | | Build, test and documentation |

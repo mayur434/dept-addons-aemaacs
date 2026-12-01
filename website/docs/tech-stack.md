@@ -89,8 +89,8 @@ No other runtime library is added to AEM.
 | wcm.io AEM Mocks | 5.5.4 | AEM and Sling behaviour in tests |
 | Sling Mock Oak | 4.0.0 | A real repository in tests |
 | ArchUnit | 1.3.0 | An add-on never depends on another add-on |
-| GitHub Actions | | Build, test, parity and documentation |
+| GitHub Actions | | Build, test and documentation |
 
 ## Documentation
 
-This site is [Docusaurus](https://docusaurus.io) 3.10.2, kept in `website/` of both repositories.
+This site is [Docusaurus](https://docusaurus.io) 3.10.2, kept in `website/` of `dept-addons-aemaacs`.

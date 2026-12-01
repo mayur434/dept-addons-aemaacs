@@ -9,44 +9,42 @@ How to set up, change and check both add-ons. The full rules are in `CONTRIBUTIN
 ## Set up your machine
 
 1. Install JDK 11 or newer and Maven 3.8 or newer.
-2. Clone both repositories side by side: `dept-addons-aemaacs` and `dept-addons-aemams`. Check `<flavour>` in each root
-   `pom.xml`. See [which repository is which](platforms.md#which-repository).
-3. In each, run `tools/verify.sh`. It builds and tests.
-4. Start a local AEM Author on port 4502 and install with `mvn clean install -PautoInstallSinglePackage`.
+2. Clone [the repository for your AEM](platforms.md#your-repository). You do not need the other one.
+3. In it, run `tools/verify.sh`. It builds and tests.
+4. Start a local AEM Author and install with `mvn clean install -PautoInstallSinglePackage` (port 4502; for another port
+   add `-Daem.port=<port>`).
 
 ## Make a change
 
 ```mermaid
 flowchart LR
-  A["Change it in the<br/>AEMaaCS repository"] --> B["tools/verify.sh --matrix"]
+  A["Change it in<br/>your repository"] --> B["tools/verify.sh --matrix"]
   B --> C["Check it in a browser"]
-  C --> D["Merge into the<br/>AEMams repository"]
-  D --> E["tools/verify.sh --parity"]
+  C --> D["Update the changelog<br/>and the documentation"]
 ```
 
-1. Make a shared change in the **AEMaaCS** repository.
+1. Make the change.
 2. Run the checks:
 
 ```bash
 tools/verify.sh            # build and test
-tools/verify.sh --matrix   # also compile against other API versions
+tools/verify.sh --matrix   # also compile against other API versions of your platform
 ```
 
-3. Check user interface changes in a real browser on both platforms.
-4. In the **AEMams** repository, fetch and merge it:
+3. Check user interface changes in a real browser.
+4. Update the repository's `CHANGELOG.md` and the pages of this site.
+
+## A change both platforms need
+
+This is optional, for whoever looks after both. Copy the commit into the other repository, then build and test there:
 
 ```bash
-git fetch ../dept-addons-aemaacs main
-git merge --no-ff FETCH_HEAD
-tools/verify.sh --parity ../dept-addons-aemaacs
+git fetch <address of the repository that has the change> main
+git cherry-pick <commit>
+tools/verify.sh
 ```
 
-5. Update the pages of this site and the repository's `CHANGELOG.md`.
-
-## Two repositories, one product
-
-The `main` branches may differ only in the platform lines of the root `pom.xml` (`CHANGELOG.md` is kept per repository).
-`tools/verify.sh --parity` proves it.
+`tools/verify.sh --parity <folder of the other repository>` shows whether the two have drifted apart.
 
 ## Branches
 
@@ -76,5 +74,5 @@ npm start          # local preview that reloads as you type
 npm run build      # fails on a broken link
 ```
 
-Keep `website/` identical in both repositories. A push to `main` of `dept-addons-aemaacs` publishes the site: it is the
-repository that has the variable `DOCS_PUBLISH` set.
+One site covers both platforms. It is edited in `dept-addons-aemaacs`, and a push to that repository's `main` publishes
+it. The `website/` folder in `dept-addons-aemams` is a copy that is not published.

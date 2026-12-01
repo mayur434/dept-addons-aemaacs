@@ -4,33 +4,23 @@ title: AEMaaCS and AEMams
 
 # AEMaaCS and AEMams
 
-One product, two repositories, one documentation site. This page holds the technical differences between the platforms.
-Every other page applies to both, unless it says otherwise.
+Each platform has its own repository. **Take the one for your AEM; you do not need the other.** This documentation covers
+both, and this page holds the technical differences. Every other page applies to both, unless it says otherwise.
 
 **AEMaaCS** is AEM as a Cloud Service. **AEMams** stands for AEM 6.5 and 6.5 LTS, on Adobe Managed Services or on premise.
 
-## Which repository
+## Your repository
 
-| Platform | Repository | `<flavour>` in the root `pom.xml` |
-| --- | --- | --- |
-| AEMaaCS | `dept-addons-aemaacs` | `aemaacs` |
-| AEMams | `dept-addons-aemams` | `aemams` |
-
-This site is published from `dept-addons-aemaacs`.
-
-:::warning[Cloned before 1 December 2026?]
-
-The two repositories on GitHub exchanged names that day, so an older clone now points at the other platform. Check
-`<flavour>` in your clone, then point it at the repository of that platform with `git remote set-url origin <address>`
-before you pull or push.
-
-:::
+| Your AEM | Clone this repository |
+| --- | --- |
+| **AEM as a Cloud Service** (AEMaaCS) | `git clone https://github.com/mayur434/dept-addons-aemaacs.git` |
+| **AEM 6.5 or 6.5 LTS** (AEMams) | `git clone https://github.com/mayur434/dept-addons-aemams.git` |
 
 ## The same on both
 
-Java code, consoles, client libraries, content, search index definitions, tests and this documentation. The `main` branches
-differ only in the name, the flavour and the AEM API lines of the root `pom.xml`. Each repository keeps its own
-`CHANGELOG.md`. How to keep them that way: [Contributing](contributing.md#two-repositories-one-product).
+Both give you the same add-ons: Java code, consoles, client libraries, content, search index definitions and tests. The
+repositories are independent, so a change made in one does not reach the other by itself. See
+[Contributing](contributing.md#a-change-both-platforms-need).
 
 ## Build
 

@@ -19,5 +19,5 @@ The pages are in `docs/`: Component Library pages and shared pages at the top, C
 `docs/component-audit/`. [sidebars.js](sidebars.js) gives each add-on a section with the same categories. Published page
 addresses are linked from outside the site, so keep a page's address when you move its file.
 
-This folder is identical in the AEM as a Cloud Service and AEM 6.5 repositories: change it in
-the Cloud Service repository and merge it into the other one. It is not part of the Maven build.
+One site covers both platforms. Edit it in the Cloud Service repository, `dept-addons-aemaacs`; the copy in
+`dept-addons-aemams` is not published. It is not part of the Maven build.

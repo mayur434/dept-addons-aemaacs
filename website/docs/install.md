@@ -16,15 +16,14 @@ One package holds both add-ons, Component Library and Component Audit. Install i
 | An AEM instance | AEM as a Cloud Service SDK, or AEM 6.5 / 6.5 LTS |
 | Core Components | Included in Cloud Service. **On AEM 6.5, install them first** (see below). |
 
-## Step 1. Get the right repository
+## Step 1. Get your repository
 
-| Your AEM | Repository | Branch |
-| --- | --- | --- |
-| AEM as a Cloud Service | `dept-addons-aemaacs` | `main` |
-| AEM 6.5, 6.5 LTS, Managed Services | `dept-addons-aemams` | `main` |
+| Your AEM | Clone this repository |
+| --- | --- |
+| **AEM as a Cloud Service** (AEMaaCS) | `git clone https://github.com/mayur434/dept-addons-aemaacs.git` |
+| **AEM 6.5 or 6.5 LTS** (AEMams) | `git clone https://github.com/mayur434/dept-addons-aemams.git` |
 
-After cloning, open the root `pom.xml` and check `<flavour>`: `aemaacs` or `aemams`. See
-[AEMaaCS and AEMams](platforms.md#which-repository).
+That is the only repository you need. Stay on the `main` branch, unless your project has its own branch.
 
 ## Step 2. Prepare AEM 6.5 only
 

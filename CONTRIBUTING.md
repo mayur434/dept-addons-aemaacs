@@ -1,6 +1,7 @@
 # Contributing
 
-This is the org-wide way of working. It is the same in both private repositories (AEM as a Cloud Service and AEM 6.5).
+This is the org-wide way of working. It applies to each repository on its own: AEM as a Cloud Service and AEM 6.5. You
+only need the repository for your platform.
 
 ## Branches
 
@@ -65,27 +66,24 @@ Component Audit's packages, all under `audit`:
   depends on it and never on another add-on's library.
 - Java 8, no new runtime dependency that AEM does not provide, SDK or library APIs before own code.
 
-## Keeping the two repositories equal
+## Two platforms, two repositories
 
-The AEMaaCS repository and the AEM 6.5 repository ship the same functionality. Their `main` branches differ only in the
-name, the flavour and the `aem.api.*` properties of the root `pom.xml`; `CHANGELOG.md` is per repository.
+Work in the repository for your platform. The two are independent: a change made in one does not reach the other by itself.
 
 Where a platform needs different configuration, both versions live in the shared sources and the flavour picks one at build
 time. Today that is Component Audit's repoinit (`...~dept-addons-audit-author-aemaacs` and `-aemams` in `ui.config`): change
 both together. `AuditBuildGuardsTest` checks that the service user gets the same access in both and that the rest is equal.
 
-1. Make the shared change in the **AEMaaCS** repository, on `main`.
-2. In the **AEM 6.5** repository, bring it over (the remote is added once):
-   ```bash
-   git remote add aemaacs <url of the AEMaaCS repository>
-   git switch main && git fetch aemaacs && git merge aemaacs/main
-   ```
-   The platform lines of `pom.xml` are the only lines that differ, so the merge stays clean.
-3. Prove it: `tools/verify.sh --parity ../<other repository>`.
+A change both platforms need is copied over by whoever looks after both. This is optional:
 
-Code that compiles on one platform only (for example `Task.getUUId()`, which 6.5 does not have) breaks the other build.
-That is intended: fix it in the shared code, not by letting the repositories diverge. The compatibility rules are in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 4.
+1. In the other repository, fetch the one that has the change and pick the commit:
+   ```bash
+   git fetch <address of the repository that has the change> main
+   git cherry-pick <commit>
+   ```
+2. Build and test there: `tools/verify.sh`. Code that compiles on one platform only (for example `Task.getUUId()`, which
+   6.5 does not have) fails here. The compatibility rules are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 4.
+3. To see whether the two have drifted apart: `tools/verify.sh --parity ../<other repository>`.
 
 ## Before you push
 
@@ -107,7 +105,7 @@ person's name, local path or test data, only invented examples. Open points belo
 3. The workflow builds, tests and copies the bundle, the content package, `SHA256SUMS`, `RELEASE.json` and the change log
    into the distribution repository under `<flavour>/<project>/<version>/`. Publishing a version again replaces it.
 
-One-time setup per private repository: the repository variable `PUBLIC_REPO` (`owner/name` of the distribution
+One-time setup per repository: the repository variable `PUBLIC_REPO` (`owner/name` of the distribution
 repository) and the secret `PUBLIC_REPO_TOKEN` (a fine-grained token with *Contents: read and write* on that repository
-only). For the parity job in CI also set the variable `SIBLING_REPO` and the secret `SIBLING_REPO_TOKEN` (read access to
-the other private repository).
+only). The CI parity job is optional and off unless the variable `SIBLING_REPO` and the secret `SIBLING_REPO_TOKEN` (read
+access to the other repository) are set.

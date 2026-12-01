@@ -7,7 +7,7 @@
 Install, set up, run and develop both add-ons:
 [Component Library](https://mayur434.github.io/dept-addons-aemaacs/component-library/) and
 [Component Audit](https://mayur434.github.io/dept-addons-aemaacs/component-audit/). The pages are in
-[website/](website/README.md); a push to `main` publishes them.
+[website/](website/README.md). One site covers both platforms; it is published from `dept-addons-aemaacs`.
 
 > **Status:** both add-ons below are built, not yet released. What has been verified is on each add-on's *What has been
 > checked* page of the documentation; what is open is in [docs/BACKLOG.md](docs/BACKLOG.md).
@@ -20,19 +20,18 @@ project teams extend with their own customisations. This is the base setup that 
 | 1. **Component Inventory** | **Active** | A component library micro-site, set up from an Author console: choose which `/apps`, `/conf` and `/content` paths feed the library, then generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is ordinary AEM source that a team can read, change and contribute to. |
 | 2. **Component Audit** | Built; off until switched on per environment; client checks open | A background audit on Author of components, templates, Experience Fragments and duplicates for up to four projects. Each run makes one Excel report, with a summary on screen. For AEM as a Cloud Service and AEM 6.5 LTS. Replaces the parked "Content Analysis". |
 
-## Three repositories
+## Your repository
 
-| Repository | Visibility | Purpose |
-| --- | --- | --- |
-| `dept-addons-aemaacs` (flavour `aemaacs`) | private | Source for AEM as a Cloud Service. Compiled against `com.adobe.aem:aem-sdk-api`. |
-| `dept-addons-aemams` (flavour `aemams`) | private | Source for AEM 6.5 and 6.5 LTS. Compiled against `com.adobe.aem:uber-jar:6.5.0:apis`. |
-| Distribution (name to be decided) | public | Receives the built bundle and content package plus the change log from the two private repositories, so teams can take them directly. |
+Each platform has its own repository. **Take the one for your AEM; you do not need the other.**
 
-The two private repositories ship the same functionality. They must still be separate, because the platforms export
-different API versions (for example `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). The `pom.xml`
-of one differs from the other only in the name, the flavour and the `aem.api.*` properties, and
-`tools/check-parity.sh` fails on any other difference. The repository you are in says which one it is in
-`<flavour>` of the root `pom.xml`.
+| Your AEM | Repository | `<flavour>` | Compiled against |
+| --- | --- | --- | --- |
+| AEM as a Cloud Service | [dept-addons-aemaacs](https://github.com/mayur434/dept-addons-aemaacs) | `aemaacs` | `com.adobe.aem:aem-sdk-api` |
+| AEM 6.5 and 6.5 LTS | [dept-addons-aemams](https://github.com/mayur434/dept-addons-aemams) | `aemams` | `com.adobe.aem:uber-jar:6.5.0:apis` |
+
+Both give the same add-ons. They are separate because the platforms export different API versions (for example
+`com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). A public distribution repository (name to be decided)
+is planned to receive the built packages from both.
 
 **Branches.** `main` is the shared base. **A project that customises the product works on a branch named after the
 project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). Building a branch and running the
@@ -58,7 +57,7 @@ Requires JDK 11 or newer and Maven 3.8 or newer. The bytecode is Java 8 because 
 ```bash
 tools/verify.sh                          # build and test
 tools/verify.sh --matrix                 # also compile against other API versions of this platform
-tools/verify.sh --parity ../<other-repo> # also check parity with the other private repository
+tools/verify.sh --parity ../<other-repo> # optional: compare with the other platform's repository
 ```
 
 ## Names
