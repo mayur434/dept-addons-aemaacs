@@ -1,0 +1,6 @@
+{
+  "scheduledpurge.name": "DEPT Addons Component Audit",
+  "scheduledpurge.workflowStatus": "COMPLETED",
+  "scheduledpurge.modelIds": [ "/var/workflow/models/dept-addons-audit-failure", "/var/workflow/models/dept-addons-audit-email" ],
+  "scheduledpurge.daysold": 30
+}

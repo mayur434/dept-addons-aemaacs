@@ -1,0 +1,6 @@
+{
+  "cron": "0 30 3 * * ?",
+  "keepRuns": 10,
+  "keepDays": 90,
+  "storageWarningMb": 200
+}

@@ -7,8 +7,8 @@
 Install, set up, run and develop the Component Library. The pages are in [website/](website/README.md); a push to `main`
 publishes them.
 
-> **Status: walking skeleton.** The build, the compatibility guards and the runtime proof exist; the first add-on, the
-> Component Inventory micro-site, is the next thing to be built.
+> **Status:** both add-ons below are built. What has been verified, and what is still open, is recorded in the documents
+> listed under *Documents* and in the change log.
 
 A family of add-ons that run inside AEM, written in the skills an AEM team already has (Java, HTL, OSGi, Sling), and that
 project teams extend with their own customisations. This is the base setup that organisations and projects build on.
@@ -16,7 +16,7 @@ project teams extend with their own customisations. This is the base setup that 
 | Add-on | Status | What it is |
 | --- | --- | --- |
 | 1. **Component Inventory** | **Active** | A component library micro-site, set up from an Author console: choose which `/apps`, `/conf` and `/content` paths feed the library, then generate a JSON snapshot that the micro-site serves from Publish, so Publish carries no load. The micro-site is ordinary AEM source that a team can read, change and contribute to. |
-| 2. **Content Analysis** | Parked, scope TBD | Analysis of Pages, Templates and Experience Fragments on Author. The design recorded so far is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 5.4; nothing is being built for it now. |
+| 2. **Component Audit** | Built; off until switched on per environment; client checks open | A background audit on Author of components, templates and Experience Fragments, with a Technical Audit and a Business Summary. For AEM as a Cloud Service and AEM 6.5 LTS. Replaces the parked "Content Analysis". |
 
 ## Three repositories
 
@@ -39,6 +39,9 @@ project** (an org-wide standard; rules in [CONTRIBUTING.md](CONTRIBUTING.md)). B
 ## Documents
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, compatibility facts, runtime design, phases, open decisions.
+- Component Audit: [scope, technical workflow and what is built](docs/COMPONENT-AUDIT-SCOPE.md) and the
+  [user manual](docs/COMPONENT-AUDIT-MANUAL.md).
+- [docs/BUILD-AND-INSTALL.md](docs/BUILD-AND-INSTALL.md): modules, build, install, prerequisites.
 - [docs/context.md](docs/context.md): how the retired VS Code extension implemented every feature (rules, report
   layout, generated runtime, history). The reference for what to build here.
 - Runtime proof: [AEM as a Cloud Service](docs/PHASE0-AEMAACS.md) and [AEM 6.5 LTS](docs/PHASE0-AEMLTS.md); the finished add-on end to end on [AEM 6.5 LTS](docs/VALIDATION-AEMLTS.md).
@@ -58,5 +61,5 @@ tools/verify.sh --parity ../<other-repo> # also check parity with the other priv
 ## Names
 
 Organisation `dept`, Maven groupId and Java package `com.dept.addons`; one package per add-on under
-`com.dept.addons.core` (`platform` is shared). The licence is still open (see
+`com.dept.addons.core` (`inventory`, `audit`; `common` is shared). The licence is still open (see
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 9); until it is decided nothing here may be made public.

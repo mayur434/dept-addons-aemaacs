@@ -25,13 +25,34 @@ All Java lives in the `core` bundle under `com.dept.addons.core`. `ArchitectureT
 | Package | Holds | May use |
 | --- | --- | --- |
 | `common.component` | Reading components and their dialogs | other `common` packages |
-| `common.platform` | Run modes, bundle manifest checks | |
+| `common.platform` | Run modes, which AEM the instance is, configuration placeholders it did not fill in; the bundle manifest checks (tests) | |
 | `common.repository` | Finding project and component folders | |
 | `common.run` | Time, node and stop limits of background runs | |
+| `common.settings` | Storing console settings under `/conf`, with a version so two people cannot overwrite each other | |
 | `common.util` | Small helpers without a domain (JSON, resource type spelling) | |
 | `common.validation` | Rules for paths and project names, `ValidationIssue` | |
 | `inventory` | Component Inventory (add-on 1); its Sling Models in `inventory.models`, the only exported package | `common` |
 | `audit` | Component Audit (add-on 2) | `common` |
+
+Component Audit's packages, all under `audit`:
+
+| Package | Holds |
+| --- | --- |
+| `audit` | Request rules and limits, the on/off switch, run cap, gate and pause, schedule rules, the list of stages |
+| `audit.web` | The console's API: access per group, validation, runs, settings, manual |
+| `audit.job` | The Sling jobs for the stages and the daily clean-up, and which class does each stage |
+| `audit.run` | Run records and files, moving between stages, clean-up rules, storage used |
+| `audit.query` | Every repository query, each answered by a named index (build test) |
+| `audit.component` | The components stage: classification, dialogs, duplicates |
+| `audit.content` | The usage, templates and fragments stages: reading, speed limit and back-off, checkpoints |
+| `audit.analyse` | The analyse stage, and the data a run keeps for reuse |
+| `audit.reuse` | Which kept runs answer a question, and the derive stage |
+| `audit.result` | What a run found, as stored |
+| `audit.summary` | Business Summary metrics, scores, site matrix |
+| `audit.report` | The report stage: Excel workbooks and the CSV fallback |
+| `audit.settings` | Console settings: delivery, retention, email addresses, benchmarks |
+| `audit.mail` | The email workflow, its process step and the email setup check |
+| `audit.notify` | Inbox notifications and the workflow that reports a pause |
 
 - An add-on never imports another add-on. When a second add-on needs a class, move it to `common` (with its test), without
   anything feature-specific in it.
@@ -40,12 +61,18 @@ All Java lives in the `core` bundle under `com.dept.addons.core`. `ArchitectureT
   (`componentinventory`, `audit`). Service users, `/var` and `/conf` folders and client library categories carry the add-on's
   name too.
 - Moving a class that is an OSGi component changes its configuration PID; rename its configuration files in the same change.
+- Console styles both add-ons use are in the client library `dept-addons.common.console`; each console's own library
+  depends on it and never on another add-on's library.
 - Java 8, no new runtime dependency that AEM does not provide, SDK or library APIs before own code.
 
 ## Keeping the two repositories equal
 
 The AEMaaCS repository and the AEM 6.5 repository ship the same functionality. Their `main` branches differ only in the
 name, the flavour and the `aem.api.*` properties of the root `pom.xml`; `CHANGELOG.md` is per repository.
+
+Where a platform needs different configuration, both versions live in the shared sources and the flavour picks one at build
+time. Today that is Component Audit's repoinit (`...~dept-addons-audit-author-aemaacs` and `-aemams` in `ui.config`): change
+both together. `AuditBuildGuardsTest` checks that the service user gets the same access in both and that the rest is equal.
 
 1. Make the shared change in the **AEMaaCS** repository, on `main`.
 2. In the **AEM 6.5** repository, bring it over (the remote is added once):
@@ -63,7 +90,7 @@ That is intended: fix it in the shared code, not by letting the repositories div
 ## Before you push
 
 ```bash
-tools/verify.sh            # build and test; CI runs the same
+tools/verify.sh            # build, test and check the packaged audit repoinit; CI runs the same
 tools/verify.sh --matrix   # also compile against the other API versions (CI runs it for pull requests into main)
 ```
 

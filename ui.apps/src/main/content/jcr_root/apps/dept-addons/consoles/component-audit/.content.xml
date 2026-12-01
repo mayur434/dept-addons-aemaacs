@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Component Audit console: a Granite page with three tabs (Run audit, Reports, Settings). The console is rendered for the
+  three audit groups only, and Run audit and Settings for the audit administrators only; the API checks the same again.
+  The scripts build each tab, talk to /apps/dept-addons/consoles/audit-api and insert everything they receive as text.
+  The two path fields are hidden patterns: the folder fields of a run are made like them, so AEM's own picker and
+  suggestions are used.
+  Readable by the three audit groups (repoinit).
+-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="nt:unstructured"
+    jcr:title="Component Audit"
+    sling:resourceType="granite/ui/components/shell/page"
+    consoleId="dept-addons-component-audit">
+    <head jcr:primaryType="nt:unstructured">
+        <clientlibs
+            jcr:primaryType="nt:unstructured"
+            sling:resourceType="granite/ui/components/coral/foundation/includeclientlibs"
+            categories="[coralui3,granite.ui.coral.foundation,dept-addons.audit.console]"/>
+    </head>
+    <title
+        jcr:primaryType="nt:unstructured"
+        jcr:title="Component Audit"
+        sling:resourceType="granite/ui/components/shell/title"/>
+    <content
+        jcr:primaryType="nt:unstructured"
+        sling:resourceType="granite/ui/components/coral/foundation/container"
+        granite:class="dept-audit"
+        granite:id="dept-audit">
+        <items jcr:primaryType="nt:unstructured">
+            <message
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container"
+                granite:id="dept-audit-message"/>
+            <console
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container"
+                granite:id="dept-audit-console"
+                granite:hidden="{Boolean}true">
+                <granite:rendercondition
+                    jcr:primaryType="nt:unstructured"
+                    sling:resourceType="granite/ui/components/coral/foundation/renderconditions/privilege"
+                    path="/var/dept-addons/audit/access"
+                    privileges="[jcr:read]"/>
+                <items jcr:primaryType="nt:unstructured">
+                    <pause
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                        granite:id="dept-audit-pause"/>
+                    <tabs
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/tabs"
+                        granite:id="dept-audit-tabs">
+                        <items jcr:primaryType="nt:unstructured">
+                            <run
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/container"
+                                jcr:title="Run audit"
+                                granite:id="dept-audit-tab-run">
+                                <granite:rendercondition
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/renderconditions/privilege"
+                                    path="/var/dept-addons/audit/control"
+                                    privileges="[jcr:modifyProperties]"/>
+                                <items jcr:primaryType="nt:unstructured">
+                                    <view
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:id="dept-audit-run"/>
+                                    <patterns
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:class="dept-audit-patterns"
+                                        granite:hidden="{Boolean}true">
+                                        <items jcr:primaryType="nt:unstructured">
+                                            <content
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                                granite:id="dept-audit-path-content"
+                                                name="patternContent"
+                                                rootPath="/content"
+                                                emptyText="/content/…"/>
+                                            <fragments
+                                                jcr:primaryType="nt:unstructured"
+                                                sling:resourceType="granite/ui/components/coral/foundation/form/pathfield"
+                                                granite:id="dept-audit-path-fragments"
+                                                name="patternFragments"
+                                                rootPath="/content/experience-fragments"
+                                                emptyText="/content/experience-fragments/…"/>
+                                        </items>
+                                    </patterns>
+                                </items>
+                            </run>
+                            <reports
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/container"
+                                jcr:title="Reports"
+                                granite:id="dept-audit-tab-reports">
+                                <items jcr:primaryType="nt:unstructured">
+                                    <view
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:id="dept-audit-reports"/>
+                                </items>
+                            </reports>
+                            <settings
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/container"
+                                jcr:title="Settings"
+                                granite:id="dept-audit-tab-settings">
+                                <granite:rendercondition
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/renderconditions/privilege"
+                                    path="/var/dept-addons/audit/control"
+                                    privileges="[jcr:modifyProperties]"/>
+                                <items jcr:primaryType="nt:unstructured">
+                                    <view
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/container"
+                                        granite:id="dept-audit-settings"/>
+                                </items>
+                            </settings>
+                        </items>
+                    </tabs>
+                </items>
+            </console>
+        </items>
+    </content>
+</jcr:root>

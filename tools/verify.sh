@@ -12,6 +12,12 @@ flavour="$(sed -n 's:.*<flavour>\(.*\)</flavour>.*:\1:p' pom.xml | head -1)"
 echo "== build and test: $flavour ($(git rev-parse --abbrev-ref HEAD))"
 mvn -B -q clean verify
 
+# The platforms differ in one packaged file: ui.config must hold exactly this flavour's Component Audit repoinit.
+packaged="$(unzip -Z1 ui.config/target/dept-addons.ui.config-*.zip | grep -o 'RepositoryInitializer~dept-addons-audit-[a-z-]*' || true)"
+if [ "$packaged" != "RepositoryInitializer~dept-addons-audit-author-$flavour" ]; then
+  echo "ui.config holds the wrong Component Audit repoinit for $flavour: ${packaged:-none}"; exit 1
+fi
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --matrix)

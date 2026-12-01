@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Component Audit: emails a short summary of a finished run, without any attachment. One process step, started by the audit with the run folder
+  as payload, no launcher. Transient, so a run of it leaves no instance behind; the step never fails. This is the design-time
+  model only. The runtime model under /var/workflow/models is made by "Sync" in the workflow model editor, once per
+  environment; until then the console shows that email is not set up.
+-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="cq:Page">
+    <jcr:content
+        jcr:primaryType="cq:PageContent"
+        jcr:title="DEPT Addons - Component Audit email"
+        jcr:description="Emails a summary of a finished Component Audit run, without attachments"
+        cq:designPath="/libs/settings/wcm/designs/default"
+        cq:template="/libs/cq/workflow/templates/model"
+        sling:resourceType="cq/workflow/components/pages/model"
+        transient="{Boolean}true">
+        <flow
+            jcr:primaryType="nt:unstructured"
+            sling:resourceType="foundation/components/parsys">
+            <email
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Email the audit summary"
+                jcr:description="Sends health scores, items needing attention and counts to the addresses in the settings the run froze, with no file attached, and records the outcome on the run"
+                sling:resourceType="cq/workflow/components/model/process">
+                <metaData
+                    jcr:primaryType="nt:unstructured"
+                    PROCESS="com.dept.addons.core.audit.mail.EmailBusinessSummaryProcess"
+                    PROCESS_AUTO_ADVANCE="true"/>
+            </email>
+        </flow>
+    </jcr:content>
+</jcr:root>

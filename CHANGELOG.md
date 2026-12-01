@@ -5,6 +5,60 @@ per repository and is published next to every release.
 
 ## [Unreleased]
 
+### Added
+- Component Audit reads content: how components and templates are used, pages (live or not), Experience Fragments and
+  references to things that do not exist. It reads at a limited speed and pauses while the server is busy.
+- Component Audit reports: a Technical Audit for developers and a Business Summary for account and project managers, as Excel
+  files (a ZIP of CSV files where Excel cannot be made). The Business Summary has a status per metric, health scores, a quality
+  score per component, a table per site and the trend since an earlier comparable audit, and can also be read in the console.
+- Component Audit console tabs for administrators: New audit, Reports, Delivery (which reports, who is told, how long runs are
+  kept, email) and Benchmarks, plus Help. Technical and business readers get Reports and Help, and each group downloads only
+  its own report (administrators both).
+- Component Audit reuse: when a recent audit (up to 7 days by default) already answers a question exactly, its results can be
+  used instead. Nothing is read again and it does not count towards the run limit.
+- Component Audit email of the Business Summary to people without an AEM login. Off until it is switched on for the
+  environment with the allowed email domains, the AEM mail service is configured and the workflow "DEPT Addons - Component
+  Audit email" is synced once.
+- Component Audit user manual on the Help tab; a team can replace it with its own file in Assets. Nothing of it reaches Publish.
+
+### Changed
+- Component Audit is for AEM as a Cloud Service and AEM 6.5 LTS. On 6.5 it is switched on with the environment variable or the
+  OSGi configuration, and its service user gets ordinary access rules.
+
+### Fixed
+- Component Audit, found in the first live runs: it no longer logs a warning for every page when asking for the page language
+  (the language is empty when neither the page nor its path names one); it no longer pauses a healthy server, because it now
+  watches long-lived memory instead of the whole memory; a "Complete content usage" audit includes Experience Fragments unless
+  they are unticked.
+
+### Added
+- Component Audit analyses components (Component usage, Code health, Complete content usage): kind, dialogs, duplicates and
+  names shared by projects; totals are shown on the run. Content is not read yet.
+
+### Added
+- Component Audit: run now (urgent) or schedule once; scheduled starts limited per environment (Production 00:00 to 09:00
+  IST); delete a finished run through the clean-up job; pause after two failed runs in a row, announced by the workflow
+  "DEPT Addons - Component Audit paused" (Sync it once per environment) and resumed in the console.
+
+### Changed
+- Component Audit run limit on Stage, Dev, RDE and the local SDK: 10 runs in 24 hours (Production unchanged). A run refused
+  before it starts is now "Not started" instead of "Failed".
+
+### Added
+- Component Audit console (Tools > DEPT Addons > Component Audit, audit administrators only): choose the question, up to four
+  projects and folders, with live checks; run, stop and the list of runs.
+- Oak index `dept.componentAudit-custom-1` (used only by queries that name its tag); the audit's queries; before a run
+  starts, checks that the indexes answer and that the folders hold at most 50,000 pages.
+
+### Changed
+- The look shared by both consoles moved to the client library `dept-addons.common.console`; the Component Library Setup
+  console looks the same.
+
+### Added
+- Component Audit run framework (no analysis yet, switched off by default): run records, one Sling job per stage on its own
+  ordered queue, start / stop / status endpoint, Inbox notifications, daily clean-up, service user and groups (repoinit).
+  Test-only library added: `sling-mock-oak`, for the two-servers-at-once test of the run gate.
+
 ### Changed
 - Package layout: code both add-ons use moved to `com.dept.addons.core.common` (component, platform, repository, run, util,
   validation); the Sling Models moved to `com.dept.addons.core.inventory.models` (the library component refers to the new name).
@@ -13,6 +67,12 @@ per repository and is published next to every release.
 ### Fixed
 - The Component Inventory job queue listed `dept/addons/*`, which would also have taken every other add-on's jobs. It now lists
   only `dept/addons/componentinventory/*`.
+
+### Added
+- Component Audit, safety core only (nothing can start a run yet): the request rules (1 to 4 projects, folder and filter
+  limits), the stages each focus needs, the on/off switch (`DEPT_ADDONS_AUDIT_ENABLED`, off by default), the run limit per
+  environment (Production 1 in 72 hours, Stage and Dev 5 in 24) with one lock-and-count gate, and tests that guard them.
+  The parked `contentanalysis` request model is replaced.
 
 ### Fixed
 - Log noise, found by reading the logs of both platforms after a full validation:

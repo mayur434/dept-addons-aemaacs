@@ -1,0 +1,5 @@
+{
+  "user.mapping": [
+    "dept-addons.core:audit=[dept-addons-audit-service]"
+  ]
+}

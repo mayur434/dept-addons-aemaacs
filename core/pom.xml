@@ -110,7 +110,7 @@
 Bundle-Category: DEPT Addons
 # registers the Sling Models of this bundle (Sling-Model-Classes header), as the AEM project archetype does
 -plugin: org.apache.sling.bnd.models.ModelsScannerPlugin
-Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site; Content Analysis is parked
+Bundle-Description: DEPT add-ons for AEM Author. Component Inventory micro-site and Component Audit
 # The HTL compiler resolves the class named in data-sly-use through the exports of the bundle, so the Sling Models package must be
 # exported (without it the library component fails with "LibraryModel cannot be resolved to a type").
 Export-Package: com.dept.addons.core.inventory.models;version=1.0.0
@@ -118,13 +118,17 @@ Export-Package: com.dept.addons.core.inventory.models;version=1.0.0
 # the class path comes first, and the AEM API jars hold several versions of javax.servlet and javax.jcr, so the derived range
 # changed between API releases (it once came out as [2.6,3) for the servlet API, which excludes what AEM exports).
 # The APIs used here are binary compatible across these ranges: slf4j 1.7 and 2.x, Gson 2.x, servlet 2.6 to 3.x, JCR 2.0.
+# Apache POI is optional: AEM provides it (both platforms export these packages as 2.0.6 or 3.0.0, whatever POI release is
+# inside), and without it the audit writes its reports as CSV files. Only the Excel writer uses it.
 Import-Package: \
+ org.apache.poi.*;version="[2.0,6)";resolution:=optional,\
  javax.annotation;version=0.0.0,\
  org.slf4j;version="[1.7,3)",\
  com.google.gson;version="[2.8,3)",\
  javax.servlet;version="[2.6,4)",\
  javax.servlet.http;version="[2.6,4)",\
  javax.jcr;version="[2.0,3)",\
+ org.apache.commons.mail;version="[1.5,2)",\
  *
 ]]></bnd>
             </configuration>
@@ -183,6 +187,26 @@ Import-Package: \
       <groupId>com.google.code.gson</groupId>
       <artifactId>gson</artifactId>
       <version>2.8.9</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!--
+      Test scope only, and before the platform API for the same reason as Gson: the API jar holds only the exported classes of
+      Apache POI, so tests need a complete one to write and open workbooks. At runtime AEM provides it (the com.adobe.granite.poi
+      bundle); the reports import it optionally and never embed it. The version is the one of the Cloud Service API.
+    -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>5.2.3</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- A real Oak repository in memory, for the one thing the mock repository cannot show: two sessions saving at once. -->
+    <dependency>
+      <groupId>org.apache.sling</groupId>
+      <artifactId>org.apache.sling.testing.sling-mock-oak</artifactId>
+      <version>4.0.0-1.62.0</version>
       <scope>test</scope>
     </dependency>
 

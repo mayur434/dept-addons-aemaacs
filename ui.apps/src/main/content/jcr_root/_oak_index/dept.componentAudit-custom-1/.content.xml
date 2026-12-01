@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Component Audit's own Lucene index (docs/COMPONENT-AUDIT-SCOPE.md section 9.2): exact lookups of sling:resourceType
+  (with facets), cq:template and fragmentVariationPath under /content.
+
+  - selectionPolicy=tag: Oak uses it only for queries that say OPTION(INDEX TAG componentAudit), so it never changes the
+    plan of another query. Component Inventory's index stays as it is.
+  - async only, DAM left out, nothing analysed, no full text: the smallest index that answers these queries.
+  - The cq:PageContent rule comes first: cq:PageContent is a kind of nt:unstructured, and a node is indexed by the first
+    rule that fits it, so this rule lists the shared properties too.
+
+  Shipped in ui.apps, the code package. Never edit a deployed definition: add dept.componentAudit-custom-2 and remove this
+  one in a later release.
+-->
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:oak="http://jackrabbit.apache.org/oak/ns/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0"
+    jcr:primaryType="oak:QueryIndexDefinition"
+    type="lucene"
+    async="[async]"
+    compatVersion="{Long}2"
+    evaluatePathRestrictions="{Boolean}true"
+    includedPaths="[/content]"
+    queryPaths="[/content]"
+    excludedPaths="[/content/dam]"
+    tags="[componentAudit]"
+    selectionPolicy="tag"
+    reindex="{Boolean}false">
+    <!-- Oak returns only the 10 most frequent facet values unless told otherwise; an audit needs every resource type. -->
+    <facets
+        jcr:primaryType="nt:unstructured"
+        secure="secure"
+        topChildren="{Long}10000"/>
+    <indexRules jcr:primaryType="nt:unstructured">
+        <cq:PageContent jcr:primaryType="nt:unstructured">
+            <properties jcr:primaryType="nt:unstructured">
+                <slingResourceType
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    facets="{Boolean}true"
+                    name="sling:resourceType"
+                    propertyIndex="{Boolean}true"/>
+                <cqTemplate
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    name="cq:template"
+                    propertyIndex="{Boolean}true"/>
+                <fragmentVariationPath
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    name="fragmentVariationPath"
+                    propertyIndex="{Boolean}true"/>
+            </properties>
+        </cq:PageContent>
+        <nt:unstructured jcr:primaryType="nt:unstructured">
+            <properties jcr:primaryType="nt:unstructured">
+                <slingResourceType
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    facets="{Boolean}true"
+                    name="sling:resourceType"
+                    propertyIndex="{Boolean}true"/>
+                <fragmentVariationPath
+                    jcr:primaryType="nt:unstructured"
+                    analyzed="{Boolean}false"
+                    name="fragmentVariationPath"
+                    propertyIndex="{Boolean}true"/>
+            </properties>
+        </nt:unstructured>
+    </indexRules>
+</jcr:root>

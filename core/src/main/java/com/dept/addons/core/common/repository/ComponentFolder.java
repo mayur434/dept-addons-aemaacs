@@ -15,6 +15,33 @@ public final class ComponentFolder {
         return holdsAComponent(folder, 0);
     }
 
+    /**
+     * The number of components in the folder, counted only as far as needed to know whether there are more than {@code max}:
+     * the result is never larger than {@code max + 1}.
+     */
+    public static int count(Resource folder, int max) {
+        return count(folder, 0, max + 1);
+    }
+
+    private static int count(Resource folder, int depth, int stopAt) {
+        if (folder == null) {
+            return 0;
+        }
+        int found = 0;
+        for (Resource child : folder.getChildren()) {
+            if (found >= stopAt) {
+                break;
+            }
+            if ("cq:Component".equals(child.getValueMap().get("jcr:primaryType", String.class))) {
+                found++;
+            }
+            if (depth < MAX_DEPTH) {
+                found += count(child, depth + 1, stopAt - found);
+            }
+        }
+        return Math.min(found, stopAt);
+    }
+
     private static boolean holdsAComponent(Resource folder, int depth) {
         if (folder == null) {
             return false;

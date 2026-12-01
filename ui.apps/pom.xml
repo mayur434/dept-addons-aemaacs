@@ -54,7 +54,7 @@
                     <group>com.dept.addons</group>
                     <name>dept-addons.ui.apps</name>
                     <packageType>application</packageType>
-                    <!-- This package carries the Oak index behind "where used" (_oak_index/dept.componentUsage-custom-1). -->
+                    <!-- This package carries the add-ons' Oak indexes (_oak_index): Component Inventory's "where used" and Component Audit's. -->
                     <allowIndexDefinitions>true</allowIndexDefinitions>
                     <validatorsSettings>
                         <jackrabbit-packagetype>

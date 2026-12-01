@@ -1,0 +1,8 @@
+#base=js
+core.js
+folders.js
+run.js
+results.js
+reports.js
+settings.js
+console.js

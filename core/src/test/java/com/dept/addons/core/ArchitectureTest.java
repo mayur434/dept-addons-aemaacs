@@ -19,12 +19,10 @@ class ArchitectureTest {
     private static final String COMMON = "com.dept.addons.core.common..";
     private static final String INVENTORY = "com.dept.addons.core.inventory..";
     private static final String AUDIT = "com.dept.addons.core.audit..";
-    /** The parked request model that Component Audit replaces; remove this entry together with the package. */
-    private static final String PARKED = "com.dept.addons.core.contentanalysis..";
 
     @ArchTest
     static final ArchRule everyClassBelongsToCommonOrToOneAddOn =
-            classes().should().resideInAnyPackage(COMMON, INVENTORY, AUDIT, PARKED);
+            classes().should().resideInAnyPackage(COMMON, INVENTORY, AUDIT);
 
     @ArchTest
     static final ArchRule commonKnowsNoAddOn =
@@ -32,13 +30,11 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule componentInventoryDoesNotUseComponentAudit =
-            noClasses().that().resideInAPackage(INVENTORY).should().dependOnClassesThat().resideInAPackage(AUDIT)
-                    .allowEmptyShould(true);
+            noClasses().that().resideInAPackage(INVENTORY).should().dependOnClassesThat().resideInAPackage(AUDIT);
 
     @ArchTest
     static final ArchRule componentAuditDoesNotUseComponentInventory =
-            noClasses().that().resideInAPackage(AUDIT).should().dependOnClassesThat().resideInAPackage(INVENTORY)
-                    .allowEmptyShould(true);
+            noClasses().that().resideInAPackage(AUDIT).should().dependOnClassesThat().resideInAPackage(INVENTORY);
 
     @ArchTest
     static final ArchRule thePackagesOfCommonDoNotDependOnEachOtherInACircle =

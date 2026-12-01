@@ -10,20 +10,22 @@ environment. Statements are marked **Verified** (checked, with the evidence) or 
 The owner-confirmed plan for Component Inventory is [COMPONENT-INVENTORY-PLAN.md](COMPONENT-INVENTORY-PLAN.md); where it
 disagrees with this file, the plan wins.
 
-Scope now: the **Component Inventory** add-on (the component library micro-site). **Content Analysis** (Pages,
-Templates, Experience Fragments) is parked, and the text that describes it is marked as parked.
+Scope now: the **Component Inventory** add-on (the component library micro-site) and **Component Audit** (add-on 2), which
+replaced the parked **Content Analysis** idea. Component Audit is designed and recorded in
+[COMPONENT-AUDIT-SCOPE.md](COMPONENT-AUDIT-SCOPE.md); where it disagrees with this file, it wins. The text below that
+describes Content Analysis is kept as the earlier, parked design and does not describe what was built.
 
 ## 1. Decisions taken
 
 | Topic | Decision |
 | --- | --- |
 | Product | **DEPT Addons**: a strong base setup of add-ons that run inside AEM. Teams add project-specific customisations on top and deploy. |
-| Add-ons | 1. **Component Inventory**: the component library micro-site with its Setup console, **active**. 2. **Content Analysis**: Pages, Templates, Experience Fragments, **parked**, scope TBD. |
+| Add-ons | 1. **Component Inventory**: the component library micro-site with its Setup console, **active**. 2. **Component Audit**: components, templates and Experience Fragments, on Author, for AEM as a Cloud Service and AEM 6.5 LTS ([scope](COMPONENT-AUDIT-SCOPE.md)); it replaces the parked **Content Analysis**. |
 | VS Code extension | **Retired and removed.** Its source survives only as a git archive; [context.md](context.md) records how it implemented each feature and is the reference for what to build. |
 | Names | Organisation `dept`; Maven groupId and Java package `com.dept.addons`, one package per add-on under `com.dept.addons.core` (`platform` is shared). |
 | Repositories | **Three**: two private development repositories, one per platform (`dept-addons-aemaacs` for AEM as a Cloud Service, flavour `aemaacs`; `dept-addons-aemams` for AEM 6.5 and 6.5 LTS, flavour `aemams`), and one public distribution repository (name to be decided). A project that customises the product works on a **branch named after the project** (org standard). GitHub Actions in the private repositories publish the built package and bundle, with the change log, to the public one (section 3). |
 | Platforms | AEM as a Cloud Service (`aemaacs` repository) and AEM Managed Services (`aemams` repository), where `aemams` covers **AEM 6.5.x and AEM 6.5 LTS**. |
-| Consoles | *Component Library Setup*, a tile in the **DEPT Addons** section of Tools (Author only, active). A Content Analysis console is parked. |
+| Consoles | *Component Library Setup* and *Component Audit*, tiles in the **DEPT Addons** section of Tools (Author only). |
 | Data source | The live Author repository through the session. No content-package or offline analysis. |
 | Micro-site delivery | The micro-site reads a **pre-generated JSON snapshot**, so Publish does no scanning and carries no load. |
 | Report format (Content Analysis, parked) | Excel (`.xlsx`) with open-source Apache POI; fallback **CSV plus a Markdown summary**. |
@@ -45,8 +47,9 @@ Templates, Experience Fragments) is parked, and the text that describes it is ma
    **not** part of the micro-site (owner, 2026-11-22; parked).
 3. **Extension points** so project teams customise without forking (section 5.6).
 
-**Parked: Content Analysis (add-on 2): Pages, Templates, Experience Fragments.** Scope TBD. What had been decided
-before it was parked is kept here so it is not lost; none of it is being built.
+**Parked and replaced: Content Analysis (Pages, Templates, Experience Fragments).** What had been decided before it was
+parked is kept here as a record. Component Audit was built instead, to its own
+[scope](COMPONENT-AUDIT-SCOPE.md).
 
 - Choose *overall*, *templates*, *components with pages*, *components with templates*, or individual components and
   templates; a background Sling job reads the live repository; the report lands in a restricted DAM folder and the
@@ -181,6 +184,9 @@ Every console, job and servlet component uses `configurationPolicy = REQUIRE`, a
 `/apps` but are linked only from the Author Tools menu and are not exposed by the Dispatcher.
 
 ### 5.2 Reading content efficiently (the Oak question)
+*Component Audit does not read content as described here: it uses index-backed queries, including its own Oak index, and
+reads only each page's `jcr:content` node ([scope](COMPONENT-AUDIT-SCOPE.md), sections 9 and 18.2).*
+
 Principle: **never run one huge query**. **Measured on the Cloud SDK and, with identical numbers, on 6.5 LTS:** Oak aborts a query that reads or traverses more
 than 100,000 nodes ("The query read or traversed more than 100000 nodes"). One query for every component node aborted
 at 99,118 rows; even an equality query on one resource type (about 63,000 matches) aborted, because nothing indexes
@@ -243,7 +249,8 @@ this keeps the proven shape and removes the Oak index and per-request overlay.
 replication agent pointed at the local Publish).
 
 ### 5.4 Content Analysis (parked): console, job, report and notification
-*Parked: the design recorded while the add-on was in scope. It is not being built and its scope is TBD.*
+*Parked: the design recorded while the add-on was in scope. It was not built; for what was built instead see
+[COMPONENT-AUDIT-SCOPE.md](COMPONENT-AUDIT-SCOPE.md).*
 
 Console under Tools: choose the analysis type, the roots, optional individual items, **which asset types get unused and
 duplicate sections** (Components, Templates, Experience Fragments, Content Fragments), the duplicate threshold and the
@@ -324,16 +331,15 @@ any repository. How to run the engine: [context.md](context.md), last part.
 | 1 | **Component scan core** (Component Inventory): component discovery and classification, dialog fields, page-centric usage ("where used", published pages only), the snapshot model | numbers match the extension on the oracle sample (component and usage part) |
 | 2 | **Component Inventory Setup console**, snapshot job, micro-site source, Publish delivery | library works from the snapshot on Author and Publish, in both repositories |
 | 3 | Hardening: large-repository run, restart behaviour, CI matrix, extension points, docs, licence | budgets met |
-| Later | **Content Analysis** (Pages, Templates, Experience Fragments): parked; scope TBD. Recorded design: sections 2 and 5.4 | scope defined first |
+| Add-on 2 | **Component Audit** (replaces the parked Content Analysis): its own phases A to F | [scope](COMPONENT-AUDIT-SCOPE.md), sections 12 and 18 |
 
 ## 9. Open decisions
 
 1. **Who may open the Publish micro-site** (public, SSO or IP-restricted). The snapshot is safe by default (published
    pages only), but the audience decides the Dispatcher and CDN rules.
-2. **Content Analysis (parked):** its scope and timing, and, when it is picked up, the definitions of duplicate
-   analysis for templates, Experience Fragments and Content Fragments (new work, section 2).
-   **Which add-on owns the component-level analysis** of the extension's report (classification, duplicate pairs,
-   unused components, cross-site reuse, recommendations): Component Inventory or Content Analysis.
+2. **Closed by Component Audit** ([scope](COMPONENT-AUDIT-SCOPE.md)): it owns the component-level analysis
+   (classification, duplicate pairs, unused components, cross-site reuse); recommendations were dropped; Content Fragments
+   and duplicate analysis for templates and Experience Fragments are out of its scope.
 3. **Licence, ownership and contribution model.** Apache-2.0 with DCO sign-off is the usual fit for the AEM ecosystem,
    but it needs DEPT legal agreement before the distribution repository is made public (it has no licence file yet, so
    by default all rights are reserved). The retired extension's `LICENSE` is MIT with the copyright line "Pidilite

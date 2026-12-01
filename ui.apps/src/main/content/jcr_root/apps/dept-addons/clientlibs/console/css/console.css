@@ -1,39 +1,5 @@
-/* The page shell gives the content no side margin: keep the form in a centred, padded column that fits narrow windows. */
-.dept-setup { box-sizing: border-box; width: 100%; max-width: 62rem; margin: 0 auto; padding: 1.5rem 2rem 0; }
-.dept-setup coral-multifield { max-width: 100%; }
-.dept-setup .coral-Form-fieldwrapper { margin-bottom: 1.25rem; }
-.dept-setup h2 { margin: 2rem 0 .75rem; padding-bottom: .5rem; border-bottom: 1px solid #d9d9d9; }
-@media (max-width: 40rem) { .dept-setup { padding: 1rem; } }
-.dept-section { margin: 0 0 2rem; }
-.dept-section h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
-.dept-field { margin: 0 0 1rem; }
-.dept-input { width: 100%; max-width: 40rem; box-sizing: border-box; }
-.dept-input--short { max-width: 10rem; }
-.dept-help { color: #5c5c5c; font-size: .875rem; margin: .25rem 0 0; }
-.dept-error { color: #c9252d; font-size: .875rem; min-height: 0; }
-.dept-warning { color: #8a5a00; background: #fff4e0; border-left: 4px solid #e68619; padding: .5rem .75rem; margin: .5rem 0; }
-.dept-ok { color: #12805c; }
-.dept-missing { color: #c9252d; }
-.dept-table { width: 100%; border-collapse: collapse; }
-.dept-table th, .dept-table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid #d9d9d9; }
+/* What only the Component Library Setup console needs; the shared look is in dept-addons.common.console. */
 .dept-preview { list-style: none; margin: .5rem 0 0; padding: 0; }
-.dept-actions { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
-.dept-setup .dept-warning { margin: 1rem 0 0; }
-/* the Save bar is the last thing in the console and stays at the bottom edge of the window while a long tab is scrolled */
-.dept-actionbar { position: sticky; bottom: 0; z-index: 20; margin: 1.5rem -2rem 0; padding: .75rem 2rem; background: #f5f5f5; box-shadow: 0 0 0 100vmax #f5f5f5; clip-path: inset(0 -100vmax 0 -100vmax); }
-.dept-actionbar[hidden] { display: none; }
-.dept-actionbar::before { content: ""; position: absolute; top: 0; left: -100vmax; right: -100vmax; height: 1px; background: #d9d9d9; }
-@media (max-width: 40rem) { .dept-actionbar { margin: 1rem -1rem 0; padding: .75rem 1rem; } }
-.dept-setup coral-tabview { margin-top: .5rem; }
-.dept-setup coral-panel-content, .dept-setup coral-panel { padding-top: 1rem; }
-/* a tab that holds a problem */
-.dept-setup coral-tab.dept-tab--invalid { color: #c9252d; }
-.dept-setup coral-tab.dept-tab--invalid::after { content: "\25CF"; margin-left: .4rem; font-size: .7rem; vertical-align: middle; color: #c9252d; }
-/* a message on the field it is about */
-.dept-field-error { color: #c9252d; font-size: .875rem; margin: -.8rem 0 1rem; }
-.dept-field-error::before { content: "\26A0\00a0"; }
-.dept-setup .is-invalid { border-color: #c9252d; }
-.dept-issues-head { font-weight: 600; color: #c9252d; margin: .25rem 0 .25rem; }
 .dept-issue-link { color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 /* what the console found for the chosen project */
 .dept-resolve { margin: .5rem 0 1rem; padding: .6rem .8rem; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; font-size: .875rem; }
@@ -44,24 +10,8 @@
 .dept-resolve__use { border: 1px solid #b3b3b3; background: #f5f5f5; border-radius: 4px; padding: .1rem .5rem; font: inherit; cursor: pointer; }
 .dept-resolve__use:hover { background: #e9e9e9; }
 .dept-status--error { color: #c9252d; }
-.dept-issues { margin: 1rem 0 0; color: #c9252d; }
-@media (max-width: 40rem) { .dept-table th, .dept-table td { display: block; } }
-.dept-runs { list-style: none; margin: 1rem 0 0; padding: 0; }
-.dept-run { border-left: 4px solid #d9d9d9; padding: .25rem .75rem; margin: 0 0 .75rem; }
-.dept-run--succeeded { border-left-color: #12805c; }
-.dept-run--failed { border-left-color: #c9252d; }
-.dept-run--cancelled, .dept-run--kept_previous { border-left-color: #e68619; }
-
 #dept-preview { margin: .25rem 0 1.5rem; }
-
-/* the (i) hint sits right after the label instead of at the far end of the row */
-.dept-setup .coral-Form-fieldwrapper:not(.coral-Form-fieldwrapper--singleline) { display: flex; flex-wrap: wrap; align-items: center; }
-.dept-setup .coral-Form-fieldwrapper > .coral-Form-fieldlabel { order: 1; margin: 0 .4rem .35rem 0; }
-.dept-setup .coral-Form-fieldwrapper > .coral-Form-fieldinfo { order: 2; position: static; margin: 0 0 .35rem 0; cursor: help; }
-.dept-setup .coral-Form-fieldwrapper:not(.coral-Form-fieldwrapper--singleline) > :not(label):not(.coral-Form-fieldinfo):not(coral-tooltip) { order: 3; flex: 1 0 100%; min-width: 0; }
-.dept-setup .coral-Form-fieldwrapper--singleline .coral-Form-fieldinfo { margin-left: .4rem; cursor: help; vertical-align: middle; }
 .dept-tipwrap { display: inline-block; }
-
 /* the manual tab */
 .dept-manual { max-width: 46rem; line-height: 1.6; color: #2c2c2c; }
 .dept-manual h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
@@ -70,29 +20,17 @@
 .dept-manual ul, .dept-manual ol { margin: .5rem 0; padding-left: 1.4rem; }
 .dept-manual li { margin: .3rem 0; }
 .dept-manual code { background: #eaeaea; border-radius: 3px; padding: .05rem .3rem; font-size: .85em; word-break: break-word; }
-
 /* the bar: unsaved changes, link to the library, status */
-.dept-actionbar { gap: .75rem 1rem; flex-wrap: wrap; }
 .dept-dirty { display: inline-flex; align-items: center; gap: .4rem; font-size: .875rem; font-weight: 600; color: #6b4a00; }
 .dept-dirty::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #e68619; }
 .dept-dirty[hidden] { display: none; }
 .dept-open { margin-left: auto; font-size: .875rem; font-weight: 600; color: #0265dc; text-decoration: underline; }
 .dept-open:hover { color: #0054b6; }
 .dept-open[hidden] { display: none; }
-
-/* text for screen readers only */
-.dept-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-
 /* keyboard focus is always visible on the controls this page adds */
 .dept-issue-link:focus-visible, .dept-resolve__use:focus-visible, .dept-open:focus-visible, .dept-manual a:focus-visible {
     outline: 2px solid #0265dc; outline-offset: 2px; border-radius: 2px;
 }
-@media (forced-colors: active) {
-    .dept-actionbar { border-top: 1px solid CanvasText; }
-    .dept-setup coral-tab.dept-tab--invalid::after { forced-color-adjust: none; color: Highlight; }
-    .dept-field-error, .dept-issues-head { forced-color-adjust: auto; }
-}
-
 /* what Refresh now holds right now: the limit, what the library already has, when new changes appear */
 .dept-manual-info { margin: 0 0 1rem; }
 .dept-note { border-left: 4px solid #12805c; background: #f5f5f5; padding: .5rem .75rem; max-width: 60rem; }
