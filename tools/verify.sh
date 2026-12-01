@@ -9,6 +9,12 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 flavour="$(sed -n 's:.*<flavour>\(.*\)</flavour>.*:\1:p' pom.xml | head -1)"
+# Windows cannot check out a repository that holds such a file name (AEM folders are spelled _jcr_content, not jcr:content).
+unusable="$(git ls-files | grep -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.[^/]*)?(/|$)' || true)"
+if [ -n "$unusable" ]; then
+  echo "These file names do not work on Windows:"; echo "$unusable"; exit 1
+fi
+
 echo "== build and test: $flavour ($(git rev-parse --abbrev-ref HEAD))"
 mvn -B -q clean verify
 

@@ -20,6 +20,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -163,7 +164,9 @@ class OracleSampleTest {
                     ? a.compareTo(b) : a.getParent().toString().compareTo(b.getParent().toString())).collect(Collectors.toList());
         }
         for (Path file : files) {
-            String path = "/" + root.relativize(file.getParent()).toString();
+            // folder names use FileVault's spelling (_jcr_content), because Windows does not allow ":" in a file name
+            String path = "/" + root.relativize(file.getParent()).toString().replace(File.separatorChar, '/')
+                    .replace("_jcr_content", "jcr:content");
             if (file.getFileName().toString().equals(".content.xml")) {
                 DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
                 element(repository, path, factory.newDocumentBuilder().parse(file.toFile()).getDocumentElement());

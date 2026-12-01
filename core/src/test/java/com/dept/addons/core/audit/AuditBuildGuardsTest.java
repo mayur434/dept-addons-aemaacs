@@ -11,6 +11,7 @@ import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -141,7 +142,7 @@ class AuditBuildGuardsTest {
         for (Path file : files(SOURCES)) {
             if (read(file).contains("@Component(")) {
                 components++;
-                String relative = SOURCES.relativize(file).toString().replace(".java", "").replace('/', '.');
+                String relative = SOURCES.relativize(file).toString().replace(".java", "").replace(File.separatorChar, '.');
                 Path config = CONFIGS.resolve("config.author/com.dept.addons.core.audit." + relative + ".cfg.json");
                 if (read(file).contains("factory = true")) {
                     // a factory component is a project's to configure: none ships, so nothing repeats by itself
