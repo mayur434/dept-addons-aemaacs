@@ -13,7 +13,7 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 | A2 | Review the on-screen results, the summary email and the workbook with an account or project manager | Wording, health score and status thresholds have not been checked with their readers | 2026-11-30 |
 | A3 | Send a summary email through a client's real mail server | Verified only against a local test server | 2026-11-30 |
 | A4 | Security review of the audit service user's write access to `/var/workflow/instances` (scope document, section 17.3) | Needed to start the pause workflow; smaller rights are untested. Left as built by the owner | 2026-11-30 |
-| A5 | Install and verify on classic AEM 6.5 (not LTS) | Builds and tests pass; never run on an instance | 2026-11-30 |
+| A5 | Install and verify on classic AEM 6.5 (not LTS) | Never run on an instance: there is none on the local machine (2026-12-03). Covered so far by compiling and running all tests against 6.5.0, 6.5.12, 6.5.21, 6.5.25, 6.6.0 and 6.6.3 (`tools/verify.sh --matrix`) and by the manifest compatibility test. Needs a classic 6.5 quickstart jar with its licence; then `tools/e2e/deploy.py`, `check_audit.py` and the console tour on it | 2026-11-30 |
 
 ### Product
 
