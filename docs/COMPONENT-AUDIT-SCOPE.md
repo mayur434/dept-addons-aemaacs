@@ -1193,7 +1193,7 @@ Through the endpoint and a real browser.
 
 | Open (cannot be done on a local machine) |
 | --- |
-| Load test on a client's Cloud environment |
+| Load test on a client's Cloud environment (done locally 2026-12-02: p95 -1% with 1 client and -4% with 4 while a complete audit of 6,060 pages read 102,000 search results in 227 s; `tools/e2e/check_load.py`) |
 | Review of the Business Summary with an account or project manager |
 | Real mail through a client's mail server |
 | A classic AEM 6.5 (non-LTS) instance |

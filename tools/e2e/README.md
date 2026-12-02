@@ -10,6 +10,8 @@ comes from a client: the fixture is a small invented project.
 | `fixture.py` | Writes `fixture-1.zip`: two small apps, templates, pages and Experience Fragments |
 | `lib.py` | The helpers the checks share: calls to the audit API, OSGi configuration, waiting for a run |
 | `check_audit.py` | Runs the audit on the fixture, then again (it must read only what changed and find the same), changes a page and runs it again |
+| `load_content.py` | Writes `load-site-1.zip`: a large invented site (6,000 pages by default) for the load test |
+| `check_load.py` | Measures Author response times with and without a complete audit running (p95 within +10%) with 1 and 4 clients |
 | `ui/lib.js`, `ui/tour.js` | Opens the console in a headless Chrome (puppeteer-core), screenshots its tabs and reports script errors and overflow |
 
 ```bash

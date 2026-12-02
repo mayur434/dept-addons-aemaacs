@@ -9,7 +9,7 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 
 | # | Item | Why it matters | Added |
 | --- | --- | --- | --- |
-| A1 | Server load test: Author response times while an audit runs stay within +10% (decision in the scope document), first locally, then on a client's Cloud Development environment | Not measured. The reading speed limit and busy-server pause are built, their effect on a loaded Author is unproven | 2026-11-30 |
+| A1 | Server load test on a client's Cloud Development environment: Author response times while an audit runs stay within +10% (decision in the scope document) | Done locally on 2026-12-02 (6,060 pages, 102,000 search results: p95 -1% with 1 client, -4% with 4; no pause needed). The real speed of a Cloud Author is unknown until measured there, and sets the default reading speed | 2026-11-30 |
 | A2 | Review the on-screen results, the summary email and the workbook with an account or project manager | Wording, health score and status thresholds have not been checked with their readers | 2026-11-30 |
 | A3 | Send a summary email through a client's real mail server | Verified only against a local test server | 2026-11-30 |
 | A4 | Security review of the audit service user's write access to `/var/workflow/instances` (scope document, section 17.3) | Needed to start the pause workflow; smaller rights are untested. Left as built by the owner | 2026-11-30 |
