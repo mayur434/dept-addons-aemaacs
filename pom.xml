@@ -2,10 +2,9 @@
 <!--
   DEPT Addons - parent POM.
 
-  This project exists in two repositories with the same functionality: one for AEM as a Cloud Service (flavour
-  "aemaacs") and one for AEM 6.5 and 6.5 LTS (flavour "aemams"). They differ only in the name, the flavour and the
-  "AEM API" properties below, and nothing else. tools/check-parity.sh enforces it. Project customisations live on a
-  branch named after the project; "main" is the shared base. See README.md and CONTRIBUTING.md.
+  This project exists in two repositories: one for AEM as a Cloud Service (flavour "aemaacs") and one for AEM 6.5 and
+  6.5 LTS (flavour "aemams"). Each stands on its own. The platform lines below are the "AEM API" properties. Project
+  customisations live on a branch named after the project; "main" is the shared base. See README.md and CONTRIBUTING.md.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">

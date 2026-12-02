@@ -1,7 +1,7 @@
 name: CI
 
 # Builds and tests every branch. Pull requests into main and a weekly schedule also compile against other API
-# versions of this repository's platform, and main also checks parity with the sibling repository.
+# versions of this repository's platform.
 on:
   push:
   pull_request:
@@ -58,21 +58,3 @@ jobs:
           cache: maven
       - name: Build, test and compile against the API matrix
         run: tools/verify.sh --matrix
-
-  parity:
-    # The AEMaaCS and AEM 6.5 repositories must differ only in the platform lines of pom.xml.
-    # Needs the repository variable SIBLING_REPO (owner/name of the other private repository) and the secret
-    # SIBLING_REPO_TOKEN (read access to it). Skipped until SIBLING_REPO is set.
-    if: github.ref == 'refs/heads/main' && vars.SIBLING_REPO != ''
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.SIBLING_REPO }}
-          token: ${{ secrets.SIBLING_REPO_TOKEN }}
-          ref: main
-          path: .sibling
-      - name: Check parity with the sibling repository
-        run: tools/check-parity.sh .sibling

@@ -39,7 +39,7 @@ repositories are independent, so a change made in one does not reach the other b
 | How the package arrives | A Cloud Manager pipeline | Package Manager, Maven, or your own pipeline |
 | Needed first | Nothing more | Core Components, for the library page |
 | Search indexes | Deployed by the pipeline and kept up to date on Author and Publish | Built on the instance after installation. Wait until they are ready. |
-| OSGi settings | In code | In code. A change made in the web console can be replaced by the next deployment. |
+| OSGi settings | In code. Cloud Manager variables can fill some of them. | In code, plain values, no environment variables. A change made in the web console can be replaced by the next deployment. |
 
 ## Environments
 
@@ -47,8 +47,8 @@ repositories are independent, so a change made in one does not reach the other b
 | --- | --- | --- |
 | Run modes | Set by the platform (`prod`, `stage`, `dev`, `rde`; `sdk` locally) | You set them |
 | Production | Marked automatically | **Set the run mode `prod` on every production Author** |
-| Switch Component Audit on | Cloud Manager variable `DEPT_ADDONS_AUDIT_ENABLED` | Environment variable of the Java process, or the OSGi setting |
-| Time zone of the allowed hours | Cloud Manager variable `DEPT_ADDONS_AUDIT_TIMEZONE` | The same environment variable where the instance reads it, else the OSGi setting |
+| Switch Component Audit on | Cloud Manager variable `DEPT_ADDONS_AUDIT_ENABLED` | The OSGi setting `AuditStatus` `enabled` |
+| Time zone of the allowed hours | Cloud Manager variable `DEPT_ADDONS_AUDIT_TIMEZONE` | The OSGi setting `AuditScheduleRules` `timeZone` |
 | Time zone of a repeating audit's timetable | UTC | The server's time zone |
 
 An Author without the run mode `prod` is treated as **non-production**: 10 audit runs in 24 hours, scheduled starts at any

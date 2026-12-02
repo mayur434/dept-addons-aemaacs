@@ -62,15 +62,19 @@ PIDs below start with `com.dept.addons.core.audit`.
 | `AuditRunCap` `windowHours` | 72 | 24 | 1 to 720 |
 | `AuditScheduleRules` `fromHour` | 0 | 0 | 0 to 23 |
 | `AuditScheduleRules` `untilHour` | 9 | 24 | 1 to 24, after `fromHour` |
-| `AuditScheduleRules` `timeZone` | `$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]` | same | A time zone id |
+| `AuditScheduleRules` `timeZone` | `Asia/Kolkata` | same | A time zone id |
 
 An unusable run limit becomes 1 run in 72 hours.
+
+**Only on AEM as a Cloud Service**, the shipped `timeZone` is `$[env:DEPT_ADDONS_AUDIT_TIMEZONE;default=Asia/Kolkata]` and
+the shipped `enabled` is `$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]`, so that a Cloud Manager variable can fill them.
+On AEM 6.5 and 6.5 LTS the shipped values are plain, as in the table.
 
 ### The same everywhere
 
 | PID | Property | Default | Meaning and range |
 | --- | --- | --- | --- |
-| `AuditStatus` | `enabled` | `$[env:DEPT_ADDONS_AUDIT_ENABLED;default=false]` | Only `true` switches the audit on |
+| `AuditStatus` | `enabled` | `false` | Only `true` switches the audit on |
 | `AuditRuntime` | `maxRunMinutes` | 120 | Longest run, 10 to 720 |
 | | `maxReadsPerSecond` | 500 | Reading speed, 10 to 5000 |
 | | `maxLoadPercent` | 90 | Pause above this load per processor, 20 to 1000 |

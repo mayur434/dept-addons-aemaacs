@@ -16,7 +16,7 @@ technical team can see why.**
 | **You do not have access to Component Audit** / "You do not have permission to use Component Audit." | The same | The same |
 | "Only audit administrators can do this." | A reader called an administrator action | Ask an audit administrator |
 | **Component Audit is switched off** / "Component Audit is not available on this environment." | The switch is off here | [Switch it on](install.md#2-switch-it-on) |
-| The switch is set but the console still says off | The value is not `true`, the Author was not restarted, or this instance ignores environment variables | Check the value; on 6.5 use the OSGi configuration |
+| The switch is set but the console still says off | The value is not `true`, or on Cloud Service the environment has not finished updating | Check the value |
 | **Component Audit cannot be shown** / "The server cannot be reached. Check your connection, then try again." | Network or server problem | Reload |
 | "The server did not answer as expected. Your session may have ended: reload the page." | Usually a lost session | Reload and sign in |
 | "Something went wrong on the server; nothing was changed. Reference: ..." | Unexpected error | Search `error.log` for the reference |

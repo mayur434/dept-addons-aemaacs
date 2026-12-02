@@ -3,8 +3,6 @@
 #   tools/verify.sh                        build and test
 #   tools/verify.sh --matrix               also compile against other API versions of this repository's platform
 #                                          (downloads API jars on first use)
-#   tools/verify.sh --parity <directory>   also check that the other repository (AEMaaCS or AEM 6.5) differs only in the
-#                                          platform lines of pom.xml (compares the committed "main" of both)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -53,11 +51,6 @@ while [ "$#" -gt 0 ]; do
       echo "== build again against the oldest supported API"
       mvn -B -q clean verify
       shift
-      ;;
-    --parity)
-      [ "$#" -ge 2 ] || { echo "--parity needs the other repository's directory"; exit 2; }
-      tools/check-parity.sh "$2"
-      shift 2
       ;;
     *)
       echo "Unknown option $1"; exit 2 ;;

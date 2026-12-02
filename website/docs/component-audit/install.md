@@ -30,14 +30,9 @@ On a local SDK, set the variable in the shell that starts AEM.
 
 ### AEM 6.5 LTS
 
-Use one of these:
-
-- Set `DEPT_ADDONS_AUDIT_ENABLED=true` for the Java process of the Author, then restart AEM.
-- Set `enabled` to `true` in the OSGi configuration `com.dept.addons.core.audit.AuditStatus`. Keep that configuration in
-  your own code package, in a more specific run-mode folder, so that a later deployment does not replace it.
-
-If the instance does not read environment variables into OSGi configurations, only the OSGi configuration works. The
-console and the log say so.
+Set `enabled` to `true` in the OSGi configuration `com.dept.addons.core.audit.AuditStatus`. Keep that configuration in
+your own code package, in a more specific run-mode folder, so that a later deployment does not replace it. You can also set
+it in the Web Console to try it out.
 
 Only the text `true` switches the audit on. It never runs outside Author.
 

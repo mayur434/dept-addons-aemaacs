@@ -83,7 +83,6 @@ A change both platforms need is copied over by whoever looks after both. This is
    ```
 2. Build and test there: `tools/verify.sh`. Code that compiles on one platform only (for example `Task.getUUId()`, which
    6.5 does not have) fails here. The compatibility rules are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 4.
-3. To see whether the two have drifted apart: `tools/verify.sh --parity ../<other repository>`.
 
 ## Before you push
 
@@ -107,5 +106,4 @@ person's name, local path or test data, only invented examples. Open points belo
 
 One-time setup per repository: the repository variable `PUBLIC_REPO` (`owner/name` of the distribution
 repository) and the secret `PUBLIC_REPO_TOKEN` (a fine-grained token with *Contents: read and write* on that repository
-only). The CI parity job is optional and off unless the variable `SIBLING_REPO` and the secret `SIBLING_REPO_TOKEN` (read
-access to the other repository) are set.
+only).

@@ -29,7 +29,7 @@ Each platform has its own repository. **Take the one for your AEM; you do not ne
 | AEM as a Cloud Service | [dept-addons-aemaacs](https://github.com/mayur434/dept-addons-aemaacs) | `aemaacs` | `com.adobe.aem:aem-sdk-api` |
 | AEM 6.5 and 6.5 LTS | [dept-addons-aemams](https://github.com/mayur434/dept-addons-aemams) | `aemams` | `com.adobe.aem:uber-jar:6.5.0:apis` |
 
-Both give the same add-ons. They are separate because the platforms export different API versions (for example
+Both give the same add-ons, and each stands on its own. They are separate because the platforms export different API versions (for example
 `com.day.cq.dam.api` 1.37 on Cloud Service against 1.28 on 6.5.21). A public distribution repository (name to be decided)
 is planned to receive the built packages from both.
 
@@ -57,7 +57,6 @@ Requires JDK 11 or newer and Maven 3.8 or newer. The bytecode is Java 8 because 
 ```bash
 tools/verify.sh                          # build and test
 tools/verify.sh --matrix                 # also compile against other API versions of this platform
-tools/verify.sh --parity ../<other-repo> # optional: compare with the other platform's repository
 ```
 
 ## Names

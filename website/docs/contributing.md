@@ -44,8 +44,6 @@ git cherry-pick <commit>
 tools/verify.sh
 ```
 
-`tools/verify.sh --parity <folder of the other repository>` shows whether the two have drifted apart.
-
 ## Branches
 
 | Branch | Meaning |

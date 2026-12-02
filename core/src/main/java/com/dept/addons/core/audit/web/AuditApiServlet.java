@@ -322,12 +322,6 @@ public class AuditApiServlet extends SlingAllMethodsServlet {
                         "Add the variable " + AuditStatus.VARIABLE + " with the value true (type Variable, service Author).",
                         "Save, and wait until Cloud Manager has finished updating the environment.",
                         "Reload this page.");
-            case ENVIRONMENT_VARIABLE_OR_OSGI:
-                return Arrays.asList(
-                        "Either set the environment variable " + AuditStatus.VARIABLE + " to true for the Java process of this "
-                                + "Author and restart AEM,",
-                        "or " + configuration,
-                        "Reload this page.");
             default:
                 return Arrays.asList(
                         "This instance does not read environment variables into configurations, so " + configuration,

@@ -48,9 +48,9 @@ flowchart TD
 | Production: run mode `prod` | From 00:00 until before 09:00 |
 | Every other Author | At any time |
 
-The hours are in the time zone **Asia/Kolkata (IST)** by default. To change the zone, set the environment variable
-`DEPT_ADDONS_AUDIT_TIMEZONE` (on Cloud Service, a Cloud Manager variable) to a zone such as `Europe/London`. You can also
-name it in the OSGi configuration `com.dept.addons.core.audit.AuditScheduleRules`. An unusable zone becomes Asia/Kolkata.
+The hours are in the time zone **Asia/Kolkata (IST)** by default. To change the zone, name it in the OSGi configuration
+`com.dept.addons.core.audit.AuditScheduleRules`, for example `Europe/London`. On AEM as a Cloud Service you can instead set
+the Cloud Manager variable `DEPT_ADDONS_AUDIT_TIMEZONE`. An unusable zone becomes Asia/Kolkata.
 Unusable hours become 00:00 to 09:00.
 
 **Now** is not bound by these hours.

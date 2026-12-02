@@ -22,7 +22,6 @@ class AuditApiSwitchedOffTest {
         api.start("false");
         JsonObject admin = json(api.call("GET", "context"));
         assertFalse(admin.get("enabled").getAsBoolean());
-        // no product information on the mock, so the platform counts as AEM 6.5 or as Cloud Service by AemPlatform's rule
         assertTrue(admin.getAsJsonArray("steps").toString().contains("DEPT_ADDONS_AUDIT_ENABLED"), admin.toString());
         api.roles(false, false, true);
         assertFalse(json(api.call("GET", "context")).has("steps"));

@@ -36,13 +36,13 @@ settings and template backups stay on Author.
 
 ## Settings per environment
 
-| Environment variable | Default | Meaning |
+| OSGi setting | Default | Meaning |
 | --- | --- | --- |
-| `DEPT_LIBRARY_MANUAL_REFRESH_MINUTES` | `180` | Minutes between manual refreshes (Author). `0` removes the limit; use it for local development only. At most one week. An unusable value means 180. |
-| `DEPT_LIBRARY_MAX_AGE_SECONDS` | `90000` | How long Publish lets the library page be cached (25 hours). `0` switches the header off. |
+| `InventoryConsoleServlet` `manualRefreshMinutes` | `180` | Minutes between manual refreshes (Author). `0` removes the limit; use it for local development only. At most one week. An unusable value means 180. |
+| `CacheHeaderFilter` `maxAgeSeconds` | `90000` | How long Publish lets the library page be cached (25 hours). `0` switches the header off. |
 
-On AEM 6.5, check that your instance resolves `$[env:...]` placeholders; if it does not, set the value in the OSGi
-configuration.
+On AEM 6.5 and 6.5 LTS these are plain values of the OSGi configuration. **Only on AEM as a Cloud Service**, a Cloud
+Manager variable can fill them: `DEPT_LIBRARY_MANUAL_REFRESH_MINUTES` and `DEPT_LIBRARY_MAX_AGE_SECONDS`.
 
 ## Where things are stored
 
