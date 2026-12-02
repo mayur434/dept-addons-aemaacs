@@ -160,8 +160,8 @@ class AuditWorkbookTest {
     void ratingsSayInWordsWhatTheirColourShows() throws IOException {
         try (Workbook book = workbook(SampleResult.complete())) {
             List<String> overall = Reconciliation.overviewRow(book, "Overall health score (0 to 100)");
-            assertEquals("32", overall.get(1));
-            assertEquals("At risk", overall.get(2));
+            assertEquals("53", overall.get(1));
+            assertEquals("Needs attention", overall.get(2));
             for (Map<String, String> row : table(book, "Metrics")) {
                 assertTrue(Arrays.asList("Red", "Amber", "Green", "For information").contains(row.get("Rating")));
             }

@@ -68,8 +68,8 @@ public final class BusinessSummary {
         /** For a share: how many, and out of how many. Null otherwise. */
         public Integer count;
         public Integer total;
-        /** For a metric that counts pairs: how many different components the pairs involve. Null otherwise. */
-        public Integer involved;
+        /** For a metric that counts components with a copy: how many pairs of copies they make. Null otherwise. */
+        public Integer pairs;
         /** {@link #GREEN}, {@link #AMBER}, {@link #RED} or {@link #NONE}. */
         public String status = NONE;
         /** In words, such as "amber above 10%, red above 25%"; "" when there is none. */

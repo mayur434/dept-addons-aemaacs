@@ -65,7 +65,7 @@ class OneNotificationTest {
                 if (workFailure != null) {
                     throw workFailure;
                 }
-            }, (r, request) -> null, null, (r, run, request, now) -> null, Clock.fixed(NOW, ZoneOffset.UTC));
+            }, (r, request) -> null, null, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     @SuppressWarnings("deprecation") // the tests need further sessions on the same repository
@@ -158,14 +158,6 @@ class OneNotificationTest {
     @Test
     void success() throws Exception {
         String id = newRun();
-        untilFinalise(id);
-        step(resolver, id, AuditStage.FINALISE, false);
-        oneOnly(id, RunState.SUCCEEDED);
-    }
-
-    @Test
-    void aDerivedRun() throws Exception {
-        String id = RunStore.createDerived(resolver, AuditFixtures.usage("author1"), "source", NOW, NOW).getId();
         untilFinalise(id);
         step(resolver, id, AuditStage.FINALISE, false);
         oneOnly(id, RunState.SUCCEEDED);

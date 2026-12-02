@@ -177,11 +177,15 @@ final class Reconciliation {
             low += !onlyThrough && pagesWith(c.resourceType) < 3 ? 1 : 0;
             offered += unused(c) && !isOverlay && usage.get(c.resourceType).policyAllowed ? 1 : 0;
         }
-        int exact = 0;
-        int near = 0;
+        // the components that have a copy, each counted once
+        java.util.Set<String> exact = new java.util.HashSet<String>();
+        java.util.Set<String> near = new java.util.HashSet<String>();
         for (Duplicate d : result.components.duplicates) {
-            exact += d.similarity == 100 ? 1 : 0;
-            near += d.similarity >= 80 && d.similarity < 100 ? 1 : 0;
+            java.util.Set<String> involved = d.similarity == 100 ? exact : d.similarity >= 80 ? near : null;
+            if (involved != null) {
+                involved.add(d.componentA);
+                involved.add(d.componentB);
+            }
         }
         int shared = 0;
         for (CrossSiteEntry e : result.components.crossSiteReuse) {
@@ -216,8 +220,8 @@ final class Reconciliation {
         m.put("components.noGroup", (double) noGroup);
         m.put("usage.unusedCustom", share(unusedCustom, custom));
         m.put("usage.lowUse", (double) low);
-        m.put("duplication.exact", (double) exact);
-        m.put("duplication.near", (double) near);
+        m.put("duplication.identicalComponents", (double) exact.size());
+        m.put("duplication.nearComponents", (double) near.size());
         m.put("duplication.shared", (double) shared);
         m.put("templates.total", (double) result.templates.size());
         m.put("templates.unused", (double) templatesUnused);
@@ -570,8 +574,9 @@ final class Reconciliation {
         figure("Unused Experience Fragments", result.fragments.stream().filter(this::unused).count());
         figure("Components with an identical copy",
                 table(book, "Duplicates").stream().filter(r -> "Identical".equals(r.get("Match"))).count());
-        figure("Near-identical pairs", (long) metric(Metric.NEAR_DUPLICATES));
-        figure("Similar pairs", result.components.duplicates.stream().filter(d -> d.similarity < 80).count());
+        figure("Components with a near-identical copy", (long) metric(Metric.NEAR_DUPLICATES));
+        figure("Components with a similar copy", result.components.duplicates.stream().filter(d -> d.similarity < 80)
+                .flatMap(d -> java.util.stream.Stream.of(d.componentA, d.componentB)).distinct().count());
         figure("Missing components used in content", (long) metric(Metric.UNRESOLVED_TYPES));
         figure("Rows on the Issues sheet", table(book, "Issues").size());
         health();
@@ -580,11 +585,20 @@ final class Reconciliation {
     /** The score arithmetic, from the ratings the Metrics sheet shows. */
     private void health() {
         Map<String, List<Integer>> points = new LinkedHashMap<String, List<Integer>>();
+        Map<String, BusinessSummary.Value> byLabel = new LinkedHashMap<String, BusinessSummary.Value>();
+        for (BusinessSummary.Value value : summary.metrics) {
+            byLabel.put(value.label, value);
+        }
         for (Map<String, String> row : table(book, "Metrics")) {
             List<Integer> area = points.computeIfAbsent(row.get("Area"), k -> new ArrayList<Integer>());
             String rating = row.get("Rating");
             if (!"For information".equals(rating)) {
-                area.add("Green".equals(rating) ? 100 : "Amber".equals(rating) ? 50 : 0);
+                // the workbook says the colour; what it adds to the score follows the colour and the distance from the limit
+                BusinessSummary.Value value = byLabel.get(row.get("Measure"));
+                assertEquals(rating.toLowerCase(java.util.Locale.ROOT), value.status, row.get("Measure"));
+                int added = com.dept.addons.core.audit.summary.SummaryCalculator.points(Metric.fromId(value.id), value.value, value.status);
+                assertEquals(String.valueOf(added), row.get("Points"), row.get("Measure"));
+                area.add(added);
             }
         }
         double sum = 0;

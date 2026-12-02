@@ -54,13 +54,6 @@ public final class StagePipeline {
         boolean add(AuditStage stage, String runId);
     }
 
-    /** What the prepare stage asks about a derived run before it lets it in. */
-    public interface DerivedCheck {
-
-        /** Why the kept results the run names must not be used, in words for people; null when they may. */
-        String problem(ResourceResolver resolver, AuditRun run, AuditRequest request, Instant now) throws Exception;
-    }
-
     /** The settings of this environment that the pipeline obeys. */
     public static final class Rules {
         final boolean enabled;
@@ -113,18 +106,10 @@ public final class StagePipeline {
     private final StageWork work;
     private final ContentCheck contentCheck;
     private final FailureAlert failureAlert;
-    private final DerivedCheck derivedCheck;
     private final Clock clock;
 
-    /** A pipeline that lets no derived run in: for callers that only close runs or never start one. */
     public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, ContentCheck contentCheck, FailureAlert failureAlert,
             Clock clock) {
-        this(queue, notifier, work, contentCheck, failureAlert, null, clock);
-    }
-
-    public StagePipeline(StageQueue queue, RunNotifier notifier, StageWork work, ContentCheck contentCheck, FailureAlert failureAlert,
-            DerivedCheck derivedCheck, Clock clock) {
-        this.derivedCheck = derivedCheck;
         this.queue = queue;
         this.failureAlert = failureAlert;
         this.notifier = notifier;
@@ -201,22 +186,15 @@ public final class StagePipeline {
         }
 
         AuditRequest request = run.getRequest(AuditLimits.DEFAULTS);
-        boolean derived = run.getBasedOnRunId() != null;
         if (!run.getPlan(request).contains(stage)) {
-            // above all: a derived run never reaches a stage that reads the repository
             return end(resolver, run, RunState.FAILED, "The record of this run is damaged.");
         }
         if (stage == AuditStage.PREPARE) {
-            String problem = derived ? derivedProblem(resolver, run, request, now) : readingProblem(resolver, request);
-            // a second reading run meets the lock and the run limit; a derived run is not counted, so it is looked at here too
-            if (problem == null && derived && askedBefore(resolver, run, request, rules, now)) {
-                problem = "the same audit is already queued or running.";
-            }
+            String problem = readingProblem(resolver, request);
             if (problem != null) {
                 return end(resolver, RunStore.find(resolver, runId), RunState.REJECTED, "Not started: " + problem);
             }
-            AuditGate.Result gate = derived ? AuditGate.enterWithoutCounting(resolver, runId, rules.staleAfter, now)
-                    : AuditGate.enter(resolver, runId, rules.cap, rules.staleAfter, now);
+            AuditGate.Result gate = AuditGate.enter(resolver, runId, rules.cap, rules.staleAfter, now);
             if (gate.outcome != AuditGate.Outcome.ENTERED) {
                 run = RunStore.find(resolver, runId);
                 run.nextAllowedAt(gate.nextAllowedAt);
@@ -225,18 +203,12 @@ public final class StagePipeline {
             run = RunStore.find(resolver, runId);
             run.started(now);
             AuditGate.releaseScheduled(resolver, runId);
-            if (derived) {
-                // also done by whoever stored the run; the clean-up must keep the source whatever happened then
-                run.sourceRunIds(Collections.singletonList(run.getBasedOnRunId()));
-            } else {
-                // which version read the content decides whether later runs may reuse it
-                run.addonVersion(AddonVersion.current());
-            }
+            // which version read the content decides whether a later run may read from its data
+            run.addonVersion(AddonVersion.current());
             resolver.commit();
             // from here on the run works with this copy, whatever someone saves in the console meanwhile
             FrozenSettings.freeze(resolver, runId);
-        } else if (run.getState() != RunState.RUNNING || !AuditGate.holds(resolver, runId)
-                || derived != AuditGate.heldWithoutCounting(resolver)) {
+        } else if (run.getState() != RunState.RUNNING || !AuditGate.holds(resolver, runId)) {
             return end(resolver, run, RunState.FAILED, "Stopped: this run no longer held its place.");
         } else if (run.getStartedAt() == null || run.getStartedAt().plus(rules.maxRunTime).isBefore(now)) {
             return end(resolver, run, RunState.FAILED, "Stopped: the run took longer than " + rules.maxRunTime.toMinutes() + " minutes.");
@@ -325,26 +297,6 @@ public final class StagePipeline {
     private String readingProblem(ResourceResolver resolver, AuditRequest request) throws Exception {
         List<ValidationIssue> issues = AuditPreflight.check(resolver, request, AuditLimits.DEFAULTS);
         return issues.isEmpty() ? contentCheck.problem(resolver, request) : issues.get(0).message;
-    }
-
-    /** Why a derived run must not start, or null. Nothing of the content is looked at. */
-    private String derivedProblem(ResourceResolver resolver, AuditRun run, AuditRequest request, Instant now) throws Exception {
-        return derivedCheck == null ? "earlier results cannot be used here." : derivedCheck.problem(resolver, run, request, now);
-    }
-
-    /** True when a run stored before this one, still waiting or running, asks the same question. */
-    private static boolean askedBefore(ResourceResolver resolver, AuditRun run, AuditRequest request, Rules rules, Instant now) {
-        for (AuditRun other : RunStore.activeAsking(resolver, request)) {
-            if (other.getId().equals(run.getId())) {
-                return false;
-            }
-            // a running one is for the gate to judge; a lost one holds nobody up
-            if (other.getState() == RunState.QUEUED && other.getUpdatedAt() != null
-                    && other.getUpdatedAt().plus(rules.staleAfter).isAfter(now)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** A repeated job of an earlier stage: if it is the one just before the expected stage, that stage's job may be lost. */

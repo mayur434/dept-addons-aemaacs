@@ -12,6 +12,7 @@ import com.dept.addons.core.audit.summary.BusinessSummary;
 import com.dept.addons.core.audit.summary.Dates;
 import com.dept.addons.core.audit.summary.Metric;
 import com.dept.addons.core.audit.summary.Rules;
+import com.dept.addons.core.audit.summary.SummaryCalculator;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,13 +146,13 @@ final class AuditWorkbook {
         return id;
     }
 
-    /** What a share or a number of pairs stands for; "" for a value that says it all. */
+    /** What a share or a number of components with a copy stands for; "" for a value that says it all. */
     private static String basis(BusinessSummary.Value value) {
         if (value.count != null) {
             return value.count + " of " + value.total;
         }
-        if (value.involved != null) {
-            return Labels.count(value.involved.intValue(), "component") + " involved";
+        if (value.pairs != null) {
+            return Labels.count(value.pairs.intValue(), "pair") + " of copies";
         }
         return "";
     }
@@ -178,14 +179,16 @@ final class AuditWorkbook {
         TableSheet<BusinessSummary.Value> sheet = new TableSheet<BusinessSummary.Value>(METRICS,
                 Labels.count(summary.metrics.size(), "measure") + ". " + Labels.contentRead(summary.contentReadAt) + ".",
                 "This audit produced no measures.", summary.metrics);
-        sheet.note = "Green counts 100 points, amber 50 and red 0; an area scores the average of its rated measures and the "
-                + "overall score is the average of the areas. Measures without a target are for information. "
-                + "Effort: S small, M medium, L large.";
+        sheet.note = "Each rated measure adds points to its area: green 100, amber 50 to 79, red 0 to 49, lower the further the "
+                + "value is beyond its limit. An area scores the average of its rated measures and the overall score is the "
+                + "average of the areas. Measures without a target are for information. Effort: S small, M medium, L large.";
         sheet.column("Area", v -> areaLabel(v.area)).max(22);
         sheet.column("Measure", v -> v.label).max(38).look(v -> Look.STRONG);
         sheet.column("Value", AuditWorkbook::shown);
         sheet.column("Based on", AuditWorkbook::basis).max(18);
         sheet.column("Rating", v -> Labels.rating(v.status)).max(16).look(v -> Labels.look(v.status));
+        sheet.column("Points", v -> BusinessSummary.NONE.equals(v.status) ? ""
+                : String.valueOf(SummaryCalculator.points(Metric.fromId(v.id), v.value, v.status))).max(10);
         sheet.column("Target", AuditWorkbook::target).max(20);
         if (!summary.previousRunId.isEmpty()) {
             sheet.column("Previous value", v -> v.previousValue == null ? "" : shown(v.previousValue.doubleValue(), v.unit));
@@ -435,12 +438,12 @@ final class AuditWorkbook {
             figure(sheet, entries, "Components with an identical copy", copies.identicalComponents, "Making "
                     + Labels.count(copies.identicalPairs, "identical pair") + "; each component is listed once",
                     FindingSheets.DUPLICATES);
-            figure(sheet, entries, "Near-identical pairs", copies.nearPairs, Rules.NEAR_SIMILARITY
-                    + "% to 99% of files in common, involving " + Labels.count(copies.nearComponents, "component"),
+            figure(sheet, entries, "Components with a near-identical copy", copies.nearComponents, "In "
+                    + Labels.count(copies.nearPairs, "pair") + " with " + Rules.NEAR_SIMILARITY + "% to 99% of files in common",
                     FindingSheets.DUPLICATES);
-            figure(sheet, entries, "Similar pairs", copies.similarPairs, "Less than " + Rules.NEAR_SIMILARITY
-                    + "% in common, involving " + Labels.count(copies.similarComponents, "component")
-                    + "; not part of any measure", FindingSheets.DUPLICATES);
+            figure(sheet, entries, "Components with a similar copy", copies.similarComponents, "In "
+                    + Labels.count(copies.similarPairs, "pair") + " with less than " + Rules.NEAR_SIMILARITY
+                    + "% in common; not part of any measure", FindingSheets.DUPLICATES);
         }
         if (Rules.looksForMissingTypes(result)) {
             int missing = 0;

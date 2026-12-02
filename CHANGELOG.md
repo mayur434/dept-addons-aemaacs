@@ -37,6 +37,13 @@ the Git history.
   read. For a site too large for one run. Also in repeating audits (`leaveOutFolders`, `sampleFolders`).
 - The search results one run may read can be set per environment (`maxSearchResults`, 100,000 to 2,000,000; default
   1,000,000). A run that is too large says how large it is and which folders hold most.
+- A run of the same folders as an earlier run reads only the pages that changed and takes the rest from the earlier run
+  (`fullReadEveryDays`, default 7; 0 reads everything every time). The index's numbers check that nothing changed
+  unseen, and the result is the one a full read gives. The results say how many pages were read again.
+- Health scores follow how far a measure is beyond its limit (red 0 to 49, amber 50 to 79, green 100), so one red measure no
+  longer sets its area to 0. The workbook shows the points of each measure. Duplicates lead with the components that have a
+  copy; the pairs are shown beside them.
+- Settings shows whether this Author runs as production (run mode `prod`).
 - Its own search index, `dept.componentAudit-custom-1`.
 
 ### Fixed

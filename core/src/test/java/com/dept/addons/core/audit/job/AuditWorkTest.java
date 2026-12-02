@@ -72,10 +72,10 @@ class AuditWorkTest {
         AuditWork work = new AuditWork(nothing, nothing, nothing, nothing, (resolver, id, why) -> failed.add(why), stop -> {
             throw new EndRun("no memory");
         });
-        for (AuditStage stage : new AuditStage[] {AuditStage.ANALYSE, AuditStage.DERIVE, AuditStage.REPORT}) {
+        for (AuditStage stage : new AuditStage[] {AuditStage.ANALYSE, AuditStage.REPORT}) {
             work.run(context.resourceResolver(), "run", stage, AuditFixtures.usage("author1"), () -> false);
         }
-        assertEquals(java.util.Arrays.asList("no memory", "no memory", "no memory"), failed);
+        assertEquals(java.util.Arrays.asList("no memory", "no memory"), failed);
         assertTrue(worked.isEmpty(), worked.toString());
         // the other stages watch the memory themselves, or need little
         work.run(context.resourceResolver(), "run", AuditStage.USAGE, AuditFixtures.usage("author1"), () -> false);

@@ -23,7 +23,6 @@ import org.slf4j.LoggerFactory;
  * the content and not from the question. For a run that reads content, "usage" counts nodes of templates and Experience
  * Fragments too, so the earlier run must have read exactly the same kinds of content. Of the comparable runs, the one with
  * the newest content older than this run's is taken; for a run that reads no content, the newest run created before it.
- * A derived run is never compared with the data it was made from.
  */
 final class PreviousSummary {
 
@@ -51,9 +50,8 @@ final class PreviousSummary {
                 older = true;
                 continue;
             }
-            // by content age a run created later can still hold older content (it reused a kept result)
             if (run.getState() != RunState.SUCCEEDED || run.getDeleteRequestedBy() != null || read == null && !older
-                    || sameData(current, run, read) || !comparable(request, run)) {
+                    || !comparable(request, run)) {
                 continue;
             }
             BusinessSummary summary = stored(resolver, run.getId());
@@ -70,19 +68,6 @@ final class PreviousSummary {
             }
         }
         return best;
-    }
-
-    /** Whether comparing a derived run with {@code other} would compare data with itself, or with newer data. */
-    private static boolean sameData(AuditRun current, AuditRun other, Instant read) {
-        String source = current.getBasedOnRunId();
-        if (source == null) {
-            return false;
-        }
-        if (source.equals(other.getId()) || source.equals(other.getBasedOnRunId())) {
-            return true;
-        }
-        Instant data = current.getBasedOnReadAt();
-        return read == null && data != null && !other.getCreatedAt().isBefore(data);
     }
 
     private static boolean comparable(AuditRequest request, AuditRun run) {

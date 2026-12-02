@@ -9,7 +9,6 @@ import com.dept.addons.core.audit.content.ContentStages;
 import com.dept.addons.core.audit.content.EndRun;
 import com.dept.addons.core.audit.content.MemoryGate;
 import com.dept.addons.core.audit.report.ReportStage;
-import com.dept.addons.core.audit.reuse.DeriveStage;
 import com.dept.addons.core.audit.run.StageWork;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
@@ -28,7 +27,6 @@ final class AuditWork implements StageWork {
     private final StageWork content;
     private final StageWork analyse;
     private final StageWork report;
-    private final StageWork derive = new DeriveStage();
     private final Ender ender;
     /** Waits until there is memory for a stage that holds a whole run; gets the stop signal. */
     private final Consumer<BooleanSupplier> memory;
@@ -70,10 +68,6 @@ final class AuditWork implements StageWork {
             case TEMPLATES:
             case FRAGMENTS:
                 content.run(resolver, runId, stage, request, stop);
-                break;
-            case DERIVE:
-                memory.accept(stop);
-                derive.run(resolver, runId, stage, request, stop);
                 break;
             case ANALYSE:
                 memory.accept(stop);

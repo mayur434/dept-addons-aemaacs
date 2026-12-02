@@ -82,6 +82,7 @@ final class SettingsApi {
         AuditGate.State gate = AuditGate.state(service, cap, runtime.staleAfter(), now);
         Map<String, Object> out = Responses.body();
         out.put("limit", cap.describe());
+        out.put("production", Boolean.valueOf(production));
         out.put("runsLeft", Integer.valueOf(gate.runsLeft));
         out.put("nextAllowedAt", Responses.iso(gate.nextAllowedAt));
         out.put("scheduleHours", scheduleHours);

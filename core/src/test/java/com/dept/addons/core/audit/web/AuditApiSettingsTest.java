@@ -56,6 +56,8 @@ class AuditApiSettingsTest {
         assertEquals(1, environment.get("runsLeft").getAsInt());
         assertTrue(environment.has("scheduleHours") && environment.has("limit"));
         assertFalse(environment.has("reuseDays"));
+        // the console says whether this is a production Author, so nobody has to find out at the first run
+        assertFalse(environment.get("production").getAsBoolean());
         assertTrue(environment.get("repeatingAllowed").getAsBoolean());
         assertEquals(0, environment.getAsJsonArray("repeating").size());
     }

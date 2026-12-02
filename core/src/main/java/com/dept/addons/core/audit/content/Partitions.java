@@ -43,6 +43,11 @@ final class Partitions {
         part(query, root, reading.startOf(root), value, expected, done, split, results);
     }
 
+    /** The name under which a finished or split part of this search is remembered. */
+    String unitOf(AuditQuery query, String root, String value) {
+        return query.name() + "|" + reading.startOf(root) + "|" + (value == null ? "" : value);
+    }
+
     private void part(AuditQuery query, String root, String folder, String value, Long expected, Set<String> done, Set<String> split,
             Consumer<List<String>> results) throws RepositoryException, IOException {
         String unit = query.name() + "|" + folder + "|" + (value == null ? "" : value);

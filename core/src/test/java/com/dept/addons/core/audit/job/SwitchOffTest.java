@@ -22,7 +22,6 @@ import com.dept.addons.core.audit.AuditScheduleRules;
 import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.AuditStatus;
 import com.dept.addons.core.audit.mail.EmailSetup;
-import com.dept.addons.core.audit.reuse.Reuse;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunState;
 import com.dept.addons.core.audit.run.RunStore;
@@ -228,24 +227,5 @@ class SwitchOffTest {
         assertEquals(3, looks.get(), "the stage ended at the look that found the switch off");
         assertEquals(RunState.STOPPED, run.getState(), run.getMessage());
         assertEquals(OFF, run.getMessage());
-    }
-
-    @Test
-    void theJobRunsADerivedRunFromStartToEnd() throws Exception {
-        AuditStageJob job = job();
-        String source = RunStore.create(context.resourceResolver(), code(), Instant.now()).getId();
-        for (AuditStage stage : code().plan()) {
-            process(job, source, stage, mock(JobExecutionContext.class, RETURNS_DEEP_STUBS));
-        }
-        assertEquals(RunState.SUCCEEDED, RunStore.find(context.resourceResolver(), source).getState());
-        AuditRun derived = Reuse.createDerived(context.resourceResolver(), code(), source, Duration.ofDays(7), Instant.now());
-        String id = derived.getId();
-        for (AuditStage stage : derived.getPlan(code())) {
-            derived = process(job, id, stage, mock(JobExecutionContext.class, RETURNS_DEEP_STUBS));
-        }
-        assertEquals(RunState.SUCCEEDED, derived.getState(), derived.getMessage());
-        assertEquals(4, derived.getStageLog().size());
-        assertNotNull(context.resourceResolver().getResource(RunStore.ROOT + "/" + id + "/analysis.json.gz"));
-        assertNull(context.resourceResolver().getResource(RunStore.ROOT + "/" + id + "/reuse-data"));
     }
 }

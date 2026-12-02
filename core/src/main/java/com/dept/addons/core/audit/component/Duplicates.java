@@ -18,7 +18,7 @@ import java.util.TreeSet;
 public final class Duplicates {
 
     public static final int THRESHOLD = 50;
-    private static final int NEAR = 80;
+    static final int NEAR = 80;
     private static final int LARGEST_SCRIPT_GROUP = 25;
     private static final int NAMED_FILES = 4;
 

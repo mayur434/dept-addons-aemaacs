@@ -34,7 +34,7 @@ import org.apache.sling.api.resource.ResourceResolver;
  * The files of one run: compressed JSON in plain {@code nt:file} nodes below the run record, never in the DAM. Files under
  * {@code stage-data/} pass data from one stage to the next and are removed when the run ends. A run that does not succeed
  * loses its results as soon as it ends. Those of a successful run are removed with the run: its results, and under
- * {@code reuse-data/} what it keeps of what it read, so that later questions can be answered without reading it again.
+ * {@code read-base/} what it keeps of what it read, so that a later run of the same question can read only what changed.
  */
 public final class RunFiles {
 
@@ -44,7 +44,7 @@ public final class RunFiles {
      */
     static final String STAGE_FOLDER = "stage-data";
     /** Below the run record: removed when the run does not succeed, otherwise together with the run. */
-    static final String REUSE_FOLDER = "reuse-data";
+    static final String BASE_FOLDER = "read-base";
 
     private static final Gson GSON = new Gson();
 
@@ -55,7 +55,7 @@ public final class RunFiles {
      * Stores a value, replacing what a repeated stage stored before, and commits.
      *
      * @param name {@code analysis.json.gz}, {@code stage-data/<name>} for data passed between stages, or
-     *             {@code reuse-data/<name>} for data kept for later runs
+     *             {@code read-base/<name>} for data kept for later runs
      */
     public static void write(ResourceResolver resolver, String runId, String name, Object value) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -108,7 +108,7 @@ public final class RunFiles {
     private static void store(ResourceResolver resolver, String runId, String name, ByteArrayOutputStream bytes) throws IOException {
         Resource parent = run(resolver, runId);
         String file = name;
-        for (String subfolder : new String[] {STAGE_FOLDER, REUSE_FOLDER}) {
+        for (String subfolder : new String[] {STAGE_FOLDER, BASE_FOLDER}) {
             if (name.startsWith(subfolder + "/")) {
                 file = name.substring(subfolder.length() + 1);
                 Resource folder = parent.getChild(subfolder);

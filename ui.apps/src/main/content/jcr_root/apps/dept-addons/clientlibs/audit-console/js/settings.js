@@ -228,6 +228,8 @@
             return bytes < 1048576 ? audit.number(Math.ceil(bytes / 1024)) + " KB" : audit.number(bytes / 1048576) + " MB";
         };
         var facts = [
+            /* an Author without run mode prod gets the limit and the hours of a non-production environment */
+            ["Run mode prod", e.production ? "Yes: this is a production Author" : "No: the limits of a non-production Author apply"],
             ["Run limit", e.limit],
             ["Runs left now", e.runsLeft + (e.runsLeft === 0 && e.nextAllowedAt ? " (next from " + audit.when(e.nextAllowedAt) + ")" : "")],
             ["Scheduled runs start", e.scheduleHours],

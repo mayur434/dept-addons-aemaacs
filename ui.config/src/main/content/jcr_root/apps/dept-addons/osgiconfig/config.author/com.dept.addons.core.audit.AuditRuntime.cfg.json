@@ -5,5 +5,5 @@
   "maxHeapPercent": 85,
   "pauseSeconds": 5,
   "heapPatienceSeconds": 300,
-  "reuseDays": 7
+  "fullReadEveryDays": 7
 }

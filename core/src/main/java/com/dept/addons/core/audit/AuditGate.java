@@ -24,8 +24,6 @@ public final class AuditGate {
     static final String LOCK_RUN = "lockRunId";
     static final String LOCK_SINCE = "lockSince";
     static final String RUNS = "runs";
-    /** Set while the lock is held by a run that reads nothing and so was not counted. */
-    static final String LOCK_UNCOUNTED = "lockUncounted";
     /** The run that took the one place for a scheduled run. It counts only while that run still waits for its time. */
     static final String SCHEDULED_RUN = "scheduledRunId";
 
@@ -62,15 +60,6 @@ public final class AuditGate {
         return pass(resolver, runId, cap, staleAfter, now);
     }
 
-    /**
-     * The door for a derived run, which reads nothing from the content: audits must not be paused and no other run may be
-     * active, but the run limit is neither asked nor charged. The lock remembers this, and no stage that reads may run under it.
-     */
-    public static Result enterWithoutCounting(ResourceResolver resolver, String runId, Duration staleAfter, Instant now) {
-        return pass(resolver, runId, null, staleAfter, now);
-    }
-
-    /** @param cap the run limit to count the run against, or null for a run that is not counted */
     private static Result pass(ResourceResolver resolver, String runId, RunCap cap, Duration staleAfter, Instant now) {
         if (runId == null || !RUN_ID.matcher(runId).matches()) {
             throw new IllegalArgumentException("Not a run id: " + runId);
@@ -87,16 +76,11 @@ public final class AuditGate {
         if (holder != null && !holder.equals(runId)) {
             return new Result(Outcome.BUSY, holder, null);
         }
-        if (cap == null) {
-            gate.put(LOCK_UNCOUNTED, Boolean.TRUE);
-        } else {
-            QuotaLedger.Decision decision = QuotaLedger.enter(gate.get(RUNS, String[].class), cap, now, runId);
-            if (!decision.allowed) {
-                return new Result(Outcome.LIMIT_REACHED, null, decision.nextAllowedAt);
-            }
-            gate.put(RUNS, decision.entries.toArray(new String[0]));
-            gate.remove(LOCK_UNCOUNTED);
+        QuotaLedger.Decision decision = QuotaLedger.enter(gate.get(RUNS, String[].class), cap, now, runId);
+        if (!decision.allowed) {
+            return new Result(Outcome.LIMIT_REACHED, null, decision.nextAllowedAt);
         }
+        gate.put(RUNS, decision.entries.toArray(new String[0]));
         gate.put(LOCK_RUN, runId);
         gate.put(LOCK_SINCE, Long.valueOf(now.toEpochMilli()));
         try {
@@ -144,13 +128,6 @@ public final class AuditGate {
         return resource != null && runId != null && runId.equals(resource.getValueMap().get(LOCK_RUN, String.class));
     }
 
-    /** True when the lock is held by a run that was let in without being counted. */
-    public static boolean heldWithoutCounting(ResourceResolver resolver) {
-        Resource resource = resolver.getResource(PATH);
-        return resource != null && resource.getValueMap().get(LOCK_RUN, String.class) != null
-                && resource.getValueMap().get(LOCK_UNCOUNTED, false);
-    }
-
     /** The run named by the lock, expired or not; null when there is no lock. */
     public static String holder(ResourceResolver resolver) {
         Resource resource = resolver.getResource(PATH);
@@ -173,7 +150,6 @@ public final class AuditGate {
         }
         gate.remove(LOCK_RUN);
         gate.remove(LOCK_SINCE);
-        gate.remove(LOCK_UNCOUNTED);
         try {
             resolver.commit();
             return true;

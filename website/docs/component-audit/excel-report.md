@@ -72,7 +72,11 @@ background.
 ## Health scores
 
 1. A measure with a target is rated **Green**, **Amber** or **Red**. A measure without a target is **For information**.
-2. Green counts 100 points, amber 50 and red 0.
+2. Each rated measure adds points to its area. Green is 100. Amber is 79 at the amber limit and falls to 50 at the red limit.
+   Red is 49 at the red limit and falls towards 0 the further the value is beyond it. The distance counts for half at
+   5 items, 10 percentage points or 10 score points. So a measure that is barely red scores far more than one that is far
+   beyond its limit, and the colour of an area never reads better than the measures in it. The **Metrics** sheet shows the
+   points of each measure.
 3. The score of an area is the average of its rated measures.
 4. The overall score is the average of the area scores. Scores are whole numbers.
 5. An area without a rated measure is **Not scored**.
@@ -111,8 +115,8 @@ This is not the score shown by the Component Library. The audit never reads Asse
 | | Components without a group | Empty group, overlays excepted | None |
 | Usage | Unused custom components | Share of custom components that are unused | Amber above 10%, red above 25% |
 | | Components on fewer than 3 pages | Unused ones included. Those used only through others are not counted. | None |
-| Duplication | Identical component pairs | Pairs whose compared files are all identical. Three copies make three pairs. | Amber above 0, red above 5 |
-| | Near-identical component pairs | 80% to 99% of files in common | None |
+| Duplication | Components with an identical copy | Components that have a copy whose compared files are all identical. Each component counts once; the pairs they make are shown beside it. | Amber above 0, red above 6 |
+| | Components with a near-identical copy | Components with a copy that has 80% to 99% of its files in common. Each counts once. | None |
 | | Component names used in several projects | Only with two or more projects | None |
 | Templates | Templates | Editable and static | None |
 | | Unused templates | No page and no Experience Fragment variation is made from them | None |

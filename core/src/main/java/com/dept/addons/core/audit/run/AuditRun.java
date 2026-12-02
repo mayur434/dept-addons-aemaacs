@@ -45,8 +45,6 @@ public final class AuditRun {
     static final String EMAIL_RECIPIENTS = "emailRecipients";
     static final String EMAIL_AT = "emailAt";
     static final String SOURCE_RUNS = "sourceRunIds";
-    static final String BASED_ON = "basedOnRunId";
-    static final String BASED_ON_READ_AT = "basedOnReadAt";
     static final String ADDON_VERSION = "addonVersion";
     static final String REPEATING = "repeatingAudit";
 
@@ -216,29 +214,19 @@ public final class AuditRun {
         return time(EMAIL_AT);
     }
 
-    /** Kept runs whose results this run is built from; the clean-up keeps them while this run is unfinished. */
+    /** Earlier runs whose data this run reads from; the clean-up keeps them while this run is unfinished. */
     public List<String> getSourceRunIds() {
         return Arrays.asList(read().get(SOURCE_RUNS, new String[0]));
     }
 
-    /** The run whose kept results a derived run is made from; null for a run that reads the repository itself. */
-    public String getBasedOnRunId() {
-        return read().get(BASED_ON, String.class);
-    }
-
-    /** When the results a derived run is made from were read from the repository; null for another run. */
-    public Instant getBasedOnReadAt() {
-        return time(BASED_ON_READ_AT);
-    }
-
-    /** The version of the add-on that started reading for this run; null for a derived run and one that never started. */
+    /** The version of the add-on that started reading for this run; null for a run that never started. */
     public String getAddonVersion() {
         return read().get(ADDON_VERSION, String.class);
     }
 
-    /** The stages this run goes through: those of its request, or the short list of a derived run. */
+    /** The stages this run goes through: those of its request. */
     public List<AuditStage> getPlan(AuditRequest request) {
-        return getBasedOnRunId() == null ? request.plan() : AuditFocus.derivedPlan();
+        return request.plan();
     }
 
     void addonVersion(String version) {

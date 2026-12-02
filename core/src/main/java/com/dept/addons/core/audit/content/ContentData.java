@@ -110,7 +110,7 @@ public final class ContentData {
         public long indexHits;
         /** The part of {@code indexHits} that listing the pages added, taken off again when a repeated stage lists them anew. */
         public long listingHits;
-        /** (Page, component type) pairs saved in the usage records. */
+        /** (Page, component type) pairs saved in the usage records, and the places saved that include a fragment. */
         public long pagePairs;
         public int pagesRead;
         public int pauses;
@@ -137,5 +137,16 @@ public final class ContentData {
         public Set<String> warnings = new LinkedHashSet<String>();
         /** Each folder read as a sample to its pages. */
         public Map<String, Sample> samples = new LinkedHashMap<String, Sample>();
+        /** Whether it was decided yet to read from an earlier run (decided once, so a repeated stage goes the same way). */
+        public boolean baseDecided;
+        /** The earlier run whose data this run reads from, for the pages that did not change; "" when it reads everything. */
+        public String baseRun = "";
+        /** When the data last was read in full, which is when the earlier run's data was; "" for a run that reads everything. */
+        public String fullReadAt = "";
+        /** Pages read again because they changed, and pages taken over from the earlier run. */
+        public int pagesReread;
+        public int pagesCarried;
+        /** Folder and resource type where the index and the earlier data did not agree: those were asked for in full. */
+        public Set<String> askedAgain = new LinkedHashSet<String>();
     }
 }

@@ -44,6 +44,8 @@ final class ReferenceReader {
         String target = node == null ? null
                 : Reading.fragmentReference(node.getValueMap().get("fragmentVariationPath", String.class));
         if (target != null) {
+            // kept in memory for the analysis like the usage pairs, so it counts with them
+            reading.pagePairs(1);
             reading.data.add(StageData.REFERENCES, new ContentData.Reference(page, target));
         }
     }

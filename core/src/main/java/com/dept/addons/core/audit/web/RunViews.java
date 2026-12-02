@@ -126,7 +126,6 @@ final class RunViews {
         String expected = record == null ? null : record.getValueMap().get("stage", String.class);
         List<String> ids = new ArrayList<String>();
         try {
-            // a derived run has its own short plan: it reads nothing
             for (AuditStage stage : run.getPlan(run.getRequest(AuditLimits.DEFAULTS))) {
                 ids.add(stage.getId());
             }

@@ -5,6 +5,7 @@ import com.dept.addons.core.audit.AuditStage;
 import com.dept.addons.core.audit.component.ComponentInfo;
 import com.dept.addons.core.audit.component.ComponentStages;
 import com.dept.addons.core.audit.content.ContentData;
+import com.dept.addons.core.audit.content.ReadBase;
 import com.dept.addons.core.audit.content.StageData;
 import com.dept.addons.core.audit.result.AuditResult;
 import com.dept.addons.core.audit.run.RunFiles;
@@ -21,7 +22,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The analyse stage: reads only the stage files of a run and writes its result, replacing it when repeated. It also keeps
- * what was read ({@link KeptData}), so that a later question can be answered without reading it again.
+ * what was read ({@link ReadBase}), so that a later run of the same question can read only what changed.
  */
 public final class AnalyseStage implements StageWork {
 
@@ -32,18 +33,13 @@ public final class AnalyseStage implements StageWork {
             throws IOException {
         List<AuditStage> plan = request.plan();
         final Assembly assembly = new Assembly(runId, request);
-        boolean keep = KeptData.wanted(resolver, runId);
         List<ComponentInfo> components = new ArrayList<ComponentInfo>();
         if (plan.contains(AuditStage.COMPONENTS)) {
             components = ComponentStages.stored(resolver, runId);
-            if (keep) {
-                KeptData.keepComponents(resolver, runId, components);
-            }
             assembly.components(components);
         }
         ContentData.State state = null;
         ContentData.Templates templates = null;
-        final List<ContentData.Reference> references = new ArrayList<ContentData.Reference>();
         if (request.getFocus().readsContent()) {
             state = StageData.state(resolver, runId);
             templates = StageData.templates(resolver, runId);
@@ -67,15 +63,12 @@ public final class AnalyseStage implements StageWork {
                     new Consumer<ContentData.Reference>() {
                         @Override
                         public void accept(ContentData.Reference reference) {
-                            references.add(reference);
                             assembly.reference(reference);
                         }
                     });
         }
         AuditResult result = assembly.result();
-        if (keep) {
-            KeptData.keep(resolver, runId, request, components, state, templates, assembly, references);
-        }
+        ReadBase.keep(resolver, runId, request, state, assembly.readPages(), assembly.readHits());
         RunFiles.write(resolver, runId, AuditResult.FILE, result);
         RunStore.recordCounts(resolver, runId, result.counts);
         RunStore.recordVolume(resolver, runId, result.volume);

@@ -10,8 +10,10 @@ import com.dept.addons.core.audit.result.FragmentInfo;
 import com.dept.addons.core.audit.result.TemplateInfo;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The values of the metrics for a run, each defined once here. A metric is only present when the run read what it is
@@ -118,14 +120,18 @@ final class Measures {
         if (!result.components.duplicatesChecked) {
             return;
         }
-        int exact = 0;
-        int near = 0;
+        // the components, not the pairs: three identical copies are three pairs but three components
+        Set<String> exact = new HashSet<String>();
+        Set<String> near = new HashSet<String>();
         for (Duplicate d : result.components.duplicates) {
-            exact += Rules.isIdentical(d) ? 1 : 0;
-            near += Rules.isNearIdentical(d) ? 1 : 0;
+            Set<String> involved = Rules.isIdentical(d) ? exact : Rules.isNearIdentical(d) ? near : null;
+            if (involved != null) {
+                involved.add(d.componentA);
+                involved.add(d.componentB);
+            }
         }
-        count(Metric.EXACT_DUPLICATES, exact);
-        count(Metric.NEAR_DUPLICATES, near);
+        count(Metric.EXACT_DUPLICATES, exact.size());
+        count(Metric.NEAR_DUPLICATES, near.size());
         // with one project there is no other to share a name with, so nothing was compared
         if (result.projects.size() > 1) {
             int shared = 0;

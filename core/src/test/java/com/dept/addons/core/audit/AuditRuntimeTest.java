@@ -30,19 +30,20 @@ class AuditRuntimeTest {
         String shipped = new String(Files.readAllBytes(Paths.get("../ui.config/src/main/content/jcr_root/apps/dept-addons/osgiconfig/"
                 + "config.author/com.dept.addons.core.audit.AuditRuntime.cfg.json")), "UTF-8").replaceAll("\\s", "");
         assertEquals("{\"maxRunMinutes\":120,\"maxReadsPerSecond\":500,\"maxLoadPercent\":90,\"maxHeapPercent\":85,"
-                + "\"pauseSeconds\":5,\"heapPatienceSeconds\":300,\"reuseDays\":7}", shipped);
-        assertEquals(Duration.ofDays(7), runtime.reuseFreshness());
+                + "\"pauseSeconds\":5,\"heapPatienceSeconds\":300,\"fullReadEveryDays\":7}", shipped);
+        assertEquals(7, runtime.pace().fullReadEveryDays);
     }
 
     @Test
-    void theFreshnessOfReuseStaysBetweenOneDayAndThirty() {
+    void theAgeOfTheLastFullReadStaysBetweenZeroAndThirtyDays() {
         Map<String, Object> config = new HashMap<String, Object>();
-        config.put("reuseDays", 0);
+        config.put("fullReadEveryDays", -3);
         AuditRuntime runtime = context.registerInjectActivateService(new AuditRuntime(), config);
-        assertEquals(Duration.ofDays(1), runtime.reuseFreshness());
-        config.put("reuseDays", 365);
+        // 0 means that every run reads everything
+        assertEquals(0, runtime.pace().fullReadEveryDays);
+        config.put("fullReadEveryDays", 365);
         runtime.activate(org.osgi.util.converter.Converters.standardConverter().convert(config).to(AuditRuntime.Config.class));
-        assertEquals(Duration.ofDays(30), runtime.reuseFreshness());
+        assertEquals(30, runtime.pace().fullReadEveryDays);
     }
 
     @Test

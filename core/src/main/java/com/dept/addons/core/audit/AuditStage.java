@@ -8,8 +8,6 @@ public enum AuditStage {
     USAGE("usage"),
     TEMPLATES("templates"),
     FRAGMENTS("fragments"),
-    /** A derived run only: takes the results of a kept run instead of reading the repository. */
-    DERIVE("derive"),
     ANALYSE("analyse"),
     REPORT("report"),
     FINALISE("finalise");

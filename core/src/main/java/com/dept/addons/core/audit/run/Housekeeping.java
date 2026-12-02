@@ -23,8 +23,8 @@ import org.apache.sling.api.resource.ResourceResolver;
  * and tells the administrators about a pause they have not heard of. It reads known paths only, and removes a limited number
  * of records per call. A run that a queued or running run still needs ({@link #needed}) is never removed.
  * <p>
- * "Keep N runs" is counted in three separate allowances of N each, so that runs of one kind never push out another: successful
- * runs that read the content, successful derived runs, and runs that failed, were stopped or were refused.
+ * "Keep N runs" is counted in two separate allowances of N each, so that runs that did not succeed never push out one that did:
+ * successful runs, and runs that failed, were stopped or were refused.
  */
 public final class Housekeeping {
 
@@ -157,13 +157,10 @@ public final class Housekeeping {
 
     /** The kinds of finished runs that are counted apart. */
     private enum Allowance {
-        READ, DERIVED, UNSUCCESSFUL;
+        SUCCESSFUL, UNSUCCESSFUL;
 
         static Allowance of(AuditRun run) {
-            if (run.getState() != RunState.SUCCEEDED) {
-                return UNSUCCESSFUL;
-            }
-            return run.getBasedOnRunId() == null ? READ : DERIVED;
+            return run.getState() == RunState.SUCCEEDED ? SUCCESSFUL : UNSUCCESSFUL;
         }
     }
 
@@ -183,7 +180,7 @@ public final class Housekeeping {
 
     /**
      * The runs that must stay for now: those an unfinished run names as its source, and, while a run is queued or running,
-     * every successful run that shares a project with it, because it may compare with it or reuse its results.
+     * every successful run that shares a project with it, because it may compare with it or read data from it.
      */
     static Set<String> needed(List<AuditRun> runs) {
         Set<String> needed = new HashSet<String>();
@@ -191,10 +188,6 @@ public final class Housekeeping {
         for (AuditRun run : runs) {
             if (!run.getState().isFinished()) {
                 needed.addAll(run.getSourceRunIds());
-                // a derived run names its source from the moment it is stored
-                if (run.getBasedOnRunId() != null) {
-                    needed.add(run.getBasedOnRunId());
-                }
                 if (run.getState() != RunState.SCHEDULED) {
                     busy.addAll(StorageUsage.projectsOf(run));
                 }

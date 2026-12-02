@@ -35,11 +35,15 @@ public enum Metric {
             "Components on fewer than 3 of the pages read, unused ones included; those used only through other components are not counted.",
             "Rarely used components cost as much to maintain as popular ones.", "Consider merging them into more used ones."),
 
-    EXACT_DUPLICATES("duplication.exact", Area.DUPLICATION, "Identical component pairs", Unit.COUNT, 0.0, 5.0, false, "M",
-            "Pairs of components whose compared files are all identical. Three identical copies make three pairs.",
+    EXACT_DUPLICATES("duplication.identicalComponents", Area.DUPLICATION, "Components with an identical copy", Unit.COUNT, 0.0, 6.0,
+            false, "M",
+            "Components that have at least one copy whose compared files are all identical. Each component is counted once, "
+                    + "however many copies there are.",
             "Every copy is fixed and tested separately.", "Keep one copy and move content to it."),
-    NEAR_DUPLICATES("duplication.near", Area.DUPLICATION, "Near-identical component pairs", Unit.COUNT, null, null, false, "L",
-            "Pairs of components that are not identical and have 80% to 99% of their files in common.",
+    NEAR_DUPLICATES("duplication.nearComponents", Area.DUPLICATION, "Components with a near-identical copy", Unit.COUNT, null, null,
+            false, "L",
+            "Components that have a copy that is not identical but has 80% to 99% of its files in common. Each component is "
+                    + "counted once.",
             "Near copies multiply maintenance work.", "Merge them using dialog options or policies."),
     SHARED_NAMES("duplication.shared", Area.DUPLICATION, "Component names used in several projects", Unit.COUNT, null, null, false, "L",
             "Component names found in two or more of the projects, whether the code is the same or not.",

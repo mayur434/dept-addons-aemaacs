@@ -63,6 +63,8 @@ public final class ContentFixtures {
     int configuredPairs;
     /** The configured limit of search results; 0 means none is set. */
     long configuredResults;
+    /** How old the last full read may be for a run to read only what changed; 0 means every run reads everything. */
+    int fullReadEveryDays;
     /** Reading the page with this number (from 1) fails, once. */
     int failAtPage;
     int pagesAsked;
@@ -156,7 +158,7 @@ public final class ContentFixtures {
 
     ContentStages.Environment environment() {
         return new ContentStages.Environment(AuditRuntime.Pace.of(5000, 1000, 95, 1, 60)
-                .withPagePairs(configuredPairs).withSearchResults(configuredResults), server, resolver -> search, liveCopies(), resource -> {
+                .withPagePairs(configuredPairs).withSearchResults(configuredResults).withFullReadEveryDays(fullReadEveryDays), server, resolver -> search, liveCopies(), resource -> {
                     if (++pagesAsked == failAtPage) {
                         failAtPage = 0;
                         throw new IllegalStateException("The instance was restarted");

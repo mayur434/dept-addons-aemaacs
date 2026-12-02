@@ -19,20 +19,16 @@ note it in [CHANGELOG.md](../CHANGELOG.md).
 
 | # | Item | Why it matters | Added |
 | --- | --- | --- | --- |
-| A6 | Remove the unused "reuse earlier results" code (derived runs, kept run data) | Every run is now one full report; the code is unreachable but each successful run still stores data for it | 2026-11-30 |
-| A7 | Decide the health score rule: an area with a single red measure scores 0 | Two areas can show 0 from one measure each | 2026-11-30 |
-| A8 | Decide how duplicates lead: number of identical pairs or number of components involved | Pair counts grow much faster than the components involved | 2026-11-30 |
-| A9 | Cap Experience Fragment references in the memory limit, and count split folders exactly once | The limit on component types per page does not cover references | 2026-11-30 |
-| A10 | Incremental runs: re-read only pages changed since the last run | Planned as a later optimisation | 2026-11-28 |
-| A11 | Add the end-to-end instance and browser checks to the repository, without any client data | They exist only as session scripts in a temporary folder, which a restart or clean-up can remove | 2026-11-30 |
-| A12 | Delete the old fields in `AuditSettings` (report switches, group names, benchmarks) | Nothing reads them since the settings were reduced to retention and email | 2026-12-01 |
-| A13 | Decide whether repeating audits need their own retention | They share **Reports kept** with runs people start, so a daily audit pushes older reports out | 2026-12-01 |
-| A14 | Confirm the run mode `prod` is set on every production AEM 6.5 Author at each rollout | An Author without it gets the non-production limit and any-time scheduling (owner decision) | 2026-12-01 |
+| A14 | Confirm the run mode `prod` is set on every production AEM 6.5 Author at each rollout | An Author without it gets the non-production limit and any-time scheduling (owner decision). Settings > This environment now says whether the run mode is set | 2026-12-01 |
+| A15 | Read only what changed, on a real large site: how many pages change between runs, how long a run takes, and whether the index numbers agree (no folder and type "asked again") | Proven by tests and on the local Authors with an invented site; a client's content decides whether it pays off | 2026-12-02 |
+| A16 | See the message of a run that is too large (`maxSearchResults`, the largest folders) on a real site above 1,000,000 results | Covered by a unit test; the local content is too small | 2026-12-02 |
 
 ### Known limits (documented, no change planned)
 
 - Content changed in the last minutes may not be counted yet: the audit reads through an index that AEM updates in the background.
 - Only the selected projects and folders are searched.
+- The reports of a repeating audit share **Reports kept** with the reports people start, so a daily audit pushes older ones out (owner decision, 2026-12-02: no separate allowance).
+- A component moved from one page to another without touching either page's date, leaving every total as it was, is not seen by a run that reads only what changed until the next full read (`fullReadEveryDays`).
 - On narrow windows the page can be swiped sideways into empty space, as on the Component Library console (AEM page shell).
 
 ## Component Library

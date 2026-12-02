@@ -650,7 +650,7 @@ class StagePipelineTest {
 
     private void writeResults(String id) {
         try {
-            for (String name : new String[] {"analysis.json.gz", "summary.json.gz", "reuse-data/facts.json.gz",
+            for (String name : new String[] {"analysis.json.gz", "summary.json.gz", "read-base/facts.json.gz",
                     "stage-data/x.json.gz"}) {
                 RunFiles.write(resolver(), id, name, "x");
             }
@@ -690,7 +690,7 @@ class StagePipelineTest {
             step(id, run(id).getStage());
         }
         assertEquals(RunState.SUCCEEDED, run(id).getState());
-        assertTrue(files(id).containsAll(java.util.Arrays.asList("Business-Summary.xlsx", "analysis.json.gz", "reuse-data",
+        assertTrue(files(id).containsAll(java.util.Arrays.asList("Business-Summary.xlsx", "analysis.json.gz", "read-base",
                 "summary.json.gz")));
         assertTrue(!files(id).contains("stage-data"));
     }

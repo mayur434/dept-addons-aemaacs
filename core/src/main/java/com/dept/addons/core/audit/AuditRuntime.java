@@ -26,8 +26,8 @@ public class AuditRuntime {
     static final int DEFAULT_HEAP_PERCENT = 85;
     static final int DEFAULT_PAUSE_SECONDS = 5;
     static final int DEFAULT_HEAP_PATIENCE_SECONDS = 300;
-    static final int DEFAULT_REUSE_DAYS = 7;
-    static final int MAX_REUSE_DAYS = 30;
+    static final int DEFAULT_FULL_READ_DAYS = 7;
+    static final int MAX_FULL_READ_DAYS = 30;
 
     @ObjectClassDefinition(name = "DEPT Addons - Component Audit run time",
             description = "Time limits of audit runs, how fast they read, and when they pause for a busy server.")
@@ -55,9 +55,11 @@ public class AuditRuntime {
                 + "within this time fails as too large. 30 to 1800.")
         int heapPatienceSeconds() default DEFAULT_HEAP_PATIENCE_SECONDS;
 
-        @AttributeDefinition(name = "Reuse results (days)", description = "The results of a run are offered for reuse while its "
-                + "content was read at most this many days ago. 1 to 30.")
-        int reuseDays() default DEFAULT_REUSE_DAYS;
+        @AttributeDefinition(name = "Full read every (days)", description = "A run reads only the pages that changed since the "
+                + "last run of the same folders and filters, and takes the rest from that run, until its last full read is this many "
+                + "days old; then it reads everything again. The results are the same as after a full read. 0 means that every run "
+                + "reads everything. 0 to 30.")
+        int fullReadEveryDays() default DEFAULT_FULL_READ_DAYS;
 
         @AttributeDefinition(name = "Component uses per run", description = "The most (page, component) pairs one run keeps; a "
                 + "run with more ends as too large. Lower it on an Author with little memory. Up to 500000; 0 means that most.")
@@ -87,6 +89,8 @@ public class AuditRuntime {
         public final int pagePairs;
         /** The configured limit of search results of a run, within the range {@link AuditLimits} allows; 0 when none is set. */
         public final long searchResults;
+        /** How old the last full read may be for a run to read only what changed; 0 for a run that always reads everything. */
+        public final int fullReadEveryDays;
 
         private Pace(int readsPerSecond, int loadPercent, int heapPercent, int pauseSeconds, int patienceSeconds) {
             this.readsPerSecond = readsPerSecond;
@@ -96,9 +100,10 @@ public class AuditRuntime {
             this.heapPatience = Duration.ofSeconds(patienceSeconds);
             this.pagePairs = AuditLimits.MAX_PAGE_PAIRS;
             this.searchResults = 0;
+            this.fullReadEveryDays = 0;
         }
 
-        private Pace(Pace other, int pagePairs, long searchResults) {
+        private Pace(Pace other, int pagePairs, long searchResults, int fullReadEveryDays) {
             this.readsPerSecond = other.readsPerSecond;
             this.maxLoad = other.maxLoad;
             this.maxHeap = other.maxHeap;
@@ -106,16 +111,22 @@ public class AuditRuntime {
             this.heapPatience = other.heapPatience;
             this.pagePairs = pagePairs;
             this.searchResults = searchResults;
+            this.fullReadEveryDays = fullReadEveryDays;
         }
 
         /** This pace with another limit of pairs; zero or less, or more than the maximum, means the maximum. */
         public Pace withPagePairs(int limit) {
-            return new Pace(this, AuditLimits.DEFAULTS.withPagePairs(limit).pagePairs, searchResults);
+            return new Pace(this, AuditLimits.DEFAULTS.withPagePairs(limit).pagePairs, searchResults, fullReadEveryDays);
         }
 
         /** This pace with another limit of search results, cut to the allowed range; zero or less sets none. */
         public Pace withSearchResults(long limit) {
-            return new Pace(this, pagePairs, limit <= 0 ? 0 : AuditLimits.DEFAULTS.withIndexHits(limit).indexHits);
+            return new Pace(this, pagePairs, limit <= 0 ? 0 : AuditLimits.DEFAULTS.withIndexHits(limit).indexHits, fullReadEveryDays);
+        }
+
+        /** This pace with how old the last full read may be for a run to read only what changed, cut to 0 to 30 days. */
+        public Pace withFullReadEveryDays(int days) {
+            return new Pace(this, pagePairs, searchResults, between(days, 0, MAX_FULL_READ_DAYS));
         }
 
         public static Pace of(int readsPerSecond, int loadPercent, int heapPercent, int pauseSeconds, int patienceSeconds) {
@@ -130,20 +141,14 @@ public class AuditRuntime {
 
     private volatile int minutes = DEFAULT_MINUTES;
     private volatile Pace pace = Pace.DEFAULTS;
-    private volatile int reuseDays = DEFAULT_REUSE_DAYS;
 
     @Activate
     @Modified
     void activate(Config config) {
         minutes = Math.max(MIN_MINUTES, Math.min(config.maxRunMinutes(), MAX_MINUTES));
         pace = Pace.of(config.maxReadsPerSecond(), config.maxLoadPercent(), config.maxHeapPercent(), config.pauseSeconds(),
-                config.heapPatienceSeconds()).withPagePairs(config.maxPageComponentPairs()).withSearchResults(config.maxSearchResults() <= 0 ? AuditLimits.DEFAULT_INDEX_HITS : config.maxSearchResults());
-        reuseDays = Math.max(1, Math.min(config.reuseDays(), MAX_REUSE_DAYS));
-    }
-
-    /** The freshness limit of reuse: older content is not used for a derived run. */
-    public Duration reuseFreshness() {
-        return Duration.ofDays(reuseDays);
+                config.heapPatienceSeconds()).withPagePairs(config.maxPageComponentPairs()).withSearchResults(config.maxSearchResults() <= 0 ? AuditLimits.DEFAULT_INDEX_HITS : config.maxSearchResults())
+                .withFullReadEveryDays(config.fullReadEveryDays());
     }
 
     public Pace pace() {

@@ -17,7 +17,6 @@ import com.dept.addons.core.audit.notify.WorkflowFailureAlert;
 import com.dept.addons.core.audit.query.AuditContentCheck;
 import com.dept.addons.core.audit.query.ContentSearch;
 import com.dept.addons.core.audit.query.JcrContentSearch;
-import com.dept.addons.core.audit.reuse.Reuse;
 import com.dept.addons.core.audit.run.AuditRun;
 import com.dept.addons.core.audit.run.RunStore;
 import com.dept.addons.core.audit.run.StagePipeline;
@@ -53,7 +52,6 @@ import org.slf4j.LoggerFactory;
         "job.topics=dept/addons/audit/usage",
         "job.topics=dept/addons/audit/templates",
         "job.topics=dept/addons/audit/fragments",
-        "job.topics=dept/addons/audit/derive",
         "job.topics=dept/addons/audit/analyse",
         "job.topics=dept/addons/audit/report",
         "job.topics=dept/addons/audit/finalise"
@@ -111,7 +109,7 @@ public class AuditStageJob implements JobExecutor {
                 }
             });
             StagePipeline pipeline = new StagePipeline(StageQueues.of(jobManager), new SummaryEmailNotifier(emailSetup), work,
-                    new AuditContentCheck(AuditLimits.DEFAULTS), new WorkflowFailureAlert(), derivedCheck(), Clock.systemUTC());
+                    new AuditContentCheck(AuditLimits.DEFAULTS), new WorkflowFailureAlert(), Clock.systemUTC());
             pipelineOfThisJob.set(pipeline);
             SwitchWatch watch = SwitchWatch.of(bundleContext);
             StagePipeline.Rules rules = new StagePipeline.Rules(status.isEnabled(), runCap.get(), runtime.maxRunTime(),
@@ -154,15 +152,6 @@ public class AuditStageJob implements JobExecutor {
         } catch (RuntimeException e) {
             LOG.warn("Audit run {}: the clean-up could not be queued; the daily clean-up catches up", runId, e);
         }
-    }
-
-    private StagePipeline.DerivedCheck derivedCheck() {
-        return new StagePipeline.DerivedCheck() {
-            @Override
-            public String problem(ResourceResolver resolver, AuditRun run, AuditRequest request, Instant now) {
-                return Reuse.coverageProblem(resolver, request, run.getBasedOnRunId(), runtime.reuseFreshness(), now);
-            }
-        };
     }
 
     private ContentStages.Environment environment() {

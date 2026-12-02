@@ -77,11 +77,6 @@ public enum AuditFocus {
         return Collections.unmodifiableList(plan);
     }
 
-    /** The stages of a derived run, whatever its focus: nothing is read, the results of a kept run are used. */
-    public static List<AuditStage> derivedPlan() {
-        return Collections.unmodifiableList(Arrays.asList(AuditStage.PREPARE, AuditStage.DERIVE, AuditStage.REPORT, AuditStage.FINALISE));
-    }
-
     /** @throws IllegalArgumentException if the id is not one of the known focuses */
     public static AuditFocus fromId(String id) {
         for (AuditFocus focus : values()) {

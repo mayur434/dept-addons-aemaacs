@@ -81,7 +81,7 @@ On AEM 6.5 and 6.5 LTS the shipped values are plain, as in the table.
 | | `maxHeapPercent` | 85 | Pause above this memory use, 50 to 95 |
 | | `pauseSeconds` | 5 | Length of one pause, 1 to 60 |
 | | `heapPatienceSeconds` | 300 | Fail if memory stays high this long, 30 to 1800 |
-| | `reuseDays` | 7 | Not used by the console. Leave it. |
+| | `fullReadEveryDays` | 7 | A run reads only what changed since the last run of the same folders, until the last full read is this many days old. 0 to 30; 0 means every run reads everything. See [Limits](limits.md#reading-only-what-changed). |
 | | `maxSearchResults` | 1000000 | The most search results one run reads, 100000 to 2000000. Not in the shipped files: set it for an environment that needs more. See [Limits](limits.md#size-of-one-run). |
 | | `maxPageComponentPairs` | not set (500000) | Lower it on an Author with little memory. 0 means 500000. |
 | `job.AuditHousekeepingJob` | `cron` | `0 30 3 * * ?` | Daily clean-up, server time |

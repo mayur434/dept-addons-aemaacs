@@ -31,6 +31,8 @@ final class Reading implements Throttle.Listener {
     final StageData data;
     final ContentSearch search;
     final Scope scope;
+    /** The earlier run this run takes the pages that did not change from; null when it reads everything. */
+    ReadBase.Base base;
 
     private final BooleanSupplier stop;
     private final RunBudget budget;
@@ -78,8 +80,8 @@ final class Reading implements Throttle.Listener {
     }
 
     /**
-     * Counts (page, component type) pairs before they are kept. A pair that two parts of a split folder hold counts twice,
-     * so the memory the pairs need is never underestimated.
+     * Counts what is kept for the analysis before it is kept: (page, component type) pairs and the places that include an
+     * Experience Fragment, together. A pair that two parts of a split folder hold is counted once by the caller.
      *
      * @throws EndRun if the run would keep more than it may
      */

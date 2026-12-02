@@ -60,6 +60,30 @@ class ContentLimitsTest {
     }
 
     @Test
+    void aPairInTwoPartsOfASplitFolderCountsOnceTowardsTheMemoryLimit() throws Exception {
+        String whole = repository.create(SampleSite.build(SampleSite.complete()));
+        readOnly(whole);
+        long unsplit = StageData.state(context.resourceResolver(), whole).pagePairs;
+        for (int rows : new int[] {1, 2}) {
+            repository.limits = AuditLimits.DEFAULTS.withQueryRows(rows);
+            String id = repository.create(SampleSite.build(SampleSite.complete()));
+            readOnly(id);
+            final java.util.Set<String> distinct = new java.util.HashSet<String>();
+            final int[] records = new int[1];
+            StageData.each(context.resourceResolver(), id, StageData.state(context.resourceResolver(), id), StageData.USAGE,
+                    ContentData.Hit.class, hit -> {
+                        records[0]++;
+                        distinct.add(hit.page + "|" + hit.type);
+                    });
+            long pairs = StageData.state(context.resourceResolver(), id).pagePairs;
+            assertEquals(distinct.size() + referenceRecords(id), pairs, "at most " + rows + " rows a query");
+            assertEquals(unsplit, pairs, "splitting changes nothing about what is kept");
+            // the hero is written two ways on one page: two records, one pair
+            assertTrue(records[0] > distinct.size(), "a pair was found twice (rows " + rows + ")");
+        }
+    }
+
+    @Test
     void aQueryTheRepositoryRefusesIsSplit() throws IOException {
         String whole = comparable(run());
         repository.search.readLimit = 2;
@@ -186,7 +210,7 @@ class ContentLimitsTest {
         String id = repository.create(SampleSite.build(SampleSite.complete()));
         readOnly(id);
         int pairs = (int) StageData.state(context.resourceResolver(), id).pagePairs;
-        assertEquals(usageRecords(id), pairs);
+        assertEquals(usagePairs(id) + referenceRecords(id), pairs, "pairs of page and type, and the places that include a fragment");
         assertTrue(pairs > 5);
 
         repository.limits = AuditLimits.DEFAULTS.withPagePairs(pairs);
@@ -221,6 +245,25 @@ class ContentLimitsTest {
         ContentData.State state = StageData.state(context.resourceResolver(), id);
         if (state != null) {
             StageData.each(context.resourceResolver(), id, state, StageData.USAGE, ContentData.Hit.class, hit -> records[0]++);
+        }
+        return records[0];
+    }
+
+    /** The different pairs of page and component type in the usage records: a type written two ways on a page has two records. */
+    private int usagePairs(String id) throws IOException {
+        final java.util.Set<String> pairs = new java.util.HashSet<String>();
+        ContentData.State state = StageData.state(context.resourceResolver(), id);
+        if (state != null) {
+            StageData.each(context.resourceResolver(), id, state, StageData.USAGE, ContentData.Hit.class, hit -> pairs.add(hit.page + "|" + hit.type));
+        }
+        return pairs.size();
+    }
+
+    private int referenceRecords(String id) throws IOException {
+        final int[] records = new int[1];
+        ContentData.State state = StageData.state(context.resourceResolver(), id);
+        if (state != null) {
+            StageData.each(context.resourceResolver(), id, state, StageData.REFERENCES, ContentData.Reference.class, r -> records[0]++);
         }
         return records[0];
     }

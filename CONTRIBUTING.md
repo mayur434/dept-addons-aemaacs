@@ -46,8 +46,7 @@ Component Audit's packages, all under `audit`:
 | `audit.query` | Every repository query, each answered by a named index (build test) |
 | `audit.component` | The components stage: classification, dialogs, duplicates |
 | `audit.content` | The usage, templates and fragments stages: reading, speed limit and back-off, checkpoints |
-| `audit.analyse` | The analyse stage, and the data a run keeps (for reuse, which the console does not offer) |
-| `audit.reuse` | Which kept runs answer a question, and the derive stage. Unused ([docs/BACKLOG.md](docs/BACKLOG.md), A6) |
+| `audit.analyse` | The analyse stage; it hands what a run read to `audit.content.ReadBase`, which a later run of the same question reads from |
 | `audit.result` | What a run found, as stored |
 | `audit.summary` | Measures of the report summary, scores, site table |
 | `audit.report` | The report stage: the Excel workbook and the CSV fallback |

@@ -114,12 +114,7 @@ class AuditSettingsStoreTest {
         context.create().resource(AuditSettingsStore.PATH + "/benchmarks/cloud.jsp", "red", 2.0);
         resolver().commit();
         AuditSettings read = AuditSettingsStore.read(resolver()).settings;
-        AuditSettings defaults = new AuditSettings();
         assertEquals(4, read.keepRuns);
-        assertTrue(read.technicalReport && read.businessReport);
-        assertEquals(defaults.technicalGroup, read.technicalGroup);
-        assertEquals(defaults.businessGroup, read.businessGroup);
-        assertTrue(read.benchmarks.isEmpty());
 
         AuditSettingsStore.save(resolver(), read, 1, ALLOWED);
         Resource node = resolver().getResource(AuditSettingsStore.PATH);

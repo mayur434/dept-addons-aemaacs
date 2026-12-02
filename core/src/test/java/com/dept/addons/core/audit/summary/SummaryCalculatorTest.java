@@ -65,8 +65,9 @@ class SummaryCalculatorTest {
         assertEquals("amber above 10%, red above 25%", unused.benchmark);
         // banner 1, promo 0, bluefern hero 1, quote 1, offer list 1
         check(s, Metric.LOW_USE, 5, "none");
-        check(s, Metric.EXACT_DUPLICATES, 1, "amber");
-        check(s, Metric.NEAR_DUPLICATES, 1, "none");
+        // one identical pair and one near-identical pair: two components each
+        check(s, Metric.EXACT_DUPLICATES, 2, "amber");
+        check(s, Metric.NEAR_DUPLICATES, 2, "none");
         check(s, Metric.SHARED_NAMES, 1, "none");
         check(s, Metric.TEMPLATES_TOTAL, 5, "none");
         check(s, Metric.TEMPLATES_UNUSED, 1, "none");
@@ -104,13 +105,50 @@ class SummaryCalculatorTest {
         for (BusinessSummary.AreaScore area : s.areas) {
             scores.add(area.id + "=" + area.score);
         }
-        assertEquals(Arrays.asList("components=50", "usage=50", "duplication=50", "templates=0", "fragments=0",
-                // jsp, classic and deprecated red, overlays green, old core amber: (0+0+100+0+50)/5
-                "cloud=30", "risk=0",
-                // unused allowed amber, depth green
-                "governance=75"), scores);
-        // (50+50+50+0+0+30+0+75)/8 = 31.875
-        assertEquals(Integer.valueOf(32), s.overallScore);
+        assertEquals(Arrays.asList(
+                // quality, amber: 62.2 is 17.8 of the 20 points from the amber to the red limit, 79 - 26 = 53
+                "components=53",
+                // unused custom, amber at its red limit of 25%
+                "usage=50",
+                // two components with an identical copy, amber one third of the way to the red limit of 6: 79 - 10
+                "duplication=69",
+                // static in use red, one beyond the limit: 49 - 8 = 41
+                "templates=41",
+                // half the fragments unused, 10 points beyond the red limit of 40%: 49 - 25
+                "fragments=24",
+                // jsp, classic and deprecated red (41 each), overlays green (100), old core amber (74): 59
+                "cloud=59",
+                // unresolved types, missing templates and draft templates with pages, red (41 each)
+                "risk=41",
+                // unused allowed amber (74), depth green (100)
+                "governance=87"), scores);
+        // (53+50+69+41+24+59+41+87)/8 = 53
+        assertEquals(Integer.valueOf(53), s.overallScore);
+    }
+
+    @Test
+    void aMetricPastItsLimitScoresInProportionToHowFarPastItIs() {
+        // red: 49 at the limit, half of that five items beyond it, towards 0 far beyond
+        assertEquals(41, SummaryCalculator.points(Metric.JSP, 1, "red"));
+        assertEquals(24, SummaryCalculator.points(Metric.JSP, 5, "red"));
+        assertEquals(2, SummaryCalculator.points(Metric.JSP, 100, "red"));
+        // a share is judged in percentage points: 10 beyond the red limit of 40 is the half distance
+        assertEquals(24, SummaryCalculator.points(Metric.FRAGMENTS_UNUSED, 50, "red"));
+        // a measure where lower is worse: quality 40 is 20 under the red limit of 60
+        assertEquals(16, SummaryCalculator.points(Metric.QUALITY, 40, "red"));
+        // amber falls from 79 at the amber limit to 50 at the red limit
+        assertEquals(79, SummaryCalculator.points(Metric.EXACT_DUPLICATES, 0, "amber"));
+        assertEquals(69, SummaryCalculator.points(Metric.EXACT_DUPLICATES, 2, "amber"));
+        assertEquals(50, SummaryCalculator.points(Metric.EXACT_DUPLICATES, 6, "amber"));
+        // an amber measure with no red limit falls the way a red one does, and stays amber
+        assertEquals(74, SummaryCalculator.points(Metric.OLD_CORE, 1, "amber"));
+        assertTrue(SummaryCalculator.points(Metric.OLD_CORE, 10000, "amber") >= 50);
+        assertEquals(100, SummaryCalculator.points(Metric.JSP, 0, "green"));
+        // a colour never reads better than the status of the measure it comes from
+        for (int value = 1; value < 200; value++) {
+            assertTrue(SummaryCalculator.points(Metric.JSP, value, "red") <= 49);
+            assertTrue(SummaryCalculator.points(Metric.FRAGMENTS_UNUSED, 40 + value / 4.0, "red") <= 49);
+        }
     }
 
     @Test
@@ -124,13 +162,13 @@ class SummaryCalculatorTest {
 
         BusinessSummary s = summary(SampleResult.complete());
 
-        assertEquals("red", s.overallStatus);
+        assertEquals("amber", s.overallStatus);
         assertEquals("amber", s.areas.get(0).status);
         assertEquals("red", s.areas.get(3).status);
     }
 
     @Test
-    void pairMetricsSayHowManyComponentsTheyInvolve() {
+    void duplicateMetricsCountComponentsAndSayHowManyPairsTheyMake() {
         AuditResult result = SampleResult.complete();
         result.components.duplicates.add(pair(SampleResult.HERO, SampleResult.PROMO, "exact", 100));
         result.components.duplicates.add(pair(SampleResult.TEXT, SampleResult.TEASER, "near", 79));
@@ -144,12 +182,13 @@ class SummaryCalculatorTest {
         assertEquals(2, s.duplication.nearComponents);
         assertEquals(2, s.duplication.similarPairs);
         assertEquals(3, s.duplication.similarComponents);
-        check(s, Metric.EXACT_DUPLICATES, 2, "amber");
-        assertEquals(Integer.valueOf(3), value(s, Metric.EXACT_DUPLICATES).involved);
+        // the components lead, the pairs are what they make
+        check(s, Metric.EXACT_DUPLICATES, 3, "amber");
+        assertEquals(Integer.valueOf(2), value(s, Metric.EXACT_DUPLICATES).pairs);
         // 80% is near-identical, 79% is not
-        check(s, Metric.NEAR_DUPLICATES, 1, "none");
-        assertEquals(Integer.valueOf(2), value(s, Metric.NEAR_DUPLICATES).involved);
-        assertNull(value(s, Metric.JSP).involved);
+        check(s, Metric.NEAR_DUPLICATES, 2, "none");
+        assertEquals(Integer.valueOf(1), value(s, Metric.NEAR_DUPLICATES).pairs);
+        assertNull(value(s, Metric.JSP).pairs);
     }
 
     private static Duplicate pair(String a, String b, String kind, int similarity) {

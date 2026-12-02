@@ -268,15 +268,6 @@ class HousekeepingTest {
         assertNotNull(resolver().getResource(Housekeeping.INCIDENTS + "/new"));
     }
 
-    private String derived(String source, Duration ago, RunState state) throws PersistenceException {
-        AuditRun run = RunStore.createDerived(resolver(), of("brand-a"), source, NOW.minus(ago), NOW.minus(ago));
-        if (state != null) {
-            run.finish(state, "Over.", NOW.minus(ago));
-            resolver().commit();
-        }
-        return run.getId();
-    }
-
     private String unsuccessful(RunState state, Duration ago) throws PersistenceException {
         AuditRun run = RunStore.create(resolver(), of("brand-a"), NOW.minus(ago));
         run.finish(state, "Over.", NOW.minus(ago));
@@ -285,22 +276,19 @@ class HousekeepingTest {
     }
 
     @Test
-    void derivedAndUnsuccessfulRunsNeverPushOutARunThatReadTheContent() throws PersistenceException {
-        String source = succeeded("brand-a", Duration.ofDays(2));
-        String oldDerived = derived(source, Duration.ofHours(9), RunState.SUCCEEDED);
-        String newDerived = derived(source, Duration.ofHours(8), RunState.SUCCEEDED);
+    void unsuccessfulRunsNeverPushOutASuccessfulRun() throws PersistenceException {
+        String kept = succeeded("brand-a", Duration.ofDays(2));
         String failed = unsuccessful(RunState.FAILED, Duration.ofHours(7));
         String stopped = unsuccessful(RunState.STOPPED, Duration.ofHours(6));
         String refused = unsuccessful(RunState.REJECTED, Duration.ofHours(5));
-        String failedDerived = derived(source, Duration.ofHours(4), RunState.FAILED);
-        assertEquals(4, clean(1).deleted);
-        assertNotNull(RunStore.find(resolver(), source));
-        assertNull(RunStore.find(resolver(), oldDerived));
-        assertNotNull(RunStore.find(resolver(), newDerived));
+        String failedAgain = unsuccessful(RunState.FAILED, Duration.ofHours(4));
+        // one of each kind stays when one is kept: the newest successful run and the newest of the others
+        assertEquals(3, clean(1).deleted);
+        assertNotNull(RunStore.find(resolver(), kept));
         for (String gone : new String[] {failed, stopped, refused}) {
             assertNull(RunStore.find(resolver(), gone));
         }
-        assertNotNull(RunStore.find(resolver(), failedDerived));
+        assertNotNull(RunStore.find(resolver(), failedAgain));
     }
 
     @Test
@@ -312,14 +300,6 @@ class HousekeepingTest {
         assertEquals(1, clean(1).deleted);
         assertNotNull(RunStore.find(resolver(), scheduled.getId()));
         assertNull(RunStore.find(resolver(), earlier));
-    }
-
-    @Test
-    void theSourceOfAWaitingDerivedRunStaysEvenBeforeItIsListedAsOne() throws PersistenceException {
-        String source = succeeded("brand-b", Duration.ofDays(100));
-        derived(source, Duration.ofMinutes(1), null);
-        assertEquals(0, clean(1).deleted);
-        assertNotNull(RunStore.find(resolver(), source));
     }
 
     @Test

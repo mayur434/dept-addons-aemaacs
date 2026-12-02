@@ -48,6 +48,24 @@ each.
 Stored reports are limited by [retention](administration.md#retention). The console shows the storage used. Above 200 MB it
 is marked as over the limit, and the log warns.
 
+## Reading only what changed
+
+A run of the same folders as an earlier successful run does not read everything again. It reads every page (a page is read in
+any case, to know its modification date), asks the index how many nodes of each component type each folder holds, and looks
+inside only the pages that are new or changed. The components of the other pages are taken from the earlier run.
+
+- The numbers of the index must have moved by exactly as much as the pages that were looked at explain. Where they did
+  not (content installed from a package with its old dates, a script that changed content), that folder and component type
+  are read in full, as a full run would. The result is the same as after a full read.
+- A change that moves a component from one page to another without touching the dates of either pages, and leaves the
+  numbers as they were, is not seen until the next full read. A full read happens at least every `fullReadEveryDays` days.
+- A run reads everything when more than a fifth of the pages changed (looking inside them would cost as much), when the
+  earlier run is older than the full-read age, was made by another version of the add-on, or asked something else,
+  and always when the run is limited to chosen components or templates, or reads folders as a sample.
+- It counts against the run limit like any other run. Only the pages that changed add to the read figures; the run says
+  on its results how many pages it read again and when everything was last read.
+- Set `fullReadEveryDays` to 0 to have every run read everything.
+
 ## Time and speed
 
 | Limit | Default |

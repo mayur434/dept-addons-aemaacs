@@ -31,10 +31,12 @@ import java.util.TreeMap;
  * worse), else amber when beyond the amber threshold, else green. A metric with neither threshold has no status. The
  * thresholds are those of {@link Metric}.
  *
- * <p><b>Health score.</b> A metric with a status counts 100 when green, 50 when amber and 0 when red. The score of an area
- * is the average of its metrics, the overall score the average of the area scores; both are rounded to whole numbers. An
- * area without such a metric has no score. A score of {@value #GOOD_SCORE} or more is green, one of {@value #FAIR_SCORE}
- * or more amber, a lower one red.
+ * <p><b>Health score.</b> A metric with a status adds points that follow its status and how far it is beyond its limit
+ * ({@link #points}): green 100; amber 50 to 79, falling as the value goes from the amber to the red limit; red 0 to 49,
+ * falling the further it is beyond the red limit. So one red measure lowers its area in proportion, and a measure that is
+ * barely red scores much higher than one that is far beyond. The score of an area is the average of its metrics, the overall
+ * score the average of the area scores; both are rounded to whole numbers. An area without such a metric has no score. A
+ * score of {@value #GOOD_SCORE} or more is green, one of {@value #FAIR_SCORE} or more amber, a lower one red.
  *
  * <p><b>Trend.</b> Against the earlier summary given: {@code same}; else {@code better} or {@code worse} for a metric with
  * a status, {@code up} or {@code down} for one without.
@@ -47,6 +49,11 @@ public final class SummaryCalculator {
     public static final int FAIR_SCORE = 50;
 
     private static final int TOP = 10;
+    /** The best an amber measure scores, and the best a red one: the colour of its area never reads better than its status. */
+    private static final int AMBER_BEST = 79;
+    private static final int RED_BEST = 49;
+    /** How many amber points are lost between the amber and the red limit. */
+    private static final int AMBER_SPAN = 29;
 
     private SummaryCalculator() {
     }
@@ -112,9 +119,9 @@ public final class SummaryCalculator {
             value.count = measure.count;
             value.total = measure.total;
             if (summary.duplication != null && metric == Metric.EXACT_DUPLICATES) {
-                value.involved = Integer.valueOf(summary.duplication.identicalComponents);
+                value.pairs = Integer.valueOf(summary.duplication.identicalPairs);
             } else if (summary.duplication != null && metric == Metric.NEAR_DUPLICATES) {
-                value.involved = Integer.valueOf(summary.duplication.nearComponents);
+                value.pairs = Integer.valueOf(summary.duplication.nearPairs);
             }
             value.status = status(measure.value, amber, red, metric.isLowerWorse());
             value.benchmark = words(metric, amber, red);
@@ -192,7 +199,7 @@ public final class SummaryCalculator {
                 present = true;
                 if (!BusinessSummary.NONE.equals(value.status)) {
                     judged++;
-                    points += BusinessSummary.GREEN.equals(value.status) ? 100 : BusinessSummary.AMBER.equals(value.status) ? 50 : 0;
+                    points += points(Metric.fromId(value.id), value.value, value.status);
                 }
             }
             if (!present) {
@@ -211,6 +218,38 @@ public final class SummaryCalculator {
         }
         summary.overallScore = areas == 0 ? null : Integer.valueOf((int) Math.round((double) sum / areas));
         summary.overallStatus = health(summary.overallScore);
+    }
+
+    /**
+     * What one metric adds to the score of its area, 0 to 100. Green is 100. Amber is 79 at the amber limit and falls to 50 at
+     * the red limit (a metric with no red limit falls the way a red one does). Red is 49 at the red limit and falls towards 0 the
+     * further the value is beyond it; the distance counts for half at {@code 5} items, {@code 10} percentage points or
+     * {@code 10} score points.
+     */
+    public static int points(Metric metric, double value, String status) {
+        if (BusinessSummary.GREEN.equals(status) || metric == null) {
+            return BusinessSummary.GREEN.equals(status) ? 100 : 0;
+        }
+        boolean lower = metric.isLowerWorse();
+        double half = metric.getUnit() == Metric.Unit.COUNT ? 5.0 : 10.0;
+        if (BusinessSummary.RED.equals(status)) {
+            double beyond = beyondBy(value, metric.getRed(), lower);
+            return RED_BEST - (int) Math.round(RED_BEST * (beyond / (beyond + half)));
+        }
+        Double amber = metric.getAmber();
+        Double red = metric.getRed();
+        double beyond = beyondBy(value, amber, lower);
+        double share = red != null && Math.abs(red.doubleValue() - amber.doubleValue()) > 0
+                ? Math.min(1.0, beyond / Math.abs(red.doubleValue() - amber.doubleValue())) : beyond / (beyond + half);
+        return AMBER_BEST - (int) Math.round(AMBER_SPAN * share);
+    }
+
+    /** How far a value is beyond a limit, never below 0. */
+    private static double beyondBy(double value, Double limit, boolean lowerIsWorse) {
+        if (limit == null) {
+            return 0;
+        }
+        return Math.max(0, lowerIsWorse ? limit.doubleValue() - value : value - limit.doubleValue());
     }
 
     /** The colour of a health score; {@link BusinessSummary#NONE} for no score. */

@@ -122,12 +122,17 @@ public final class ContentStages implements StageWork {
             data.state.contentReadAt = environment.clock.instant().toString();
         }
         Reading reading = new Reading(resolver, request, configured(limits, environment.pace).withPagePairs(environment.pace.pagePairs), data, stop, environment, maxRunTime, remaining(resolver, runId));
+        reading.base = chooseBase(resolver, runId, request, stage, data.state);
         Partitions partitions = new Partitions(reading);
         PageReader pages = new PageReader(reading, partitions, environment);
         TemplateReader templates = new TemplateReader(reading);
         Samples.choose(reading);
         switch (stage) {
             case USAGE:
+                if (reading.base != null) {
+                    // which pages changed decides what is read of the usage
+                    pages.read();
+                }
                 readUsage(resolver, runId, reading, partitions);
                 pages.read();
                 templates.read();
@@ -138,6 +143,9 @@ public final class ContentStages implements StageWork {
                 break;
             case FRAGMENTS:
                 if (!plan.contains(AuditStage.USAGE)) {
+                    if (reading.base != null) {
+                        pages.read();
+                    }
                     // only what is inside the fragments themselves
                     new UsageReader(reading, partitions).read(request.getExperienceFragmentRoots(), null, null);
                 }
@@ -151,6 +159,38 @@ public final class ContentStages implements StageWork {
         data.checkpoint();
         LOG.info("Audit run {}: stage {} done ({} pages, {} search results, {} pauses so far)", runId, stage.getId(),
                 Integer.valueOf(data.state.pagesRead), Long.valueOf(data.state.indexHits), Integer.valueOf(data.state.pauses));
+    }
+
+    /**
+     * The earlier run this run reads from, decided once for the run: the first stage that reads usage looks for one, a later
+     * stage or a repeated one goes on with the same. A run that cannot be read from, or an earlier run that is not there any
+     * more, means that everything is read.
+     */
+    private ReadBase.Base chooseBase(ResourceResolver resolver, String runId, AuditRequest request, AuditStage stage,
+            ContentData.State state) throws IOException {
+        boolean reads = stage == AuditStage.USAGE || stage == AuditStage.FRAGMENTS && !request.plan().contains(AuditStage.USAGE);
+        if (!reads) {
+            return null;
+        }
+        if (state.baseDecided) {
+            return state.baseRun.isEmpty() ? null : ReadBase.of(resolver, state.baseRun);
+        }
+        ReadBase.Base base = ReadBase.find(resolver, runId, request, environment.pace.fullReadEveryDays, environment.clock.instant());
+        // the earlier run must stay while this one reads from it; with something unsaved the record cannot be changed safely
+        if (base != null && !resolver.hasChanges()) {
+            try {
+                RunStore.recordSources(resolver, runId, java.util.Collections.singletonList(base.runId));
+            } catch (org.apache.sling.api.resource.PersistenceException e) {
+                LOG.warn("Audit run {}: the earlier run {} could not be reserved; everything is read", runId, base.runId, e);
+                base = null;
+            }
+        } else {
+            base = null;
+        }
+        state.baseDecided = true;
+        state.baseRun = base == null ? "" : base.runId;
+        state.fullReadAt = base == null ? "" : base.facts.fullReadAt;
+        return base;
     }
 
     private void readUsage(ResourceResolver resolver, String runId, Reading reading, Partitions partitions)

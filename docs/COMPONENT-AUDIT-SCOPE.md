@@ -2,7 +2,9 @@
 
 Status: **v6, phases A to F built and then changed by the owner**, 2026-11-30. **Section 19 describes the product as it is
 now** and applies over every earlier section, which is kept as history; after it, section 18 applies over the plan.
-Incremental runs are not built, and checks that need a client environment or a client review are open
+Since 2026-12-02 (owner): a run of the same question reads only the pages that changed (`fullReadEveryDays`, section 19 and
+the user manual, "Limits"); derived runs and the reuse of results (section 15.3) were removed; the health score follows how far
+a measure is beyond its limit; duplicates lead with the components involved. Checks that need a client environment or a client review are open
 ([BACKLOG.md](BACKLOG.md)). Replaces the parked "Content Analysis" placeholder (ARCHITECTURE.md sections 2 and 5.4).
 Where this file and ARCHITECTURE.md disagree, this file wins.
 
@@ -797,6 +799,17 @@ project".
 
 ### 15.3 Reuse: never re-run what already exists
 
+**Removed 2026-12-02 (owner; backlog A6, A10).** Derived runs, the derive stage, the coverage rules below and the `reuse-data/`
+files no longer exist; the console had stopped offering them. What replaced them: a successful run keeps its pages and the nodes
+it found (`read-base/`, class `audit.content.ReadBase`); a later run of the *same* question (same projects, folders and
+focus, no component or template filter, no sampled folders, same add-on version, last full read no older than
+`fullReadEveryDays`, default 7, 0 = off) reads every page, but looks inside only the pages that are new or whose
+`cq:lastModified` differs, and takes the records of the others over. The index's numbers per folder and resource type must move by exactly what the
+records moved by; where they do not, that folder and type are asked for in full. More than a fifth of the pages changed (and at
+least 50), or more than 5,000: everything is read. The result equals a full read, except for a change that leaves every date and
+every total alone, which the next full read picks up. The class `IncrementalUsage` does this; `IncrementalReadTest` proves equality with a
+full read, including a stage cut short at any point. The text below is kept as history.
+
 As built (2026-11-30). A successful run that read the repository keeps what it read (`reuse-data/`, 6.5). A **derived run**
 analyses those records again for the new question, with the same code as a new run; it does not filter the stored
 `analysis.json.gz`, because counts, duplicates and templates are drawn from everything read. Its stages are prepare,
@@ -1100,7 +1113,7 @@ Speed and run settings, `com.dept.addons.core.audit.AuditRuntime`:
 | Metrics | The areas of 4.1; a metric appears only when the run read what it is computed from. "Top 10 most used" is its own table. Near duplicates count from 80%; low use is fewer than 3 pages; deep inheritance is a chain longer than 3 |
 | Default thresholds | As in 4.1. A metric with neither threshold has no status |
 | Status | Red beyond the red threshold, else amber beyond amber, else green. A console benchmark replaces both thresholds of its metric |
-| Health score | Green 100, amber 50, red 0; area = average of its metrics, overall = average of the areas |
+| Health score | Since 2026-12-02: each rated measure adds 100 (green), 79 to 50 (amber, falling from the amber to the red limit) or 49 to 0 (red, falling the further beyond the limit; the distance counts for half at 5 items, 10 percentage points or 10 score points); area = average of its measures, overall = average of the areas. Before: green 100, amber 50, red 0 |
 | Component quality score | Authoring dialog (own or inherited) 40, component group 30, README 20, description 10. Not the Component Library's score |
 | Site matrix | Per site: pages, live pages and the headline metrics of what its pages use |
 | Trend | Against a successful kept run of the same projects, folders and filters (page status included) that read at least what this one reads: the one with the newest content older than this run's (for code only: the newest created before). `same`, `better` / `worse`, or `up` / `down` without a status |

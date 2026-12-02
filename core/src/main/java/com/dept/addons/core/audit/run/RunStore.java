@@ -75,20 +75,6 @@ public final class RunStore {
         }
     }
 
-    /**
-     * Stores a new queued run that is made from the results of a kept run, and commits it. Whether that run covers the request
-     * is checked by the caller and, authoritatively, by the prepare stage.
-     *
-     * @param readAt when the results were read from the repository
-     */
-    public static AuditRun createDerived(ResourceResolver resolver, AuditRequest request, String sourceRunId, Instant readAt,
-            Instant now) throws PersistenceException {
-        Map<String, Object> source = new HashMap<String, Object>();
-        source.put(AuditRun.BASED_ON, sourceRunId);
-        source.put(AuditRun.BASED_ON_READ_AT, Long.valueOf(readAt.toEpochMilli()));
-        return store(resolver, request, now, null, source, false);
-    }
-
     private static AuditRun store(ResourceResolver resolver, AuditRequest request, Instant now, Instant scheduledFor,
             Map<String, Object> more, boolean claimSchedule) throws PersistenceException {
         Resource root = resolver.getResource(ROOT);
@@ -237,7 +223,7 @@ public final class RunStore {
         return true;
     }
 
-    /** Records the kept runs a new run is built from, so that the clean-up leaves them while it waits or runs; commits. */
+    /** Records the earlier runs a run reads data from, so that the clean-up leaves them while it runs; commits. */
     public static void recordSources(ResourceResolver resolver, String id, List<String> sourceRunIds) throws PersistenceException {
         resolver.refresh();
         AuditRun run = find(resolver, id);

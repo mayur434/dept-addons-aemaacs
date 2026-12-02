@@ -87,9 +87,20 @@ public final class ComponentAnalysis {
         }
         if (duplicatesChecked) {
             int exact = 0;
+            java.util.Set<String> identical = new java.util.HashSet<String>();
+            java.util.Set<String> near = new java.util.HashSet<String>();
             for (Duplicate d : duplicates) {
-                exact += "exact".equals(d.kind) ? 1 : 0;
+                boolean same = "exact".equals(d.kind);
+                exact += same ? 1 : 0;
+                // the components with a copy; a pair that is neither is only similar, and the measures do not count it
+                if (same || d.similarity >= Duplicates.NEAR) {
+                    java.util.Set<String> involved = same ? identical : near;
+                    involved.add(d.componentA);
+                    involved.add(d.componentB);
+                }
             }
+            counts.put("identicalComponents", Integer.valueOf(identical.size()));
+            counts.put("nearComponents", Integer.valueOf(near.size()));
             counts.put("exactDuplicates", Integer.valueOf(exact));
             counts.put("nearDuplicates", Integer.valueOf(duplicates.size() - exact));
             counts.put("sharedNames", Integer.valueOf(crossSiteReuse.size()));

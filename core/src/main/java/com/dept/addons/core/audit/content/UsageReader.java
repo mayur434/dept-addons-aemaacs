@@ -2,9 +2,11 @@ package com.dept.addons.core.audit.content;
 
 import com.dept.addons.core.audit.component.ComponentTypes;
 import com.dept.addons.core.audit.query.AuditQuery;
+import com.dept.addons.core.common.validation.PathPolicy;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,8 +55,27 @@ final class UsageReader {
         reading.data.checkpoint();
         refuseWhatCannotFit(folders, wanted);
 
+        // a run that reads only what changed writes the records itself; the index is asked for what it cannot vouch for
+        Set<String> only = null;
+        if (wanted == null && reading.base != null && new IncrementalUsage(reading, reading.base).carry(folders)) {
+            only = state.askedAgain;
+        }
         Set<String> classified = new HashSet<String>();
-        for (String folder : folders) {
+        // a repeated stage has pages in its files that this attempt did not see, which count once as well
+        boolean anyDone = false;
+        for (String unit : state.done) {
+            anyDone |= !unit.startsWith("INCREMENTAL|");
+        }
+        final boolean repeated = anyDone;
+        for (final String folder : folders) {
+            // a type written in more than one way is asked for once for each, and a page may hold it written both ways
+            Map<String, Integer> spellings = new HashMap<String, Integer>();
+            for (String written : state.types.get(folder).keySet()) {
+                String normal = ComponentTypes.normalise(written);
+                spellings.put(normal, Integer.valueOf(spellings.containsKey(normal) ? spellings.get(normal).intValue() + 1 : 1));
+            }
+            Map<String, Integer> notAskedYet = new HashMap<String, Integer>(spellings);
+            Map<String, Set<String>> counted = new HashMap<String, Set<String>>();
             for (Map.Entry<String, Long> found : state.types.get(folder).entrySet()) {
                 final String type = ComponentTypes.normalise(found.getKey());
                 if (type.isEmpty() || (wanted != null && !wanted.contains(type))) {
@@ -64,13 +85,37 @@ final class UsageReader {
                 if (projectTypes != null && classified.add(type)) {
                     whereDefined(type, projectTypes);
                 }
+                // a page that turns up twice, in two spellings or in two parts of a split folder, counts once towards the
+                // memory limit; the pages are only remembered where that can happen
+                if (only != null && !only.contains(IncrementalUsage.key(folder, type))) {
+                    notAskedYet.put(type, Integer.valueOf(notAskedYet.get(type).intValue() - 1));
+                    continue;
+                }
+                final boolean several = spellings.get(type).intValue() > 1;
+                final Set<String> seen = several ? counted.computeIfAbsent(type, k -> new HashSet<String>()) : new HashSet<String>();
+                final boolean splitAlready = state.split.contains(partitions.unitOf(AuditQuery.NODES_OF_TYPE, folder, found.getKey()));
+                final int splitBefore = state.split.size();
+                final boolean[] restored = new boolean[1];
                 partitions.search(AuditQuery.NODES_OF_TYPE, folder, found.getKey(), found.getValue(), state.done, state.split,
                         new Consumer<List<String>>() {
                             @Override
                             public void accept(List<String> paths) {
-                                store(type, paths);
+                                boolean counting = several || splitAlready || state.split.size() > splitBefore;
+                                if (counting && repeated && !restored[0]) {
+                                    restored[0] = true;
+                                    try {
+                                        seen.addAll(savedPages(folder, type));
+                                    } catch (IOException e) {
+                                        throw new java.io.UncheckedIOException(e);
+                                    }
+                                }
+                                store(type, paths, counting ? seen : null);
                             }
                         });
+                notAskedYet.put(type, Integer.valueOf(notAskedYet.get(type).intValue() - 1));
+                if (notAskedYet.get(type).intValue() == 0) {
+                    counted.remove(type);
+                }
             }
         }
         reading.data.checkpoint();
@@ -151,7 +196,22 @@ final class UsageReader {
         }
     }
 
-    private void store(String type, List<String> paths) {
+    /** The pages of this type under the folder that earlier attempts of the stage saved. */
+    private Set<String> savedPages(final String folder, final String type) throws IOException {
+        final Set<String> pages = new HashSet<String>();
+        reading.data.each(StageData.USAGE, ContentData.Hit.class, new Consumer<ContentData.Hit>() {
+            @Override
+            public void accept(ContentData.Hit hit) {
+                if (type.equals(hit.type) && (hit.page.equals(folder) || PathPolicy.isUnder(hit.page, folder))) {
+                    pages.add(hit.page);
+                }
+            }
+        });
+        return pages;
+    }
+
+    /** @param seen the pages of this search that were counted already, while its folder is split; null when it is not */
+    private void store(String type, List<String> paths, Set<String> seen) {
         Map<String, Integer> pages = new LinkedHashMap<String, Integer>();
         for (String path : paths) {
             String page = Reading.pageOf(path);
@@ -160,7 +220,11 @@ final class UsageReader {
                 pages.put(page, Integer.valueOf(before == null ? 1 : before.intValue() + 1));
             }
         }
-        reading.pagePairs(pages.size());
+        int fresh = 0;
+        for (String page : pages.keySet()) {
+            fresh += seen == null || seen.add(page) ? 1 : 0;
+        }
+        reading.pagePairs(fresh);
         for (Map.Entry<String, Integer> page : pages.entrySet()) {
             reading.data.add(StageData.USAGE, new ContentData.Hit(page.getKey(), type, page.getValue().intValue()));
         }

@@ -8,4 +8,11 @@ public final class ReadVolume {
     public int resourceTypes;
     public int pauses;
     public long millisPaused;
+    /** True when the pages that did not change were taken from an earlier run instead of being read again. */
+    public boolean incremental;
+    /** Of an incremental run: the pages read again because they changed, and the pages taken over. */
+    public int pagesReread;
+    public int pagesCarried;
+    /** Of an incremental run: when everything was last read in full, ISO-8601. */
+    public String fullReadAt = "";
 }

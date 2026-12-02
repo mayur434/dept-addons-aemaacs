@@ -95,17 +95,6 @@ class AuditSettingsValidatorTest {
     }
 
     @Test
-    void whatIsNoSettingAnyMoreIsNotChecked() {
-        AuditSettings settings = email("a@example.com");
-        settings.technicalReport = false;
-        settings.businessReport = false;
-        settings.technicalGroup = "";
-        settings.businessGroup = null;
-        settings.benchmarks = null;
-        assertEquals(of(), check(settings));
-    }
-
-    @Test
     void missingSettingsAndListsAreReportedNotThrown() {
         AuditSettings settings = new AuditSettings();
         settings.emailRecipients = null;

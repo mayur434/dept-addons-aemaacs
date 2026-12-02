@@ -14,9 +14,10 @@
         pending: "Waiting", "not-run": "Not run" };
     /* the key numbers, in the order shown; the rest is among the technical details */
     var KEY = ["pages", "livePages", "components", "usedComponents", "unusedComponents", "custom", "templates", "unusedTemplates", "fragments",
-        "unusedFragments", "exactDuplicates", "nearDuplicates", "unresolvedTypes"];
+        "unusedFragments", "identicalComponents", "nearComponents", "unresolvedTypes"];
     var COUNTS = { components: "Components", custom: "Custom components", proxied: "Unchanged proxies", "proxied-customized": "Changed proxies",
-        ootb: "Overlays", exactDuplicates: "Exact duplicate pairs", nearDuplicates: "Near duplicate pairs", sharedNames: "Names used by several projects",
+        ootb: "Overlays", identicalComponents: "Components with an identical copy", nearComponents: "Components with a near-identical copy",
+        exactDuplicates: "Identical pairs", nearDuplicates: "Other pairs of copies", sharedNames: "Names used by several projects",
         pages: "Pages", livePages: "Live pages", notLivePages: "Pages not live", usedComponents: "Components used", indirectComponents: "Used through others",
         unusedComponents: "Unused components", unresolvedTypes: "Missing components in content", legacyTypes: "Old AEM building blocks in content",
         templates: "Templates", unusedTemplates: "Unused templates", draftTemplates: "Draft templates", disabledTemplates: "Disabled templates",
@@ -184,9 +185,13 @@
         }
         var v = run.volume;
         if (v) {
-            part("Read from the repository", run.basedOn ? el("p", { "class": "dept-audit-hint" }, "Nothing new: earlier results were used.") : facts([
+            part("Read from the repository", facts([
                 ["Pages", audit.number(v.pages || 0)], ["Resource types", audit.number(v.resourceTypes || 0)],
                 ["Search results", audit.number(v.indexHits || 0)],
+                /* a run that read only what changed says so, and when everything was last read */
+                ["Pages read again", v.incremental ? audit.number(v.pagesReread || 0) + " changed or new" : undefined],
+                ["Pages taken from the earlier audit", v.incremental ? audit.number(v.pagesCarried || 0) : undefined],
+                ["Everything last read", v.incremental && v.fullReadAt ? audit.when(v.fullReadAt) : undefined],
                 ["Pauses for a busy server", v.pauses ? v.pauses + " (" + audit.duration(Math.round(v.millisPaused / 1000)) + ")" : "None"]]));
         }
         var counts = Object.keys(run.counts || {});
@@ -219,10 +224,6 @@
             el("div", { "class": "dept-audit-result-name" }, [el("div", { "class": "dept-audit-result-line" }, [title, audit.stateBadge(run)]),
                 el("p", { "class": "dept-audit-sub" }, meta.join(" · "))]),
             el("div", { "class": "dept-audit-actions" }, view.actions)])]);
-        if (run.basedOn) {
-            box.appendChild(audit.notice("info", "Based on earlier results", "Nothing was read again; the content is as of "
-                + (run.basedOn.date ? audit.when(run.basedOn.date) : "an earlier run") + "."));
-        }
         if (!run.finishedAt) {
             if (run.state === "SCHEDULED") {
                 box.appendChild(audit.notice("info", "Scheduled for " + audit.when(run.scheduledFor), "Results appear here after it has run."));

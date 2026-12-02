@@ -130,6 +130,10 @@ final class Assembly {
         result.volume.resourceTypes = read.queriedTypes.size();
         result.volume.pauses = read.pauses;
         result.volume.millisPaused = read.millisPaused;
+        result.volume.incremental = !read.baseRun.isEmpty();
+        result.volume.pagesReread = read.pagesReread;
+        result.volume.pagesCarried = read.pagesCarried;
+        result.volume.fullReadAt = read.baseRun.isEmpty() ? "" : read.fullReadAt;
     }
 
     void page(ContentData.Page page) {

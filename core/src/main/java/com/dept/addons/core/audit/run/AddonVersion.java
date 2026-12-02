@@ -4,7 +4,7 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 /**
- * The version of the add-on that is running. Results read by one version are not reused by another, because what is read and
+ * The version of the add-on that is running. Data read by one version is not read from by another, because what is read and
  * how it is stored may differ.
  */
 public final class AddonVersion {
