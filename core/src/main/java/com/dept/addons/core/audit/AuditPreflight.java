@@ -35,6 +35,8 @@ public final class AuditPreflight {
         }
         exist(resolver, issues, "contentRoots", request.getContentRoots());
         exist(resolver, issues, "experienceFragmentRoots", request.getExperienceFragmentRoots());
+        exist(resolver, issues, "leaveOutFolders", request.getLeaveOutFolders());
+        exist(resolver, issues, "sampleFolders", request.getSampleFolders());
         exist(resolver, issues, "templates", request.getTemplates());
         return issues;
     }

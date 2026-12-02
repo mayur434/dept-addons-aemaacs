@@ -57,6 +57,35 @@ console suggests where it **may live in**.
 | Number | At most 20 folders in both lists together |
 | Size | At most 50,000 pages in all folders together |
 
+### Large sites: leave out folders, or read generated pages as a sample
+
+A run stops as too large when the selected folders hold more than 1,000,000 search results. Under **Folders**, the optional
+section **Large site?** has two more lists. It is closed until you open it.
+
+![The two lists of the Folders section: folders to leave out and folders of generated pages](/img/audit/folders-leave-out.png)
+
+| List | What the audit does | Use it for |
+| --- | --- | --- |
+| **Folders to leave out** | Does not read the folder at all: no pages, no components, no templates, no fragment references | Archives, old campaigns, copies, test content |
+| **Folders of generated pages** | Reads the first 5 pages of the folder (the folder's own page, if it is one, counts as the first) and counts the rest | A folder of thousands of pages that code makes from the same components, such as a store locator |
+
+What the report says about them:
+
+- **Left out.** The Overview sheet lists the folders. A component, a template or an Experience Fragment that is used only
+  there shows as **unused**. The warnings say so.
+- **Generated pages.** The 5 pages are read like any other page, so a component that the generated pages use shows as
+  used. Its numbers (pages, instances) count only those 5 pages and are **lower than the real ones**: they are not
+  multiplied. The Overview sheet lists the folder as "(5 of 3,000 pages read)", and a warning says how many were not read.
+
+| Rule | Detail |
+| --- | --- |
+| Where | Inside a folder you chose. Not the chosen folder itself: remove that folder instead. Generated pages: site folders only. |
+| Nesting | No folder lies inside another one in the two lists, and none is in both |
+| Number | At most 20 folders in both lists together |
+
+Rows get the same message as other folders: **Folder found**, or what is wrong, for example **/content/x is not inside a
+chosen folder.**
+
 What the console says under a folder:
 
 | Message | Meaning | Blocks the run |

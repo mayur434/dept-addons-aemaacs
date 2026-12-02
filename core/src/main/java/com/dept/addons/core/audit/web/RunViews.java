@@ -102,6 +102,8 @@ final class RunViews {
             if (access.technical()) {
                 out.put("contentRoots", request.getContentRoots());
                 out.put("experienceFragmentRoots", request.getExperienceFragmentRoots());
+                out.put("leaveOutFolders", request.getLeaveOutFolders());
+                out.put("sampleFolders", request.getSampleFolders());
             }
         } catch (IllegalArgumentException e) {
             LOG.warn("The record of audit run {} holds a request that is no longer valid", run.getId(), e);

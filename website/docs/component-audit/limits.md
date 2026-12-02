@@ -31,7 +31,7 @@ non-production limit. See [AEMaaCS and AEMams](../platforms.md#environments).
 | Components in the selected projects | 2,000 | The run cannot start |
 | Folders | 20 | The run cannot start |
 | Pages in the selected folders | 50,000 | The run cannot start, or stops |
-| Search results | 1,000,000 | The run stops as too large |
+| Search results | 1,000,000 | The run stops as too large. [Leave out folders, or read generated pages as a sample](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample). |
 | Pairs of page and component type | 500,000 (can be lowered) | The run stops as too large |
 | Resource types under one folder | 10,000 | The report carries a warning |
 

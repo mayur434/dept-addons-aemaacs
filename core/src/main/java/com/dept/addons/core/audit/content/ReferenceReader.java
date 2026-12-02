@@ -20,7 +20,7 @@ final class ReferenceReader {
 
     void read() throws RepositoryException, IOException {
         ContentData.State state = reading.data.state;
-        for (String folder : reading.folders()) {
+        for (String folder : reading.readFolders()) {
             partitions.search(AuditQuery.FRAGMENT_REFERENCES, folder, null, null, state.done, state.split,
                     new Consumer<List<String>>() {
                         @Override

@@ -37,18 +37,19 @@ final class Partitions {
      */
     void search(AuditQuery query, String root, String value, Long expected, Set<String> done, Set<String> split,
             Consumer<List<String>> results) throws RepositoryException, IOException {
-        part(query, root, root, value, expected, done, split, results);
+        part(query, root, reading.startOf(root), value, expected, done, split, results);
     }
 
     private void part(AuditQuery query, String root, String folder, String value, Long expected, Set<String> done, Set<String> split,
             Consumer<List<String>> results) throws RepositoryException, IOException {
         String unit = query.name() + "|" + folder + "|" + (value == null ? "" : value);
-        if (done.contains(unit)) {
+        if (done.contains(unit) || reading.scope.excludes(folder)) {
             return;
         }
         reading.betweenBatches();
         int most = reading.limits.queryRows;
-        if (!split.contains(unit) && (expected == null || expected.longValue() <= most)) {
+        // a folder with a folder inside it that is not searched is never searched as a whole
+        if (!split.contains(unit) && !reading.scope.hasSkippedBelow(folder) && (expected == null || expected.longValue() <= most)) {
             final List<String> found = new ArrayList<String>();
             boolean complete;
             try {
@@ -74,6 +75,9 @@ final class Partitions {
         if (!done.contains(own)) {
             List<String> matching = new ArrayList<String>();
             for (Resource child : children) {
+                if (reading.scope.excludes(child.getPath())) {
+                    continue;
+                }
                 reading.read();
                 if (matches(query, child, value)) {
                     matching.add(child.getPath());
@@ -83,6 +87,9 @@ final class Partitions {
             finish(own, done);
         }
         for (Resource child : children) {
+            if (reading.scope.excludes(child.getPath())) {
+                continue;
+            }
             Long below = null;
             if (query == AuditQuery.NODES_OF_TYPE) {
                 Long count = types(root, child.getPath()).get(value);
@@ -113,21 +120,37 @@ final class Partitions {
         reading.betweenBatches();
         reading.read();
         Map<String, Long> types;
-        try {
-            types = reading.search.resourceTypes(root, folder);
-        } catch (ContentSearch.ReadLimitException e) {
+        if (reading.scope.excludes(folder)) {
             types = new LinkedHashMap<String, Long>();
-            for (Resource child : children(folder)) {
-                reading.read();
-                if (isContent(child)) {
-                    count(types, child.getValueMap().get("sling:resourceType", String.class), 1L);
-                }
-                for (Map.Entry<String, Long> below : types(root, child.getPath()).entrySet()) {
-                    count(types, below.getKey(), below.getValue().longValue());
-                }
+        } else if (reading.scope.hasSkippedBelow(folder)) {
+            // one search of the folder would read the folder that is not searched as well
+            types = fromChildren(root, folder);
+        } else {
+            try {
+                types = reading.search.resourceTypes(root, folder);
+            } catch (ContentSearch.ReadLimitException e) {
+                types = fromChildren(root, folder);
             }
         }
         counted.put(folder, types);
+        return types;
+    }
+
+    /** The resource types below a folder, added up from its children. */
+    private Map<String, Long> fromChildren(String root, String folder) throws RepositoryException {
+        Map<String, Long> types = new LinkedHashMap<String, Long>();
+        for (Resource child : children(folder)) {
+            if (reading.scope.excludes(child.getPath())) {
+                continue;
+            }
+            reading.read();
+            if (isContent(child)) {
+                count(types, child.getValueMap().get("sling:resourceType", String.class), 1L);
+            }
+            for (Map.Entry<String, Long> below : types(root, child.getPath()).entrySet()) {
+                count(types, below.getKey(), below.getValue().longValue());
+            }
+        }
         return types;
     }
 

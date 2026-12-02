@@ -30,6 +30,7 @@ final class Reading implements Throttle.Listener {
     final AuditLimits limits;
     final StageData data;
     final ContentSearch search;
+    final Scope scope;
 
     private final BooleanSupplier stop;
     private final RunBudget budget;
@@ -46,6 +47,8 @@ final class Reading implements Throttle.Listener {
         this.limits = limits;
         this.data = data;
         this.search = environment.search.apply(resolver);
+        this.scope = new Scope(request);
+        this.scope.searchAnyway(Samples.folders(data.state));
         this.stop = stop;
         this.environment = environment;
         this.maxRunTime = maxRunTime;
@@ -144,6 +147,18 @@ final class Reading implements Throttle.Listener {
         List<String> folders = new ArrayList<String>(request.getContentRoots());
         folders.addAll(request.getExperienceFragmentRoots());
         return folders;
+    }
+
+    /** The roots of the searches for content: the chosen folders, and the pages that stand for the sampled folders. */
+    List<String> readFolders() {
+        List<String> folders = folders();
+        folders.addAll(Samples.pages(data.state));
+        return folders;
+    }
+
+    /** Where a search below this root starts. */
+    String startOf(String root) {
+        return Samples.startOf(data.state, root);
     }
 
     /** The page a content node belongs to: the path before {@code jcr:content}; null for a node that is not page content. */

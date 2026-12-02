@@ -79,6 +79,9 @@
 
 /* ------------------------------------------------------------- folders */
 .dept-audit-folderblock + .dept-audit-folderblock { margin-top: 1.25rem; }
+.dept-audit-more { margin-top: 1.25rem; }
+.dept-audit-more > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
+.dept-audit-more[open] > summary { margin-bottom: .75rem; }
 .dept-audit-switch { display: flex; align-items: center; gap: .25rem; }
 .dept-audit .dept-audit-switch coral-switch { margin: 0; }
 /* AEM 6.5 only: its switch sits lower than the line the words are on */

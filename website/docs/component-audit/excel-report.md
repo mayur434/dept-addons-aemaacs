@@ -139,7 +139,7 @@ shows the previous value. A rated measure is **Better**, **Worse** or **No chang
 
 | Block | Content |
 | --- | --- |
-| This audit | Projects, content read and report created (UTC), pages included, folders, run ID |
+| This audit | Projects, content read and report created (UTC), pages included, folders, folders left out, folders read as a sample (with how many of their pages were read), run ID |
 | Health | Overall score and each area, with the number of red, amber and green measures |
 | What needs attention | Red then amber measures, with what to do, effort and a link |
 | Headline figures | Sites, components, unused components, pages, live pages, templates, fragments, components with an identical copy, near and similar pairs, missing components, rows on Issues |

@@ -40,6 +40,7 @@ technical team can see why.**
 | "'(name)' is not a project that can be audited." | Choose a project from the list |
 | "/apps/(project) has no components, does not exist, or you may not read it." | Check the code is deployed and your read access |
 | "The selected projects hold more than 2000 components, which is more than one run may read. Choose fewer projects." | Choose fewer projects |
+| "(folder) is not inside a chosen folder." / "(folder) is a chosen folder itself. Remove that folder from Site folders instead." / "(folder) is already inside (folder)." / "(folder) is in both lists." / "(folder) is inside an Experience Fragment folder. Only site folders can be read as a sample." | A folder to leave out, or of generated pages, must lie inside a chosen folder and not inside another one of the two lists. Fix the row. |
 | "Choose at least one site folder." / "Complete or remove the empty site folder." (or fragment folder) / "Choose a folder, or remove this row." | Fill in or remove the row |
 | "Choose a folder." / "The path must start with /." / "The path must not end with /." / "The path has an empty part (//)." / "The path must not have . or .. parts." / "The path is too long (more than 512 characters)." | Correct the path, or pick it with the picker |
 | "'(part)' has a character that is not allowed. Use letters, numbers and - _ . only." | The same |
@@ -95,7 +96,7 @@ All begin with "Not started:".
 | Message | Cause and action |
 | --- | --- |
 | "Stopped: too large for one run, choose fewer projects or smaller folders." | Memory stayed high, or more than 500,000 page and component pairs. There are no filters in the console: choose fewer projects or smaller folders. |
-| "Stopped: too large for one run (the selection holds more than 1,000,000 search results), choose fewer projects or smaller folders." | Choose smaller folders or fewer projects |
+| "Stopped: too large for one run (the selection holds more than 1,000,000 search results), choose fewer projects or smaller folders." | Under Folders, open **Large site?** and leave out the folders you do not need, or list a folder of generated pages to be read as a sample. See [Large sites](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample). Otherwise choose smaller folders or fewer projects. |
 | "Stopped: the selected folders hold more than 50,000 pages, which is more than one run may read. ..." | The same |
 | "Stopped: the run took longer than 120 minutes." (or "..., waiting for the busy server.") | Run at a quieter time or choose less. An administrator can raise the longest run. |
 | "Stopped: The run reached its time limit." / "Stopped: The run reached its limit of (number) nodes." | The selection is too large: choose fewer projects or smaller folders |

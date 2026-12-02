@@ -155,6 +155,8 @@
             ["Duration", audit.duration(run.durationSeconds)],
             ["Site folders", lines(run.contentRoots)],
             ["Experience Fragment folders", lines(run.experienceFragmentRoots)],
+            ["Folders left out", lines(run.leaveOutFolders)],
+            ["Folders read as a sample", lines(run.sampleFolders)],
             ["Inbox notification", run.notificationProblem || (run.notifications && run.requestedBy ? "Sent to " + run.requestedBy : null)],
             ["Email", run.email ? run.email.message + (run.email.at ? " (" + audit.when(run.email.at) + ")" : "") : null],
             ["Run ID", run.id]]));

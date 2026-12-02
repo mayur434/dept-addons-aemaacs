@@ -580,7 +580,7 @@ class AuditBuildGuardsTest {
             scripts.append(read(file));
         }
         Set<String> fields = new HashSet<String>(Arrays.asList("projects", "siteFolders", "fragmentFolders", "when", "date", "time",
-                "keepRuns", "keepDays", "emailEnabled", "recipients", "health"));
+                "keepRuns", "keepDays", "emailEnabled", "recipients", "health", "leaveOut", "sample"));
         for (String field : fields) {
             assertTrue(scripts.toString().contains("audit.TIPS." + field), field + " has no tooltip on the console");
         }

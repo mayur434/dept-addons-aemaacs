@@ -125,6 +125,7 @@ public final class ContentStages implements StageWork {
         Partitions partitions = new Partitions(reading);
         PageReader pages = new PageReader(reading, partitions, environment);
         TemplateReader templates = new TemplateReader(reading);
+        Samples.choose(reading);
         switch (stage) {
             case USAGE:
                 readUsage(resolver, runId, reading, partitions);
@@ -178,7 +179,7 @@ public final class ContentStages implements StageWork {
                 }
             }
         }
-        new UsageReader(reading, partitions).read(reading.folders(), wanted, wanted == null ? projectTypes : null);
+        new UsageReader(reading, partitions).read(reading.readFolders(), wanted, wanted == null ? projectTypes : null);
     }
 
     /** The time this run has left; the pipeline checks the same limit between stages. */

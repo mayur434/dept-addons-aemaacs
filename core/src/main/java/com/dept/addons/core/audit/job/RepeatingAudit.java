@@ -73,6 +73,13 @@ public class RepeatingAudit {
         @AttributeDefinition(name = "Experience Fragment folders", description = "Optional, inside /content/experience-fragments.")
         String[] experienceFragmentRoots() default {};
 
+        @AttributeDefinition(name = "Folders to leave out", description = "Optional. Folders inside the site folders that are not read.")
+        String[] leaveOutFolders() default {};
+
+        @AttributeDefinition(name = "Folders to read as a sample", description = "Optional. Folders of generated pages inside the site "
+                + "folders: only their first few pages are read.")
+        String[] sampleFolders() default {};
+
         @AttributeDefinition(name = "Tell", description = "The user or group who gets the Inbox notification of each run.")
         String notifyTo() default DEFAULT_NOTIFY;
     }
@@ -146,6 +153,12 @@ public class RepeatingAudit {
         }
         for (String folder : values(config.contentRoots())) {
             builder.contentRoot(folder);
+        }
+        for (String folder : values(config.leaveOutFolders())) {
+            builder.leaveOutFolder(folder);
+        }
+        for (String folder : values(config.sampleFolders())) {
+            builder.sampleFolder(folder);
         }
         List<String> fragments = values(config.experienceFragmentRoots());
         for (String folder : fragments) {

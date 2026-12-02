@@ -143,4 +143,40 @@ class FolderAdvisorTest {
         assertTrue(FolderAdvisor.similarity("marketing", "brand-a") < 0.5);
         assertEquals("/content/a/b", FolderAdvisor.tidy(" content//a/ b/ "));
     }
+
+    private JsonObject skipped(String name, String... folders) {
+        return json(api.call("POST", "validate", "project", "brand-a", "contentRoot", "/content/brand-a", name, folders));
+    }
+
+    @Test
+    void aFolderToLeaveOutInsideAChosenFolderIsFine() {
+        JsonObject body = skipped("leaveOutFolder", "/content/brand-a/en/home");
+        assertEquals("ok", folder(body, "/content/brand-a/en/home").get("state").getAsString(), body.toString());
+        assertEquals("leaveOutFolders", folder(body, "/content/brand-a/en/home").get("field").getAsString());
+        assertTrue(body.get("canStart").getAsBoolean(), body.toString());
+    }
+
+    @Test
+    void aFolderToLeaveOutOutsideTheChosenOnesOrMissingIsSaidAtItsRow() {
+        JsonObject body = skipped("leaveOutFolder", "/content/marketing", "/content/brand-a/en/gone");
+        assertEquals("/content/marketing is not inside a chosen folder.", folder(body, "/content/marketing").get("message").getAsString());
+        assertEquals("error", folder(body, "/content/brand-a/en/gone").get("state").getAsString());
+        assertEquals(false, body.get("canStart").getAsBoolean());
+        JsonObject itself = skipped("leaveOutFolder", "/content/brand-a");
+        assertTrue(itself.getAsJsonArray("issues").get(0).getAsJsonObject().get("message").getAsString().contains("a chosen folder itself"),
+                itself.toString());
+        for (JsonElement issue : body.getAsJsonArray("issues")) {
+            assertEquals("leaveOutFolders", issue.getAsJsonObject().get("field").getAsString(), body.toString());
+            assertTrue(issue.getAsJsonObject().has("path"), body.toString());
+        }
+    }
+
+    @Test
+    void aSampleFolderIsCheckedTheSameWay() {
+        JsonObject ok = skipped("sampleFolder", "/content/brand-a/en/home");
+        assertEquals("ok", folder(ok, "/content/brand-a/en/home").get("state").getAsString(), ok.toString());
+        JsonObject wrong = skipped("sampleFolder", "/content/marketing");
+        assertEquals("error", folder(wrong, "/content/marketing").get("state").getAsString());
+        assertEquals("sampleFolders", folder(wrong, "/content/marketing").get("field").getAsString());
+    }
 }

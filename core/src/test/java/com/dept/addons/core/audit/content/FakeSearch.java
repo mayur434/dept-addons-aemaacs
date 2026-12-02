@@ -33,6 +33,8 @@ public final class FakeSearch implements ContentSearch {
     @Override
     public boolean find(AuditQuery query, String root, String folder, String value, int most, Consumer<String> each)
             throws RepositoryException {
+        // the statement the real search would send: it refuses a folder that is not a root or below a root
+        com.dept.addons.core.audit.query.AuditQueries.statement(query, root, folder);
         call(query + " " + folder + (value == null ? "" : " " + value));
         List<String> found = new ArrayList<String>();
         for (Resource node : below(folder)) {
@@ -54,6 +56,7 @@ public final class FakeSearch implements ContentSearch {
 
     @Override
     public Map<String, Long> resourceTypes(String root, String folder) throws RepositoryException {
+        com.dept.addons.core.audit.query.AuditQueries.statement(AuditQuery.RESOURCE_TYPES, root, folder);
         call(AuditQuery.RESOURCE_TYPES + " " + folder);
         Map<String, Long> types = new LinkedHashMap<String, Long>();
         int rows = 0;

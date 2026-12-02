@@ -35,6 +35,8 @@ public final class AuditRequest {
     static final String KEY_PROJECTS = "audit.projects";
     static final String KEY_CONTENT_ROOTS = "audit.contentRoots";
     static final String KEY_XF_ROOTS = "audit.experienceFragmentRoots";
+    static final String KEY_LEAVE_OUT = "audit.leaveOutFolders";
+    static final String KEY_SAMPLE = "audit.sampleFolders";
     static final String KEY_INCLUDE_XF = "audit.includeExperienceFragments";
     static final String KEY_COMPONENTS = "audit.components";
     static final String KEY_GROUPS = "audit.componentGroups";
@@ -46,6 +48,8 @@ public final class AuditRequest {
     private final List<String> projects;
     private final List<String> contentRoots;
     private final List<String> experienceFragmentRoots;
+    private final List<String> leaveOutFolders;
+    private final List<String> sampleFolders;
     private final boolean includeExperienceFragments;
     private final List<String> components;
     private final List<String> componentGroups;
@@ -58,6 +62,8 @@ public final class AuditRequest {
         this.projects = copy(b.projects);
         this.contentRoots = copy(b.contentRoots);
         this.experienceFragmentRoots = copy(b.experienceFragmentRoots);
+        this.leaveOutFolders = copy(b.leaveOutFolders);
+        this.sampleFolders = copy(b.sampleFolders);
         this.includeExperienceFragments = b.usesExperienceFragments();
         this.components = copy(b.components);
         this.componentGroups = copy(b.componentGroups);
@@ -95,6 +101,16 @@ public final class AuditRequest {
         return experienceFragmentRoots;
     }
 
+    /** Folders inside the chosen ones that are not read at all. */
+    public List<String> getLeaveOutFolders() {
+        return leaveOutFolders;
+    }
+
+    /** Folders of generated pages inside the chosen site folders: only a few of their pages are read. */
+    public List<String> getSampleFolders() {
+        return sampleFolders;
+    }
+
     public boolean isIncludeExperienceFragments() {
         return includeExperienceFragments;
     }
@@ -127,6 +143,7 @@ public final class AuditRequest {
         return other != null && focus == other.focus && includeExperienceFragments == other.includeExperienceFragments
                 && pageStatus == other.pageStatus && sameValues(projects, other.projects)
                 && sameValues(contentRoots, other.contentRoots) && sameValues(experienceFragmentRoots, other.experienceFragmentRoots)
+                && sameValues(leaveOutFolders, other.leaveOutFolders) && sameValues(sampleFolders, other.sampleFolders)
                 && sameValues(components, other.components) && sameValues(componentGroups, other.componentGroups)
                 && sameValues(templates, other.templates);
     }
@@ -143,6 +160,8 @@ public final class AuditRequest {
         props.put(KEY_PROJECTS, projects.toArray(new String[0]));
         props.put(KEY_CONTENT_ROOTS, contentRoots.toArray(new String[0]));
         props.put(KEY_XF_ROOTS, experienceFragmentRoots.toArray(new String[0]));
+        props.put(KEY_LEAVE_OUT, leaveOutFolders.toArray(new String[0]));
+        props.put(KEY_SAMPLE, sampleFolders.toArray(new String[0]));
         props.put(KEY_INCLUDE_XF, Boolean.valueOf(includeExperienceFragments));
         props.put(KEY_COMPONENTS, components.toArray(new String[0]));
         props.put(KEY_GROUPS, componentGroups.toArray(new String[0]));
@@ -166,6 +185,12 @@ public final class AuditRequest {
         }
         for (String value : texts(props.get(KEY_XF_ROOTS))) {
             b.experienceFragmentRoot(value);
+        }
+        for (String value : texts(props.get(KEY_LEAVE_OUT))) {
+            b.leaveOutFolder(value);
+        }
+        for (String value : texts(props.get(KEY_SAMPLE))) {
+            b.sampleFolder(value);
         }
         b.includeExperienceFragments(Boolean.parseBoolean(text(props.get(KEY_INCLUDE_XF))));
         for (String value : texts(props.get(KEY_COMPONENTS))) {
@@ -211,6 +236,8 @@ public final class AuditRequest {
         private final List<String> projects = new ArrayList<String>();
         private final List<String> contentRoots = new ArrayList<String>();
         private final List<String> experienceFragmentRoots = new ArrayList<String>();
+        private final List<String> leaveOutFolders = new ArrayList<String>();
+        private final List<String> sampleFolders = new ArrayList<String>();
         private boolean includeExperienceFragments;
         private final List<String> components = new ArrayList<String>();
         private final List<String> componentGroups = new ArrayList<String>();
@@ -232,6 +259,16 @@ public final class AuditRequest {
 
         public Builder experienceFragmentRoot(String path) {
             return add(experienceFragmentRoots, path);
+        }
+
+        /** A folder inside a chosen folder that is not read at all. */
+        public Builder leaveOutFolder(String path) {
+            return add(leaveOutFolders, path);
+        }
+
+        /** A folder of generated pages inside a chosen site folder: a few of its pages stand for all of them. */
+        public Builder sampleFolder(String path) {
+            return add(sampleFolders, path);
         }
 
         public Builder includeExperienceFragments(boolean include) {
@@ -280,6 +317,7 @@ public final class AuditRequest {
             }
             checkProjects(issues);
             checkFolders(issues, limits);
+            checkSkippedFolders(issues, limits);
             checkComponentFilters(issues, limits);
             checkTemplates(issues);
             if (!focus.readsContent() && pageStatus != PageStatusFilter.ALL) {
@@ -339,6 +377,93 @@ public final class AuditRequest {
 
             if (contentRoots.size() + experienceFragmentRoots.size() > limits.folders) {
                 issue(issues, "contentRoots", "too-many", "Choose at most " + limits.folders + " folders for one run.");
+            }
+        }
+
+        /** The folders to leave out and to read as a sample: each strictly inside a chosen folder, none inside another. */
+        private void checkSkippedFolders(List<ValidationIssue> issues, AuditLimits limits) {
+            if (leaveOutFolders.isEmpty() && sampleFolders.isEmpty()) {
+                return;
+            }
+            if (!focus.readsContent()) {
+                if (!leaveOutFolders.isEmpty()) {
+                    notApplicable(issues, "leaveOutFolders", "A folder to leave out");
+                }
+                if (!sampleFolders.isEmpty()) {
+                    notApplicable(issues, "sampleFolders", "A folder to read as a sample");
+                }
+                return;
+            }
+            if (leaveOutFolders.size() + sampleFolders.size() > limits.folders) {
+                issue(issues, "leaveOutFolders", "too-many",
+                        "Choose at most " + limits.folders + " folders to leave out or to read as a sample.");
+            }
+            for (String path : leaveOutFolders) {
+                checkInside(issues, "leaveOutFolders", path, true);
+            }
+            for (String path : sampleFolders) {
+                checkInside(issues, "sampleFolders", path, false);
+            }
+            for (String outer : leaveOutFolders) {
+                for (String inner : leaveOutFolders) {
+                    inside(issues, "leaveOutFolders", outer, inner);
+                }
+                for (String inner : sampleFolders) {
+                    inside(issues, "sampleFolders", outer, inner);
+                    inside(issues, "leaveOutFolders", inner, outer);
+                }
+            }
+            for (String outer : sampleFolders) {
+                for (String inner : sampleFolders) {
+                    inside(issues, "sampleFolders", outer, inner);
+                }
+                if (leaveOutFolders.contains(outer)) {
+                    issue(issues, "sampleFolders", "overlap", outer + " is in both lists.");
+                }
+            }
+        }
+
+        private static void inside(List<ValidationIssue> issues, String field, String outer, String inner) {
+            if (!outer.isEmpty() && !inner.isEmpty() && PathPolicy.isUnder(inner, outer)) {
+                if (outer.equals(inner)) {
+                    // the same folder in the same list is one folder; in two lists it is a contradiction
+                    return;
+                }
+                issue(issues, field, "overlap", inner + " is already inside " + outer + ".");
+            }
+        }
+
+        private void checkInside(List<ValidationIssue> issues, String field, String path, boolean fragmentsToo) {
+            String problem = PathPolicy.check(path, PathPolicy.Kind.CONTENT);
+            if (problem != null) {
+                issue(issues, field, "invalid", problem);
+                return;
+            }
+            boolean inFragments = PathPolicy.isUnder(path, XF_ROOT);
+            for (String root : contentRoots) {
+                if (path.equals(root)) {
+                    issue(issues, field, "invalid", path + " is a chosen folder itself. Remove that folder from Site folders instead.");
+                    return;
+                }
+                if (PathPolicy.isUnder(path, root)) {
+                    return;
+                }
+            }
+            if (fragmentsToo) {
+                for (String root : experienceFragmentRoots) {
+                    if (path.equals(root)) {
+                        issue(issues, field, "invalid", path + " is a chosen folder itself. Remove that folder from the Experience Fragment folders instead.");
+                        return;
+                    }
+                    if (PathPolicy.isUnder(path, root)) {
+                        return;
+                    }
+                }
+            }
+            if (inFragments && !fragmentsToo) {
+                issue(issues, field, "invalid", path + " is inside an Experience Fragment folder. Only site folders can be read as a sample.");
+            } else {
+                issue(issues, field, "invalid", path + " is not inside a chosen folder.");
             }
         }
 

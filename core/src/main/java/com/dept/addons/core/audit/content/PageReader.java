@@ -47,6 +47,7 @@ final class PageReader {
         if (state.pagesDone) {
             return;
         }
+        Samples.choose(reading);
         reading.startListingPages();
         Set<String> templates = new HashSet<String>(reading.request.getTemplates());
         SortedSet<String> paths;
@@ -58,6 +59,8 @@ final class PageReader {
             paths = allPages();
         }
         reading.endListingPages();
+        // the pages that stand for a folder of generated pages are read like the others
+        paths.addAll(Samples.pages(state));
         refuseMorePagesThanAllowed(paths);
         for (String path : paths) {
             if (path.compareTo(state.lastPage) <= 0) {
@@ -72,6 +75,9 @@ final class PageReader {
             reading.data.checkpointIfDue();
         }
         for (String folder : reading.folders()) {
+            inheritedConfigurations(folder);
+        }
+        for (String folder : reading.request.getSampleFolders()) {
             inheritedConfigurations(folder);
         }
         state.pagesDone = true;

@@ -94,6 +94,16 @@ public final class ContentData {
         public Set<String> policyGroups = new LinkedHashSet<String>();
     }
 
+    /** The pages that stand for a folder of generated pages. */
+    public static final class Sample {
+        /** How many pages the folder holds. */
+        public int pages;
+        /** The pages that were read, in the order of their paths. */
+        public List<String> read = new ArrayList<String>();
+        /** Where to search for the content of each of them. */
+        public List<String> folders = new ArrayList<String>();
+    }
+
     /** Where the content stages are: saved together with the stage file parts it names, so a repeated stage goes on from here. */
     public static final class State {
         public String contentReadAt = "";
@@ -125,5 +135,7 @@ public final class ContentData {
         public boolean pagesDone;
         public boolean templatesDone;
         public Set<String> warnings = new LinkedHashSet<String>();
+        /** Each folder read as a sample to its pages. */
+        public Map<String, Sample> samples = new LinkedHashMap<String, Sample>();
     }
 }

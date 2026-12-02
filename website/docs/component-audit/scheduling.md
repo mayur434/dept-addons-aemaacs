@@ -107,6 +107,8 @@ Add one OSGi factory configuration for each repeating audit to your project's pa
 | `projects` | Yes | 1 to 4 folder names below `/apps` |
 | `contentRoots` | Yes | Site folders, with the same [rules as in the console](console.md#folders) |
 | `experienceFragmentRoots` | No | Without one, fragments are not read |
+| `leaveOutFolders` | No | Folders inside the site folders that are not read. See [Large sites](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample). |
+| `sampleFolders` | No | Folders of generated pages inside the site folders: their first 5 pages are read |
 | `notifyTo` | No | User or group that gets each run's Inbox notification. Default `dept-addons-audit-admins`. |
 
 | Timetable | `cron` |

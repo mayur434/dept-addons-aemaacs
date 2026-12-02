@@ -96,6 +96,7 @@ final class Assembly {
         result.projects.addAll(request.getProjects());
         result.contentRoots.addAll(request.getContentRoots());
         result.experienceFragmentRoots.addAll(request.getExperienceFragmentRoots());
+        result.leaveOutFolders.addAll(request.getLeaveOutFolders());
         result.componentFilter.addAll(request.getComponents());
         result.componentGroupFilter.addAll(request.getComponentGroups());
         result.templateFilter.addAll(request.getTemplates());
@@ -120,6 +121,10 @@ final class Assembly {
         state = read;
         templates = found;
         result.contentReadAt = read.contentReadAt;
+        for (Map.Entry<String, ContentData.Sample> sample : read.samples.entrySet()) {
+            result.sampledFolders.add(String.format(java.util.Locale.ENGLISH, "%s (%d of %,d pages read)", sample.getKey(),
+                    Integer.valueOf(sample.getValue().read.size()), Integer.valueOf(sample.getValue().pages)));
+        }
         result.volume.indexHits = read.indexHits;
         result.volume.pages = read.pagesRead;
         result.volume.resourceTypes = read.queriedTypes.size();

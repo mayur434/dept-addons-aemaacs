@@ -45,6 +45,10 @@ public final class AuditContentCheck implements ContentCheck {
         }
         int pages = 0;
         for (String folder : folders) {
+            if (holdsFolderNotRead(request, folder)) {
+                // the pages of what is not read are not counted here: the run counts what it reads, and stops at the same limit
+                continue;
+            }
             pages += AuditQueries.countPages(session, folder, limits.pages - pages);
             if (pages > limits.pages) {
                 return "The selected folders hold more than " + String.format(Locale.ENGLISH, "%,d", Integer.valueOf(limits.pages))
@@ -52,6 +56,17 @@ public final class AuditContentCheck implements ContentCheck {
             }
         }
         return null;
+    }
+
+    private static boolean holdsFolderNotRead(AuditRequest request, String folder) {
+        List<String> inside = new ArrayList<String>(request.getLeaveOutFolders());
+        inside.addAll(request.getSampleFolders());
+        for (String skipped : inside) {
+            if (skipped.startsWith(folder + "/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean answeredByItsIndex(Session session, AuditQuery query, String folder) {

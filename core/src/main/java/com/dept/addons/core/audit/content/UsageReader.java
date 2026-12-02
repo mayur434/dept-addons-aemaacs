@@ -40,7 +40,7 @@ final class UsageReader {
         ContentData.State state = reading.data.state;
         for (String folder : folders) {
             if (!state.types.containsKey(folder)) {
-                Map<String, Long> types = new TreeMap<String, Long>(partitions.types(folder, folder));
+                Map<String, Long> types = new TreeMap<String, Long>(partitions.types(folder, reading.startOf(folder)));
                 if (types.size() >= MOST_TYPES) {
                     state.warnings.add("More than " + MOST_TYPES + " resource types are used under " + folder
                             + "; only the most frequent ones were looked up.");

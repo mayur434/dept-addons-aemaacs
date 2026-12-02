@@ -108,6 +108,16 @@ The package is also installed on Publish, so code, the index definition and the 
 components need an Author configuration, so none of them starts on Publish. Its groups, service user, folders and access
 rules are created on Author only. Verified: nothing of the audit is registered, stored or readable on Publish.
 
+## Folders that are left out or read as a sample
+
+Both lists are part of the stored request, and are checked again when it is read back. A search of a folder that has a
+left-out folder inside it is never made as one search: it is split along the way and the left-out folder is skipped, also
+when counting the resource types of a folder from the facets. A sampled folder is left out of those searches in the same
+way. Its pages are counted once, with the page list of the audit index, and the first 5 by path are kept with the run. Each
+of them is then searched on its own, as its own root, like any other folder. A sampled page that has pages below it is
+searched only below its own `jcr:content`. Nothing is multiplied, so a count is never larger than what was read. The folders
+and the sample are saved with the run's checkpoint, so a repeated stage uses the same ones.
+
 ## Speed and memory protection
 
 - Reading is limited to a set number of reads per second.

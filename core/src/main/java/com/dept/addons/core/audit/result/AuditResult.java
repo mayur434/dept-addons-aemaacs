@@ -24,6 +24,10 @@ public final class AuditResult {
     public List<String> projects = new ArrayList<String>();
     public List<String> contentRoots = new ArrayList<String>();
     public List<String> experienceFragmentRoots = new ArrayList<String>();
+    /** Folders that were not read. */
+    public List<String> leaveOutFolders = new ArrayList<String>();
+    /** Folders of generated pages of which a few pages were read, each with how many: "/path (5 of 3,000 pages read)". */
+    public List<String> sampledFolders = new ArrayList<String>();
     /** The filters of the request; empty means everything. */
     public List<String> componentFilter = new ArrayList<String>();
     public List<String> componentGroupFilter = new ArrayList<String>();

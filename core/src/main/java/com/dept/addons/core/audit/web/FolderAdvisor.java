@@ -31,6 +31,8 @@ final class FolderAdvisor {
 
     static final String CONTENT = "contentRoots";
     static final String FRAGMENTS = "experienceFragmentRoots";
+    static final String LEAVE_OUT = "leaveOutFolders";
+    static final String SAMPLE = "sampleFolders";
     static final String XF_ROOT = "/content/experience-fragments";
     static final String DAM = "Assets (DAM) cannot be audited. Choose a folder that holds pages.";
 
@@ -155,6 +157,45 @@ final class FolderAdvisor {
                 continue;
             }
             describe(check, caller.getResource(path), known);
+        }
+        return checks;
+    }
+
+    /**
+     * Each folder of a list of folders to leave out or to read as a sample: the problems the request found with it, or that it
+     * does not exist, or that it is fine. These lists have no suggestions: the folder is one the person knows.
+     *
+     * @param issues what the request's rules said about the whole request
+     */
+    List<Check> checkSkipped(String field, List<String> paths, List<ValidationIssue> issues) {
+        List<Check> checks = new ArrayList<Check>();
+        Set<String> seen = new HashSet<String>();
+        for (String sent : paths) {
+            String path = sent == null ? "" : sent.trim();
+            Check check = new Check(field, path);
+            checks.add(check);
+            if (!seen.add(path)) {
+                check.set(WARNING, "duplicate", "This folder is in the list twice; it is used once.");
+                continue;
+            }
+            ValidationIssue found = null;
+            for (ValidationIssue issue : issues) {
+                if (field.equals(issue.field) && !path.isEmpty() && issue.message.startsWith(path + " ")) {
+                    found = issue;
+                    break;
+                }
+            }
+            if (found != null) {
+                check.set(ERROR, found.code, found.message);
+            } else if (path.isEmpty()) {
+                check.set(OK, "", "");
+            } else if (PathPolicy.check(path, PathPolicy.Kind.CONTENT) != null) {
+                check.set(ERROR, "invalid", PathPolicy.check(path, PathPolicy.Kind.CONTENT));
+            } else if (caller.getResource(path) == null) {
+                check.set(ERROR, "not-found", path + " does not exist, or you may not read it.");
+            } else {
+                check.set(OK, "", "Folder found");
+            }
         }
         return checks;
     }

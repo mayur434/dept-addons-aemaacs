@@ -61,7 +61,9 @@ import org.osgi.service.component.annotations.ReferencePolicyOption;
  *       a run can be scheduled ({@code nextSlot}), whether a run may start now and the newest successful report of the same
  *       projects and folders ({@code latestReport}). Nothing is stored;</li>
  *   <li>{@code POST .start.json}: {@code project} (repeated), {@code contentRoot} (repeated),
- *       {@code experienceFragmentRoot} (repeated; fragments are part of the report when one is given); {@code when=schedule}
+ *       {@code experienceFragmentRoot} (repeated; fragments are part of the report when one is given), {@code leaveOutFolder}
+ *       and {@code sampleFolder} (repeated; optional folders inside the chosen ones that are not read, or of which a few pages are
+ *       read); {@code when=schedule}
  *       with {@code scheduledDate} (yyyy-MM-dd) and {@code scheduledTime} (HH:mm) in the environment's time zone schedules the
  *       run once. Every run is the full audit; no other choice is read, and {@code reuse} is refused. Answers 202 with the run
  *       id; 400 with the problems; 409 while paused, while another run is queued or running, while the same projects and

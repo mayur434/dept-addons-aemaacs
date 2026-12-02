@@ -26,6 +26,8 @@
         state.projects.forEach(function (p) { out.append("project", p); });
         ui.content.values().forEach(function (v) { out.append("contentRoot", v); });
         ui.fragments.values().forEach(function (v) { out.append("experienceFragmentRoot", v); });
+        ui.leaveOut.values().forEach(function (v) { out.append("leaveOutFolder", v); });
+        ui.sample.values().forEach(function (v) { out.append("sampleFolder", v); });
         if (state.when === "schedule") {
             out.append("when", "schedule");
             out.append("scheduledDate", state.date);
@@ -125,7 +127,15 @@
         ui.fragments = audit.folderList({ field: "experienceFragmentRoots", blueprint: "dept-audit-path-fragments", title: "Experience Fragment folders",
             one: "Experience Fragment folder", placeholder: "/content/experience-fragments/…", tip: audit.TIPS.fragmentFolders,
             onChange: foldersChanged, onMove: function (path) { ui.content.include(path, null); foldersChanged(); } });
-        return panel("folders", "Folders", null, [ui.content.node, ui.fragments.node]);
+        ui.leaveOut = audit.folderList({ field: "leaveOutFolders", blueprint: "dept-audit-path-content", title: "Folders to leave out",
+            one: "Folder to leave out", placeholder: "/content/…", tip: audit.TIPS.leaveOut, onChange: foldersChanged, onMove: foldersChanged });
+        ui.sample = audit.folderList({ field: "sampleFolders", blueprint: "dept-audit-path-content", title: "Folders of generated pages",
+            one: "Folder of generated pages", placeholder: "/content/…", tip: audit.TIPS.sample, onChange: foldersChanged, onMove: foldersChanged });
+        // for a large site: closed until it is needed
+        ui.more = el("details", { "class": "dept-audit-more" }, [
+            el("summary", {}, "Large site? Leave out folders, or read generated pages as a sample (optional)"),
+            ui.leaveOut.node, ui.sample.node]);
+        return panel("folders", "Folders", null, [ui.content.node, ui.fragments.node, ui.more]);
     }
 
     function foldersChanged() {
@@ -231,6 +241,8 @@
         var field = issue.field;
         if (field === "contentRoots") { return ui.content.target(issue.path); }
         if (field === "experienceFragmentRoots") { return ui.fragments.target(issue.path); }
+        if (field === "leaveOutFolders") { ui.more.open = true; return ui.leaveOut.target(issue.path); }
+        if (field === "sampleFolders") { ui.more.open = true; return ui.sample.target(issue.path); }
         if (field === "scheduledDate" || field === "scheduledFor") { return ui.date.node.querySelector("input:not([type=hidden])") || ui.date.node; }
         if (field === "scheduledTime") { return ui.time.node.querySelector("input:not([type=hidden])") || ui.time.node; }
         return ui.search.hasAttribute("hidden") ? ui.grid : ui.search;
@@ -247,12 +259,14 @@
         };
         empty(ui.content, "contentRoots", "site folder");
         empty(ui.fragments, "experienceFragmentRoots", "fragment folder");
+        empty(ui.leaveOut, "leaveOutFolders", "folder to leave out");
+        empty(ui.sample, "sampleFolders", "folder of generated pages");
         issues.forEach(function (i) {
             // an empty row already says that a folder is missing
             var repeats = i.code === "required" && found.some(function (f) { return f.field === i.field; });
             if (!repeats) { found.push(i); }
         });
-        var order = ["projects", "contentRoots", "experienceFragmentRoots", "scheduledDate", "scheduledTime", "scheduledFor"];
+        var order = ["projects", "contentRoots", "experienceFragmentRoots", "leaveOutFolders", "sampleFolders", "scheduledDate", "scheduledTime", "scheduledFor"];
         return found.sort(function (a, b) { return order.indexOf(a.field) - order.indexOf(b.field); });
     }
 
@@ -273,6 +287,8 @@
         };
         ui.content.error(general("contentRoots", ui.content));
         ui.fragments.error(general("experienceFragmentRoots", ui.fragments));
+        ui.leaveOut.error(general("leaveOutFolders", ui.leaveOut));
+        ui.sample.error(general("sampleFolders", ui.sample));
         var scheduling = when() === "schedule";
         ui.date.error(scheduling ? of(["scheduledDate"]) : "");
         ui.time.error(scheduling ? of(["scheduledTime"]) : "");
@@ -281,8 +297,12 @@
 
     function summaryParts() {
         var folders = ui.content.values().concat(ui.fragments.values());
-        return [{ label: state.projects.length === 1 ? "Project" : "Projects", text: audit.list(state.projects, 4) },
+        var parts = [{ label: state.projects.length === 1 ? "Project" : "Projects", text: audit.list(state.projects, 4) },
             { label: audit.count(folders.length, "folder", "folders"), text: audit.list(folders, 2), title: folders.join("\n") }];
+        var left = ui.leaveOut.values(), sampled = ui.sample.values();
+        if (left.length) { parts.push({ label: "Left out", text: audit.list(left, 2), title: left.join("\n") }); }
+        if (sampled.length) { parts.push({ label: "Sampled", text: audit.list(sampled, 2), title: sampled.join("\n") }); }
+        return parts;
     }
 
     function outcome() {
@@ -403,11 +423,16 @@
         var total = ui.content.rows().length + ui.fragments.rows().length;
         ui.content.canAdd(total < choices.maxFolders);
         ui.fragments.canAdd(total < choices.maxFolders);
+        var skipped = ui.leaveOut.rows().length + ui.sample.rows().length;
+        ui.leaveOut.canAdd(skipped < choices.maxFolders);
+        ui.sample.canAdd(skipped < choices.maxFolders);
         var checks = result && result.folders || [], hints = result && result.missing || [];
         // an answer about other choices says nothing about these
         if (!checking) {
             ui.content.show(checks, hints, touched.folders && state.projects.length > 0);
             ui.fragments.show(checks, hints, touched.folders && state.projects.length > 0);
+            ui.leaveOut.show(checks, [], touched.folders && state.projects.length > 0);
+            ui.sample.show(checks, [], touched.folders && state.projects.length > 0);
         }
         renderWhen();
         var found = result ? problems() : [];
@@ -513,6 +538,9 @@
             ui.content.reset(run.contentRoots || []);
             var fragments = run.experienceFragmentRoots || [];
             ui.fragments.reset(fragments.length ? fragments : state.projects.map(function (p) { return project(p).experienceFragmentFolder; }).filter(Boolean));
+            ui.leaveOut.reset(run.leaveOutFolders || []);
+            ui.sample.reset(run.sampleFolders || []);
+            ui.more.open = Boolean((run.leaveOutFolders || []).length || (run.sampleFolders || []).length);
             touched = { projects: true, folders: true };
             refusal = "";
             sent = "";

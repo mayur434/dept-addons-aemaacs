@@ -32,6 +32,9 @@ The site folder and the Experience Fragment folder of each project are filled in
 | A red message | Fix the folder. Click a **Did you mean** suggestion to apply it. |
 | A folder is missing | **Add folder** and pick it |
 
+If a run stops as too large, open **Large site?** under Folders. Leave out folders you do not need, or give a folder of
+generated pages: see [Large sites](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample).
+
 Keep the Experience Fragment folders in the run. Without them, a component or a template that is used only inside fragments
 can look unused.
 

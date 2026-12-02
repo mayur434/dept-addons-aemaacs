@@ -157,6 +157,8 @@ final class NewRunApi {
         List<String> known = ProjectFolders.names(caller);
         parsed.folders.addAll(advisor.check(FolderAdvisor.CONTENT, folders(request, "contentRoot"), known));
         parsed.folders.addAll(advisor.check(FolderAdvisor.FRAGMENTS, folders(request, "experienceFragmentRoot"), known));
+        parsed.folders.addAll(advisor.checkSkipped(FolderAdvisor.LEAVE_OUT, folders(request, "leaveOutFolder"), parsed.issues));
+        parsed.folders.addAll(advisor.checkSkipped(FolderAdvisor.SAMPLE, folders(request, "sampleFolder"), parsed.issues));
         List<ValidationIssue> issues = new ArrayList<ValidationIssue>();
         Set<String> replaced = new LinkedHashSet<String>();
         for (FolderAdvisor.Check check : parsed.folders) {
@@ -300,6 +302,12 @@ final class NewRunApi {
         }
         for (String value : Responses.values(request, "experienceFragmentRoot")) {
             builder.experienceFragmentRoot(value);
+        }
+        for (String value : Responses.values(request, "leaveOutFolder")) {
+            builder.leaveOutFolder(value);
+        }
+        for (String value : Responses.values(request, "sampleFolder")) {
+            builder.sampleFolder(value);
         }
         parsed.builder = builder;
         parsed.issues = new ArrayList<ValidationIssue>(builder.validate(AuditLimits.DEFAULTS));

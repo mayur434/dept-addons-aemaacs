@@ -118,7 +118,9 @@ final class PreviousSummary {
             return false;
         }
         if (now.getFocus().readsContent() && (earlier.getPageStatus() != now.getPageStatus()
-                || !same(earlier.getContentRoots(), now.getContentRoots()))) {
+                || !same(earlier.getContentRoots(), now.getContentRoots())
+                || !same(earlier.getLeaveOutFolders(), now.getLeaveOutFolders())
+                || !same(earlier.getSampleFolders(), now.getSampleFolders()))) {
             return false;
         }
         return !needed.contains(AuditStage.FRAGMENTS)

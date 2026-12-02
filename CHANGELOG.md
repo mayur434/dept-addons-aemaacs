@@ -33,6 +33,8 @@ the Git history.
 - Run limit: 1 run in 3 days on production (run mode `prod`), 10 runs in 24 hours on every other Author.
 - Protection for the server: the audit is off after installation, runs in background jobs at a limited speed, pauses while
   the server is busy, limits the size and number of runs, and pauses all audits after two failed runs in a row.
+- Under Folders, optional lists of folders to leave out and of folders of generated pages, of which the first 5 pages are
+  read. For a site too large for one run. Also in repeating audits (`leaveOutFolders`, `sampleFolders`).
 - Its own search index, `dept.componentAudit-custom-1`.
 
 ### Fixed

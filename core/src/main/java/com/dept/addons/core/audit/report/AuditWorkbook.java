@@ -300,6 +300,8 @@ final class AuditWorkbook {
         }
         filter(sheet, "Content folders", result.contentRoots);
         filter(sheet, "Experience Fragment folders", result.experienceFragmentRoots);
+        filter(sheet, "Folders left out", result.leaveOutFolders);
+        filter(sheet, "Folders read as a sample", result.sampledFolders);
         filter(sheet, "Component filter", result.componentFilter);
         filter(sheet, "Component group filter", result.componentGroupFilter);
         filter(sheet, "Template filter", result.templateFilter);

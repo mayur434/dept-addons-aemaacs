@@ -18,6 +18,8 @@
         projects: "One run covers 1 to 4 projects. Example: choose brand-a and brand-b to see where one's components are used on the other's pages.",
         siteFolders: "Pages below these folders are read. Example: /content/brand-a, or /content/brand-a/en to audit the English pages only.",
         fragmentFolders: "The fragment folders that are read. Example: /content/experience-fragments/brand-a.",
+        leaveOut: "These folders are not read at all. Example: /content/brand-a/en/archive. A component used only there shows as unused.",
+        sample: "For folders of pages made by code from the same components. The first 5 pages are read and stand for all of them, so the numbers for components used there are lower than the real ones. Example: /content/brand-a/en/store-locator.",
         when: "Now starts at once; a scheduled run starts later, once. Example: schedule it for the night to keep the load away from authors.",
         date: "The day it starts, up to 30 days ahead. Example: tomorrow.",
         time: "The time at which it starts, in the time zone shown. Example: 01:00, when authors are away.",
