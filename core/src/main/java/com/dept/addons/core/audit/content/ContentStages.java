@@ -121,7 +121,7 @@ public final class ContentStages implements StageWork {
         if (data.state.contentReadAt.isEmpty()) {
             data.state.contentReadAt = environment.clock.instant().toString();
         }
-        Reading reading = new Reading(resolver, request, limits.withPagePairs(environment.pace.pagePairs), data, stop, environment, maxRunTime, remaining(resolver, runId));
+        Reading reading = new Reading(resolver, request, configured(limits, environment.pace).withPagePairs(environment.pace.pagePairs), data, stop, environment, maxRunTime, remaining(resolver, runId));
         Partitions partitions = new Partitions(reading);
         PageReader pages = new PageReader(reading, partitions, environment);
         TemplateReader templates = new TemplateReader(reading);
@@ -180,6 +180,11 @@ public final class ContentStages implements StageWork {
             }
         }
         new UsageReader(reading, partitions).read(reading.readFolders(), wanted, wanted == null ? projectTypes : null);
+    }
+
+    /** The limits of the code, with the number of search results the environment is configured for, if it is. */
+    private static AuditLimits configured(AuditLimits limits, AuditRuntime.Pace pace) {
+        return pace.searchResults > 0 ? limits.withIndexHits(pace.searchResults) : limits;
     }
 
     /** The time this run has left; the pipeline checks the same limit between stages. */

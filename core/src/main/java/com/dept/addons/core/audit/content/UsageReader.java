@@ -3,6 +3,8 @@ package com.dept.addons.core.audit.content;
 import com.dept.addons.core.audit.component.ComponentTypes;
 import com.dept.addons.core.audit.query.AuditQuery;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -91,8 +93,48 @@ final class UsageReader {
             }
         }
         if (expected > reading.limits.indexHits) {
-            throw reading.tooManyHits();
+            throw reading.tooManyHits(expected, largest(folders, expected));
         }
+    }
+
+    /**
+     * Where most of the results are: the chosen folders that hold most, or, when one folder holds most of them, the sub-folders of
+     * that one. The facets of the folders are known already; the sub-folders are asked for, as a hint only.
+     */
+    private List<String> largest(List<String> folders, long expected) {
+        java.util.Map<String, Long> byFolder = new java.util.LinkedHashMap<String, Long>();
+        for (String folder : folders) {
+            long sum = 0;
+            Map<String, Long> types = reading.data.state.types.get(folder);
+            for (Long number : types == null ? Collections.<Long>emptyList() : types.values()) {
+                sum += number.longValue();
+            }
+            byFolder.put(folder, Long.valueOf(sum));
+        }
+        String top = null;
+        for (Map.Entry<String, Long> one : byFolder.entrySet()) {
+            if (top == null || one.getValue().longValue() > byFolder.get(top).longValue()) {
+                top = one.getKey();
+            }
+        }
+        if (top != null && byFolder.get(top).longValue() * 2 > expected) {
+            List<String> inside = partitions.largestBelow(top, reading.startOf(top), byFolder.get(top).longValue());
+            if (!inside.isEmpty()) {
+                return inside;
+            }
+        }
+        List<String> named = new ArrayList<String>();
+        List<Map.Entry<String, Long>> sorted = new ArrayList<Map.Entry<String, Long>>(byFolder.entrySet());
+        Collections.sort(sorted, new java.util.Comparator<Map.Entry<String, Long>>() {
+            @Override
+            public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) {
+                return b.getValue().compareTo(a.getValue());
+            }
+        });
+        for (Map.Entry<String, Long> one : sorted.subList(0, Math.min(3, sorted.size()))) {
+            named.add(one.getKey() + " (" + String.format(java.util.Locale.ENGLISH, "%,d", one.getValue()) + ")");
+        }
+        return named;
     }
 
     private void whereDefined(String type, Set<String> projectTypes) {

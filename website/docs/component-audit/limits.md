@@ -31,9 +31,16 @@ non-production limit. See [AEMaaCS and AEMams](../platforms.md#environments).
 | Components in the selected projects | 2,000 | The run cannot start |
 | Folders | 20 | The run cannot start |
 | Pages in the selected folders | 50,000 | The run cannot start, or stops |
-| Search results | 1,000,000 | The run stops as too large. [Leave out folders, or read generated pages as a sample](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample). |
+| Search results | 1,000,000 (can be set from 100,000 to 2,000,000) | The run stops as too large. [Leave out folders, or read generated pages as a sample](console.md#large-sites-leave-out-folders-or-read-generated-pages-as-a-sample). |
 | Pairs of page and component type | 500,000 (can be lowered) | The run stops as too large |
 | Resource types under one folder | 10,000 | The report carries a warning |
+
+**Raising the limit of search results.** Set `maxSearchResults` in `AuditRuntime` ([OSGi settings](administration.md#osgi-configuration)), per
+environment; keep a production Author at the default. Search results cost time, not memory. Every result is one read, and
+reads are limited to 500 a second, so a million results take about 33 minutes and two million about 67 minutes of the
+longest run (120 minutes by default). The load at any moment stays the same, but it lasts longer, a run that pauses for a
+busy server takes longer still, and a long run uses one of the few runs an environment allows. Leaving out folders, or
+reading generated pages as a sample, saves the work instead.
 
 A pair is one component type on one page. 500,000 pairs cover, for example, 20,000 pages with 25 different components
 each.

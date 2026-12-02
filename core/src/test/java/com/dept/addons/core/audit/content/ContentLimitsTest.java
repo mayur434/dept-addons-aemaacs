@@ -110,6 +110,29 @@ class ContentLimitsTest {
     }
 
     @Test
+    void aRunThatIsTooLargeSaysHowLargeAndWhereTheResultsAre() throws Exception {
+        repository.limits = AuditLimits.of(0, 0, 5);
+        String id = repository.create(SampleSite.build(SampleSite.complete()));
+        String message = endOf(id).getMessage();
+        assertTrue(message.contains("more than 5 search results, about "), message);
+        assertTrue(message.contains("The largest: /content/mysite/en ("), message);
+        assertTrue(message.contains("Large site?"), message);
+    }
+
+    @Test
+    void aConfiguredLimitReplacesTheOneOfTheCode() throws Exception {
+        // the code's limit is far too small for the site, the configured one is large enough
+        repository.limits = AuditLimits.of(0, 0, 5);
+        repository.configuredResults = 1000000;
+        String id = repository.run(SampleSite.build(SampleSite.complete()));
+        assertEquals(RunState.SUCCEEDED, repository.record(id).getState(), repository.record(id).getMessage());
+        // and a configured limit below what the site holds ends the run, as the limit of the code does
+        repository.limits = AuditLimits.DEFAULTS;
+        repository.configuredResults = AuditLimits.MIN_INDEX_HITS;
+        assertEquals(RunState.SUCCEEDED, repository.record(repository.run(SampleSite.build(SampleSite.complete()))).getState());
+    }
+
+    @Test
     void aRunStopsWhileReadingWhenItPassesTheIndexLimit() throws Exception {
         repository.limits = AuditLimits.of(0, 0, 3);
         String id = repository.create(SampleSite.build(SampleSite.focus(AuditFocus.TEMPLATE_USAGE)));

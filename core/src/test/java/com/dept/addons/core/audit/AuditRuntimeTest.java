@@ -69,4 +69,29 @@ class AuditRuntimeTest {
         config.put("maxPageComponentPairs", 100000);
         assertEquals(100000, context.registerInjectActivateService(new AuditRuntime(), config).pace().pagePairs);
     }
+
+    private long searchResults(Object configured) {
+        Map<String, Object> config = new HashMap<String, Object>();
+        if (configured != null) {
+            config.put("maxSearchResults", configured);
+        }
+        return context.registerInjectActivateService(new AuditRuntime(), config).pace().searchResults;
+    }
+
+    @Test
+    void theSearchResultsOfARunAreAMillionUnlessConfiguredAndNeverAboveTwoMillion() {
+        assertEquals(1000000L, searchResults(null));
+        assertEquals(1500000L, searchResults(1500000));
+        assertEquals(2000000L, searchResults(2000000));
+        assertEquals(AuditLimits.MAX_INDEX_HITS, searchResults(Integer.MAX_VALUE));
+        assertEquals(AuditLimits.MIN_INDEX_HITS, searchResults(50));
+        assertEquals(1000000L, searchResults(0), "none means the default");
+    }
+
+    @Test
+    void theShippedConfigurationLeavesTheSearchResultsAtTheDefault() throws Exception {
+        String shipped = new String(Files.readAllBytes(Paths.get("../ui.config/src/main/content/jcr_root/apps/dept-addons/osgiconfig/"
+                + "config.author/com.dept.addons.core.audit.AuditRuntime.cfg.json")), java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(false, shipped.contains("maxSearchResults"), "production keeps the code's default of a million");
+    }
 }

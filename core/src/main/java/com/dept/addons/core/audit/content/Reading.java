@@ -106,8 +106,23 @@ final class Reading implements Throttle.Listener {
     }
 
     EndRun tooManyHits() {
-        return new EndRun("Stopped: too large for one run (the selection holds more than "
-                + String.format(Locale.ENGLISH, "%,d", Long.valueOf(limits.indexHits)) + " search results), choose fewer projects or smaller folders.");
+        return tooManyHits(0, java.util.Collections.<String>emptyList());
+    }
+
+    /**
+     * @param all     how many search results the selection holds, when that is known; 0 otherwise
+     * @param largest the folders that hold most of them, each with its number
+     */
+    EndRun tooManyHits(long all, List<String> largest) {
+        StringBuilder text = new StringBuilder("Stopped: too large for one run (the selection holds more than "
+                + String.format(Locale.ENGLISH, "%,d", Long.valueOf(limits.indexHits)) + " search results"
+                + (all > 0 ? ", about " + String.format(Locale.ENGLISH, "%,d", Long.valueOf(all)) + " in all" : "")
+                + "), choose fewer projects or smaller folders.");
+        if (!largest.isEmpty()) {
+            text.append(" The largest: ").append(String.join(", ", largest)).append('.');
+        }
+        return new EndRun(text.append(" Under Folders, open \"Large site?\" to leave a folder out, or to read a folder of generated pages as a sample.")
+                .toString());
     }
 
     /** Looks at the stop button now, not only every few hundred reads. Called between two pieces of work. */

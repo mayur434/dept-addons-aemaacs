@@ -20,6 +20,9 @@ import org.apache.sling.api.resource.Resource;
  */
 final class Partitions {
 
+    /** The most sub-folders looked at to say which ones are largest. */
+    private static final int LARGEST_LOOKED_AT = 100;
+
     private final Reading reading;
     /** Facet counts already asked for, by folder. */
     private final Map<String, Map<String, Long>> counted = new HashMap<String, Map<String, Long>>();
@@ -152,6 +155,43 @@ final class Partitions {
             }
         }
         return types;
+    }
+
+    /**
+     * The sub-folders of a folder that hold most search results, largest first, as "/folder (1,200,000)", from the facets. Only a
+     * few are named, and only those that hold at least a twentieth; a folder that cannot be counted is left out.
+     */
+    List<String> largestBelow(String root, String folder, long total) {
+        List<Map.Entry<String, Long>> counted = new ArrayList<Map.Entry<String, Long>>();
+        int looked = 0;
+        for (Resource child : children(folder)) {
+            if (++looked > LARGEST_LOOKED_AT) {
+                break;
+            }
+            try {
+                long sum = 0;
+                for (Long number : types(root, child.getPath()).values()) {
+                    sum += number.longValue();
+                }
+                if (sum * 20 >= total) {
+                    counted.add(new java.util.AbstractMap.SimpleEntry<String, Long>(child.getPath(), Long.valueOf(sum)));
+                }
+            } catch (RepositoryException | RuntimeException e) {
+                // it is only a hint
+                continue;
+            }
+        }
+        java.util.Collections.sort(counted, new java.util.Comparator<Map.Entry<String, Long>>() {
+            @Override
+            public int compare(Map.Entry<String, Long> a, Map.Entry<String, Long> b) {
+                return b.getValue().compareTo(a.getValue());
+            }
+        });
+        List<String> named = new ArrayList<String>();
+        for (Map.Entry<String, Long> one : counted.subList(0, Math.min(3, counted.size()))) {
+            named.add(one.getKey() + " (" + String.format(java.util.Locale.ENGLISH, "%,d", one.getValue()) + ")");
+        }
+        return named;
     }
 
     private static void count(Map<String, Long> types, String type, long more) {

@@ -10,6 +10,7 @@ public final class AuditLimits {
     public static final int MAX_COMPONENTS = 2000;
     public static final int MAX_FOLDERS = 20;
     public static final long MAX_INDEX_HITS = 2000000L;
+    public static final long MIN_INDEX_HITS = 100000L;
     public static final long DEFAULT_INDEX_HITS = 1000000L;
     /** Kept below the 100,000 nodes one query may read on Cloud Service, so counting the pages never hits that limit. */
     public static final int MAX_PAGES = 50000;
@@ -55,6 +56,12 @@ public final class AuditLimits {
     public AuditLimits withPages(int limit) {
         return new AuditLimits(components, folders, indexHits, limit <= 0 ? MAX_PAGES : Math.min(limit, MAX_PAGES), queryRows,
                 pagePairs);
+    }
+
+    /** These limits with another limit of search results, cut to the allowed range; zero or less means the default. */
+    public AuditLimits withIndexHits(long limit) {
+        long hits = limit <= 0 ? DEFAULT_INDEX_HITS : Math.max(MIN_INDEX_HITS, Math.min(limit, MAX_INDEX_HITS));
+        return new AuditLimits(components, folders, hits, pages, queryRows, pagePairs);
     }
 
     /** These limits with another partition size of queries; zero or less means the default. */

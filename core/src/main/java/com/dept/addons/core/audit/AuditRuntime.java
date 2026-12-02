@@ -62,6 +62,12 @@ public class AuditRuntime {
         @AttributeDefinition(name = "Component uses per run", description = "The most (page, component) pairs one run keeps; a "
                 + "run with more ends as too large. Lower it on an Author with little memory. Up to 500000; 0 means that most.")
         int maxPageComponentPairs() default AuditLimits.MAX_PAGE_PAIRS;
+
+        @AttributeDefinition(name = "Search results per run", description = "The most search results one run reads (every node of "
+                + "every component it looks up counts). A run whose folders hold more is refused before it reads anything. At the "
+                + "default reading speed a million results take about half an hour of the longest run. 100000 to 2000000; the "
+                + "default is 1000000.")
+        int maxSearchResults() default (int) AuditLimits.DEFAULT_INDEX_HITS;
     }
 
     /** How fast a run reads, and when it pauses. Values outside the allowed ranges are cut to them. */
@@ -79,6 +85,8 @@ public class AuditRuntime {
         public final Duration heapPatience;
         /** The configured limit of (page, component type) pairs of a run; {@link AuditLimits} never lets it raise its own. */
         public final int pagePairs;
+        /** The configured limit of search results of a run, within the range {@link AuditLimits} allows; 0 when none is set. */
+        public final long searchResults;
 
         private Pace(int readsPerSecond, int loadPercent, int heapPercent, int pauseSeconds, int patienceSeconds) {
             this.readsPerSecond = readsPerSecond;
@@ -87,20 +95,27 @@ public class AuditRuntime {
             this.pause = Duration.ofSeconds(pauseSeconds);
             this.heapPatience = Duration.ofSeconds(patienceSeconds);
             this.pagePairs = AuditLimits.MAX_PAGE_PAIRS;
+            this.searchResults = 0;
         }
 
-        private Pace(Pace other, int pagePairs) {
+        private Pace(Pace other, int pagePairs, long searchResults) {
             this.readsPerSecond = other.readsPerSecond;
             this.maxLoad = other.maxLoad;
             this.maxHeap = other.maxHeap;
             this.pause = other.pause;
             this.heapPatience = other.heapPatience;
             this.pagePairs = pagePairs;
+            this.searchResults = searchResults;
         }
 
         /** This pace with another limit of pairs; zero or less, or more than the maximum, means the maximum. */
         public Pace withPagePairs(int limit) {
-            return new Pace(this, AuditLimits.DEFAULTS.withPagePairs(limit).pagePairs);
+            return new Pace(this, AuditLimits.DEFAULTS.withPagePairs(limit).pagePairs, searchResults);
+        }
+
+        /** This pace with another limit of search results, cut to the allowed range; zero or less sets none. */
+        public Pace withSearchResults(long limit) {
+            return new Pace(this, pagePairs, limit <= 0 ? 0 : AuditLimits.DEFAULTS.withIndexHits(limit).indexHits);
         }
 
         public static Pace of(int readsPerSecond, int loadPercent, int heapPercent, int pauseSeconds, int patienceSeconds) {
@@ -122,7 +137,7 @@ public class AuditRuntime {
     void activate(Config config) {
         minutes = Math.max(MIN_MINUTES, Math.min(config.maxRunMinutes(), MAX_MINUTES));
         pace = Pace.of(config.maxReadsPerSecond(), config.maxLoadPercent(), config.maxHeapPercent(), config.pauseSeconds(),
-                config.heapPatienceSeconds()).withPagePairs(config.maxPageComponentPairs());
+                config.heapPatienceSeconds()).withPagePairs(config.maxPageComponentPairs()).withSearchResults(config.maxSearchResults() <= 0 ? AuditLimits.DEFAULT_INDEX_HITS : config.maxSearchResults());
         reuseDays = Math.max(1, Math.min(config.reuseDays(), MAX_REUSE_DAYS));
     }
 

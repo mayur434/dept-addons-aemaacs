@@ -35,6 +35,8 @@ the Git history.
   the server is busy, limits the size and number of runs, and pauses all audits after two failed runs in a row.
 - Under Folders, optional lists of folders to leave out and of folders of generated pages, of which the first 5 pages are
   read. For a site too large for one run. Also in repeating audits (`leaveOutFolders`, `sampleFolders`).
+- The search results one run may read can be set per environment (`maxSearchResults`, 100,000 to 2,000,000; default
+  1,000,000). A run that is too large says how large it is and which folders hold most.
 - Its own search index, `dept.componentAudit-custom-1`.
 
 ### Fixed

@@ -82,6 +82,7 @@ On AEM 6.5 and 6.5 LTS the shipped values are plain, as in the table.
 | | `pauseSeconds` | 5 | Length of one pause, 1 to 60 |
 | | `heapPatienceSeconds` | 300 | Fail if memory stays high this long, 30 to 1800 |
 | | `reuseDays` | 7 | Not used by the console. Leave it. |
+| | `maxSearchResults` | 1000000 | The most search results one run reads, 100000 to 2000000. Not in the shipped files: set it for an environment that needs more. See [Limits](limits.md#size-of-one-run). |
 | | `maxPageComponentPairs` | not set (500000) | Lower it on an Author with little memory. 0 means 500000. |
 | `job.AuditHousekeepingJob` | `cron` | `0 30 3 * * ?` | Daily clean-up, server time |
 | | `keepRuns` | 10 | Used until console settings are saved, 1 to 20 |
